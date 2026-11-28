@@ -1,4 +1,5 @@
 import './App.css'
+import './styles/storybook-banner.css'
 import { Suspense, useEffect, lazy } from 'react'
 import { cleanupStorage } from '@/utils/storageCleanup'
 import { Toaster } from "@/components/ui/toaster"

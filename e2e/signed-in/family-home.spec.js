@@ -21,7 +21,7 @@ const fixtureBook = {
 };
 
 async function installFixtures(page) {
-  const data = { books: [], folios: [0, 1, 3], fail: false, owner: null, ideas: [], ideasFail: false, ideaOwners: [] };
+  const data = { books: [], folios: [0, 1, 3], fail: false, owner: null, foreignPageReads: 0, ideas: [], ideasFail: false, ideaOwners: [] };
   await page.addInitScript(() => {
     // XP is outside these journeys. Keep the shared dev family's metadata steady.
     const read = Storage.prototype.getItem;
@@ -46,6 +46,11 @@ async function installFixtures(page) {
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (request.method() !== 'GET') return route.fulfill({ status: 403, headers: cors });
     if (url.pathname.endsWith('/books')) {
+      if (url.searchParams.get('id') === 'eq.fixture-foreign') {
+        return route.fulfill({ headers: cors, json: {
+          ...fixtureBook, id: 'fixture-foreign', created_by: 'user_another_test_family',
+        } });
+      }
       const owner = url.searchParams.get('created_by')?.replace(/^eq\./, '');
       if (owner) data.owner = owner;
       if (owner && data.fail) return route.fulfill({ status: 503, headers: cors, json: { message: 'Fixture outage' } });
@@ -58,6 +63,7 @@ async function installFixtures(page) {
       return route.fulfill({ headers: cors, json: data.ideas });
     }
     if (url.pathname.endsWith('/pages')) {
+      if (url.searchParams.get('book_id') === 'eq.fixture-foreign') data.foreignPageReads += 1;
       return route.fulfill({ headers: cors, json: data.folios.map(page_number => ({
         id: `fixture-page-${page_number}`, book_id: fixtureBook.id, page_number,
         text_content: `הגענו לתחנה ${page_number}.`, image_url: '/images/spx/hearth.webp',
@@ -158,6 +164,11 @@ for (const width of [375, 1280]) {
     await expect(page).toHaveURL(/\/BookWizard$/);
     await expect(page.locator('textarea').first()).toHaveValue(`${ideaTitle} — ${ideaBody}`);
     await snapshot(page, testInfo, `home-idea-in-wizard-${width}`);
+
+    await page.goto('/BookCreation?id=fixture-foreign');
+    await expect(page.getByRole('alert').filter({ hasText: /ספר/ })).toBeVisible();
+    await expect(page.locator('textarea')).toHaveCount(0);
+    expect(data.foreignPageReads).toBe(0);
   });
 }
 

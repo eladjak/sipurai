@@ -42,7 +42,7 @@ function BlogHeader({
     <div className="space-y-6" dir={isRTL ? "rtl" : "ltr"}>
       {/* Title + subtitle */}
       <div className="text-center space-y-2">
-        <h1 className="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+        <h1 className="font-sp-display text-4xl font-semibold text-[#1a2b3a] dark:text-[#fff0cf] md:text-5xl">
           {t("blog.title")}
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">

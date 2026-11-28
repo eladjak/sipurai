@@ -10,7 +10,7 @@
 [dir='rtl'] .sample-page, .sample-page--back { transform-origin: right center; }
 [dir='rtl'] .sample-page--back { transform-origin: left center; }
 
-.sample-page > div:first-child { border-block-end: 1px solid #c9beab; }
+.sample-page > div:first-child { border-block-end: 1px solid #c9beab; touch-action: pan-y pinch-zoom; }
 .sample-page > div:last-child { background: linear-gradient(145deg, #fffdf7, var(--leaf-paper)); }
 .sample-page--cover > div:last-child { background: linear-gradient(140deg, #fff9eb, #f6e6c9); }
 .sample-controls { background: #f8f1e3f2; border-top: 1px solid #d8cdbb; }

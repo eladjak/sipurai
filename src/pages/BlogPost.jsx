@@ -289,12 +289,13 @@ export default function BlogPost() {
     );
   }
 
+  const articleArt = coverImageUrl || post.coverImage;
   const authorName = post.author?.name || post.authorName;
   const categories = post.categories || [];
   const relatedPosts = post.relatedPosts || [];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-gray-950" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="min-h-dvh bg-[#fffaf0] dark:bg-gray-950" dir={isRTL ? "rtl" : "ltr"}>
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
         {/* Back link */}
         <Link
@@ -315,11 +316,11 @@ export default function BlogPost() {
           transition={{ duration: 0.4 }}
         >
           {/* Cover image */}
-          {coverImageUrl && (
+          {articleArt && (
             <div className="aspect-video w-full overflow-hidden rounded-2xl mb-8 bg-gray-100 dark:bg-gray-800">
               <img
-                src={coverImageUrl}
-                alt={post.title}
+                src={articleArt}
+                alt=""
                 className="w-full h-full object-cover"
               />
             </div>
@@ -343,7 +344,7 @@ export default function BlogPost() {
           )}
 
           {/* Title */}
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white leading-tight mb-6">
+          <h1 className="font-sp-display text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white leading-tight mb-6">
             {post.title}
           </h1>
 

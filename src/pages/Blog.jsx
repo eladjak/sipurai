@@ -179,9 +179,9 @@ export default function Blog() {
   }, [t]);
 
   return (
-    <div className="min-h-dvh bg-gray-50 dark:bg-gray-950" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="min-h-dvh bg-[#f8f1e3] dark:bg-gray-950" dir={isRTL ? "rtl" : "ltr"}>
       {/* Hero / header section */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
+      <div className="bg-[#fff9ec] dark:bg-gray-900 border-b border-[#dfd0b4] dark:border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <BlogHeader
             searchQuery={searchQuery}

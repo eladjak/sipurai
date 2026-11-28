@@ -282,22 +282,15 @@ export default function Leaderboard() {
 
   return (
     <div className="max-w-6xl mx-auto pb-12" dir={isRTL ? "rtl" : "ltr"}>
-      {/* Gradient Banner Header */}
       <motion.div
-        className="relative overflow-hidden rounded-2xl mx-4 md:mx-6 mt-4 mb-6 shadow-xl"
+        className="storybook-banner storybook-banner--profile mx-4 mt-4 mb-6 rounded-2xl md:mx-6"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-yellow-500 p-8 md:p-10">
-          <div
-            className="absolute inset-0 opacity-[0.08] bg-cover bg-center pointer-events-none"
-            style={{ backgroundImage: "url('/images/leaderboard.jpg')" }}
-          />
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_70%_30%,white_0%,transparent_60%)]" />
-
-          <div className={`relative flex flex-col md:flex-row md:items-center md:justify-between gap-5 ${isRTL ? 'md:flex-row-reverse' : ''}`}>
-            <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+        <div className="p-6 md:p-10">
+          <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
               <div className="p-3 bg-white/20 backdrop-blur-sm rounded-2xl shadow-sm">
                 <Trophy className="h-9 w-9 text-white drop-shadow" />
               </div>

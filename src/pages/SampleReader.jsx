@@ -26,6 +26,7 @@ export default function SampleReader() {
   const nameInput = useRef(null);
   const forwardRef = useRef(null);
   const restoreForwardFocus = useRef(false);
+  const touchStart = useRef(null);
   const bindForward = useCallback((control) => {
     if (!control && forwardRef.current === document.activeElement) {
       restoreForwardFocus.current = true;
@@ -55,6 +56,27 @@ export default function SampleReader() {
     setDirection(next > page ? 'forward' : 'back');
     setParams(next ? { page: String(next) } : {});
   }
+
+  function handleTouchStart(e) {
+    touchStart.current = e.touches?.length === 1
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      : null;
+  }
+
+  function handleTouchMove(e) {
+    if (e.touches?.length !== 1) touchStart.current = null;
+  }
+
+  function handleTouchEnd(e) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || (e.touches?.length || 0) > 0 || e.changedTouches?.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+    const next = (isRTL ? dx > 0 : dx < 0) ? page + 1 : page - 1;
+    if (next >= 0 && next <= book.pages.length) go(next);
+  }
   useEffect(() => {
     function key(e) {
       if (e.defaultPrevented || !book || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
@@ -71,7 +93,7 @@ export default function SampleReader() {
   }, [book, page, isRTL]);
 
   return (
-    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-[#f8f1e3] text-[#202b3c]">
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen overflow-x-clip bg-[#f8f1e3] text-[#202b3c]">
       <div className="mx-auto max-w-6xl px-5 pt-5 sm:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link to="/" className="inline-flex min-h-12 items-center"><Wordmark language={english ? 'en' : 'he'} /></Link>
@@ -90,7 +112,13 @@ export default function SampleReader() {
               <p role="status" aria-atomic="true" className="text-sm">{page === 0 ? t('spxLibrary.cover') : t('spxLibrary.pagePosition', { page, total: book.pages.length })}</p>
             </div>
             <article key={`${id}-${page}`} className={`sample-page sample-page--${direction} mt-5 overflow-hidden rounded-3xl bg-white shadow-xl md:grid md:grid-cols-2 ${page === 0 ? 'sample-page--cover' : ''}`}>
-              <div className="flex min-h-72 items-center justify-center bg-[#d8e1da]">
+              <div
+                className="flex min-h-72 items-center justify-center bg-[#d8e1da]"
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
+                onTouchCancel={() => { touchStart.current = null; }}
+              >
                 {brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="max-h-[65vh] w-full object-contain" />}
               </div>
               <div className="flex min-h-64 flex-col justify-center p-6 sm:p-10">

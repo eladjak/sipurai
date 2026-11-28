@@ -343,19 +343,16 @@ export default function CommunityPage() {
 
   return (
     <div className="max-w-6xl mx-auto" dir={isRTL ? "rtl" : "ltr"}>
-      {/* Hero gradient banner */}
       <motion.div
-        className="relative mb-8 rounded-2xl overflow-hidden shadow-xl"
+        className="storybook-banner storybook-banner--community mb-8 rounded-2xl"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 p-7 md:p-10">
-          <div className="absolute inset-0 bg-[url('/images/community-sharing.jpg')] bg-cover bg-center opacity-15" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_50%,rgba(255,255,255,0.12)_0%,transparent_70%)]" />
+        <div className="p-6 md:p-10">
 
           {/* Community stats row */}
-          <div className={`relative flex flex-wrap gap-3 mb-5 ${isRTL ? 'flex-row-reverse' : ''}`}>
+          <div className={"relative flex flex-wrap gap-3 mb-5"}>
             {[
               { icon: Globe, label: t("community.sharedBooks"), value: String(posts.length) },
               { icon: Users, label: t("community.activeAuthors"), value: String(new Set(posts.map(p => p.user_id)).size) },
@@ -373,7 +370,7 @@ export default function CommunityPage() {
             ))}
           </div>
 
-          <div className={`relative flex flex-col md:flex-row md:items-end justify-between gap-4 ${isRTL ? 'md:flex-row-reverse' : ''}`}>
+          <div className={"relative flex flex-col md:flex-row md:items-end justify-between gap-4"}>
             <div className={isRTL ? 'text-right' : ''}>
               <h1 className="text-3xl md:text-4xl font-bold text-white drop-shadow-sm">
                 {t("community.title")}
