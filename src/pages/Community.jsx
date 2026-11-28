@@ -359,7 +359,7 @@ export default function CommunityPage() {
             ].map((stat, i) => (
               <motion.div
                 key={i}
-                className={`flex items-center gap-2 bg-white/15 backdrop-blur-sm rounded-full px-3 py-1.5 border border-white/20 ${isRTL ? 'flex-row-reverse' : ''}`}
+                className="flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 backdrop-blur-sm"
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.2 + i * 0.1 }}

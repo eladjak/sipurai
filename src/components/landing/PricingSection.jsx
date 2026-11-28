@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/components/i18n/i18nProvider';
 
-const PricingSection = () => {
+const PricingSection = ({ showIntro = true } = {}) => {
   const { t, isRTL } = useI18n();
   const { user } = useAuth();
 
@@ -76,12 +76,13 @@ const PricingSection = () => {
   return (
     <section
       id="pricing"
-      className="py-20 sm:py-28 bg-gray-50 dark:bg-gray-900"
+      aria-label={t('landing.pricing.sectionTitle')}
+      className={showIntro ? "bg-gray-50 py-20 dark:bg-gray-900 sm:py-28" : "pb-12 pt-4"}
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <motion.div
+        {showIntro && <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
@@ -95,7 +96,7 @@ const PricingSection = () => {
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
             {t('landing.pricing.sectionSubtitle')}
           </p>
-        </motion.div>
+        </motion.div>}
 
         {/* First Book Note */}
         <motion.div

@@ -71,7 +71,7 @@ export default function Pricing() {
           <p className="mt-2">{t('spxLibrary.planReview')}</p>
           <Link className="mt-4 inline-flex min-h-12 items-center rounded-full bg-[#263c4c] px-5 font-semibold text-white" to={(isNewShell() ? '/parents/billing' : '/Settings') + '?tab=billing&plan=' + encodeURIComponent(selected)}>{t('spxLibrary.accountSettings')}</Link>
         </section>}
-        <PricingSection />
+        <PricingSection showIntro={false} />
 
         <section className="mt-12 max-w-2xl mx-auto text-center text-sm text-slate-500">
           <p>{guaranteeNote}</p>

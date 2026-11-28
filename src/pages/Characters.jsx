@@ -170,8 +170,8 @@ export default function Characters() {
             </p>
           </div>
           <Link to={createPageUrl("CharacterEditor")}>
-            <Button className={`bg-white text-purple-700 hover:bg-purple-50 shadow-md ${isRTL ? 'flex-row-reverse' : ''}`}>
-              <Plus className="me-2 h-4 w-4" />
+            <Button className="min-h-11 gap-2 bg-white text-purple-700 shadow-md hover:bg-purple-50">
+              <Plus className="size-4" aria-hidden="true" />
               {t("characters.createNew")}
             </Button>
           </Link>

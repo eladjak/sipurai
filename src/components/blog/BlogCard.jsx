@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, User, Tag } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import LazyImage from "@/components/shared/LazyImage";
 import { useI18n } from "@/components/i18n/i18nProvider";
 import { urlFor } from "@/lib/sanityClient";
 
@@ -65,10 +64,12 @@ function BlogCard({ post, featured = false, index = 0 }) {
           <div className="grid md:grid-cols-2 gap-0">
             {/* Image */}
             <div className="relative aspect-video min-h-48 overflow-hidden bg-[#e7d8bc] md:aspect-auto">
-              <LazyImage
+              <img
                 src={imageUrl}
                 alt=""
-                className="absolute inset-0 transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
               <Badge className="absolute top-4 start-4 bg-purple-600 text-white shadow-lg">
@@ -152,10 +153,12 @@ function BlogCard({ post, featured = false, index = 0 }) {
       <Card className="overflow-hidden h-full flex flex-col hover:shadow-xl border-gray-200 dark:border-gray-800 hover:border-purple-200 dark:hover:border-purple-800 group">
         {/* Image */}
         <Link to={postUrl} aria-label={post.title} className="relative block aspect-video shrink-0 overflow-hidden bg-[#e7d8bc]">
-          <LazyImage
+          <img
             src={imageUrl}
             alt=""
-            className="absolute inset-0 transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
           />
         </Link>
 
