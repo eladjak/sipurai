@@ -233,15 +233,15 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
 
   return (
     <div className="sp-shell max-w-6xl mx-auto pb-12" dir={isRTL ? "rtl" : "ltr"}>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 px-1 pt-2">
+      <header className="storybook-banner storybook-banner--library mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-6 sm:px-8">
         <div>
-          <h1 className="font-sp-display text-3xl font-semibold text-gray-950 dark:text-white">{t("library.title")}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-300">
+          <h1 className="font-sp-display text-3xl font-semibold">{t("library.title")}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[#fff0d5]">
             <p>{t("library.subtitle")}</p>
             {books.length > 0 && <Badge variant="secondary" className=""><bdi dir="ltr">{books.length}</bdi></Badge>}
           </div>
         </div>
-        <Button asChild className="min-h-11 rounded-xl bg-purple-700 text-white hover:bg-purple-800">
+        <Button asChild className="min-h-11 rounded-xl bg-[#f5d5a2] text-[#142438] hover:bg-[#ffebc6]">
           <Link to={createPageUrl("BookWizard")}><PlusCircle aria-hidden="true" />{t("library.createNewBook")}</Link>
         </Button>
       </header>

@@ -1,5 +1,5 @@
 {
-  "total": 188,
+  "total": 178,
   "files": {
     "src/components/ai/SmartAutoSelector.jsx": {
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 1
@@ -8,7 +8,6 @@
       "TS2322: Type 'string' is not assignable to type 'TextAlign'.": 1
     },
     "src/components/blog/BlogCard.jsx": {
-      "TS2322: Type '{ src: any; alt: any; className: string; }' is not assignable to type 'IntrinsicAttributes & object'.": 2,
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 1
     },
     "src/components/blog/BlogSidebar.jsx": {
@@ -128,12 +127,6 @@
     },
     "src/integrations/Core.js": {
       "TS2739: Type '{ base64: string; mimeType: string; }' is missing the following properties from type 'Promise<T>': then, catch, finally, [Symbol.toStringTag]": 1
-    },
-    "src/Layout.jsx": {
-      "TS2322: Type '{ key: string; item: { href: string; label: any; icon: ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>; pageName: string; }; currentPath: string; isRTL: any; }' is not assignable to type 'IntrinsicAttributes & object'.": 5,
-      "TS2339: Property 'currentPath' does not exist on type '{}'.": 1,
-      "TS2339: Property 'isRTL' does not exist on type '{}'.": 1,
-      "TS2339: Property 'item' does not exist on type '{}'.": 1
     },
     "src/lib/aiProvider.js": {
       "TS1064: The return type of an async function or method must be the global Promise<T> type. Did you mean to write 'Promise<{ base64: string; mimeType: string; }>'?": 1,

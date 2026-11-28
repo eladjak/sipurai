@@ -1,0 +1,40 @@
+.storybook-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #1a2b3a;
+  color: #fff7e6;
+}
+
+.storybook-banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(to left, #1a2b3af5 12%, #1a2b3adb 53%, #1a2b3a40), var(--storybook-banner-art);
+  background-position: center, left 48%;
+  background-size: cover, cover;
+  pointer-events: none;
+}
+
+[dir="ltr"] .storybook-banner::before {
+  background-image: linear-gradient(to right, #1a2b3af5 12%, #1a2b3adb 53%, #1a2b3a40), var(--storybook-banner-art);
+  background-position: center, right 48%;
+}
+
+.storybook-banner--library { --storybook-banner-art: url("/images/spx/hearth.webp"); }
+.storybook-banner--characters { --storybook-banner-art: url("/images/spx/topics/fairy_tale.webp"); }
+.storybook-banner--community { --storybook-banner-art: url("/images/spx/topics/friendship.webp"); }
+.storybook-banner--profile { --storybook-banner-art: url("/images/spx/topics/space.webp"); }
+.storybook-banner--settings { --storybook-banner-art: url("/images/spx/topics/family.webp"); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .storybook-banner::before {
+    animation: storybook-banner-settle 470ms ease-out both;
+  }
+
+  @keyframes storybook-banner-settle {
+    from { transform: scale(1.035); }
+    to { transform: scale(1); }
+  }
+}

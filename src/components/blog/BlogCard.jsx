@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, User, Tag } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import LazyImage from "@/components/shared/LazyImage";
 import { useI18n } from "@/components/i18n/i18nProvider";
 import { urlFor } from "@/lib/sanityClient";
 
@@ -22,17 +21,15 @@ function BlogCard({ post, featured = false, index = 0 }) {
 
   // Resolve image URL — handles Sanity asset reference OR plain string URL
   const imageUrl = React.useMemo(() => {
-    if (!post.mainImage) return post.coverImage || null;
+    const fallback = post.coverImage || "/images/spx/topics/art.webp";
+    if (!post.mainImage) return fallback;
     if (typeof post.mainImage === "string") return post.mainImage;
     try {
       return urlFor(post.mainImage).width(featured ? 1200 : 640).height(featured ? 480 : 360).url();
     } catch {
-      return null;
+      return fallback;
     }
   }, [post.mainImage, post.coverImage, featured]);
-
-  // Fallback gradient — used when no cover image is available
-  const coverGradient = post.coverGradient || "from-purple-500 to-indigo-600";
 
   // Format date — supports ISO strings with Hebrew/English locale
   const formattedDate = React.useMemo(() => {
@@ -66,19 +63,14 @@ function BlogCard({ post, featured = false, index = 0 }) {
         <Card className="overflow-hidden hover:shadow-2xl border-purple-100 dark:border-purple-900 group">
           <div className="grid md:grid-cols-2 gap-0">
             {/* Image */}
-            <div className={`relative aspect-video md:aspect-auto overflow-hidden min-h-[260px] ${imageUrl ? 'bg-gray-100 dark:bg-gray-800' : `bg-gradient-to-br ${coverGradient}`}`}>
-              {imageUrl ? (
-                <LazyImage
-                  src={imageUrl}
-                  alt={post.title}
-                  className="absolute inset-0 w-full h-full transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
-                />
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                  <span className="text-6xl opacity-80">📖</span>
-                  <span className="text-white/70 text-sm font-medium px-4 text-center line-clamp-2">{post.title}</span>
-                </div>
-              )}
+            <div className="relative aspect-video min-h-48 overflow-hidden bg-[#e7d8bc] md:aspect-auto">
+              <img
+                src={imageUrl}
+                alt=""
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
               <Badge className="absolute top-4 start-4 bg-purple-600 text-white shadow-lg">
                 {t("blog.featuredBadge")}
@@ -160,19 +152,14 @@ function BlogCard({ post, featured = false, index = 0 }) {
     >
       <Card className="overflow-hidden h-full flex flex-col hover:shadow-xl border-gray-200 dark:border-gray-800 hover:border-purple-200 dark:hover:border-purple-800 group">
         {/* Image */}
-        <Link to={postUrl} className={`block relative aspect-video overflow-hidden shrink-0 ${imageUrl ? 'bg-gray-100 dark:bg-gray-800' : `bg-gradient-to-br ${coverGradient}`}`}>
-          {imageUrl ? (
-            <LazyImage
-              src={imageUrl}
-              alt={post.title}
-              className="absolute inset-0 w-full h-full transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
-            />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              <span className="text-4xl opacity-80">📖</span>
-              <span className="text-white/70 text-xs font-medium px-3 text-center line-clamp-2">{post.title}</span>
-            </div>
-          )}
+        <Link to={postUrl} aria-label={post.title} className="relative block aspect-video shrink-0 overflow-hidden bg-[#e7d8bc]">
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
+          />
         </Link>
 
         {/* Content */}

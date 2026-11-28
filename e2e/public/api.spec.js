@@ -34,3 +34,12 @@ test('the retired narration endpoint is unavailable', async ({ request }) => {
   const res = await request.post('/api/ai/tts', { data: { text: 'hello' } });
   expect(res.status()).toBe(404);
 });
+
+test('print ordering and subscription checkout stay closed when flags are off', async ({ request }) => {
+  const config = await request.get('/api/orders/config');
+  expect(config.status()).toBe(200);
+  expect(await config.json()).toMatchObject({ enabled: false });
+  expect((await request.get('/api/orders/quote')).status()).toBe(404);
+  expect((await request.post('/api/orders/create', { data: {} })).status()).toBe(404);
+  expect((await request.post('/api/payments/checkout', { data: {} })).status()).toBe(503);
+});

@@ -1,6 +1,6 @@
 import { Wordmark } from "@/components/brand/Wordmark";
 
-import { useState, useEffect, memo } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { useI18n } from "@/components/i18n/i18nProvider";
@@ -36,35 +36,30 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 /**
  * NavLink — Sidebar navigation item.
- * Defined outside Layout so it is not re-created on every Layout render,
- * preventing unnecessary re-renders of all sidebar items.
+ * Defined outside Layout so React keeps the links mounted across Layout updates.
+ * @param {{item: {href: string, label: string, pageName: string, icon: import('lucide-react').LucideIcon}, currentPath: string}} props
  */
-const NavLink = memo(function NavLink({ item, currentPath, isRTL }) {
-  const isActive = currentPath === item.href;
+function NavLink({ item, currentPath }) {
+  const isActive = currentPath.toLowerCase() === item.href.toLowerCase();
   return (
-    <Link to={createPageUrl(item.pageName)} className="w-full">
-      <Button
-        variant="ghost"
-        className={`w-full ${isRTL ? 'justify-end flex-row-reverse' : 'justify-start'} py-6 px-4 rounded-xl transition-all duration-200 relative ${
-          isActive
-            ? 'bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 text-purple-700 dark:text-purple-300 shadow-sm'
-            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 text-gray-700 dark:text-gray-200'
-        }`}
-      >
-        {isActive && (
-          <span className={`absolute ${isRTL ? 'right-0' : 'left-0'} top-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-purple-600 dark:bg-purple-400`} />
-        )}
-        <item.icon className={`h-5 w-5 ${isRTL ? 'ms-3' : 'me-3'} ${
-          isActive ? 'text-purple-600 dark:text-purple-400' : 'text-gray-400 dark:text-gray-300'
-        }`} />
-        {item.label}
-      </Button>
+    <Link
+      to={createPageUrl(item.pageName)}
+      aria-current={isActive ? 'page' : undefined}
+      className={`relative flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${isActive
+        ? 'bg-[#e9dbc2] text-[#182638] dark:bg-[#354458] dark:text-[#fff4d7]'
+        : 'text-slate-700 hover:bg-[#f0e4cf] dark:text-slate-200 dark:hover:bg-slate-700'}`}
+    >
+      <item.icon className="size-5 shrink-0" aria-hidden="true" />
+      {item.label}
     </Link>
   );
-});
+}
 
 export default function Layout({ children, currentPageName }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const menuButton = useRef(null);
+  const closeMenuButton = useRef(null);
+  const appContent = useRef(null);
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem("darkMode") === "true";
@@ -114,6 +109,40 @@ export default function Layout({ children, currentPageName }) {
       document.body.classList.add("ltr");
     }
   }, [isRTL]);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  const closeMenu = useCallback(() => {
+    if (appContent.current) appContent.current.inert = false;
+    setSidebarOpen(false);
+    menuButton.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const content = appContent.current;
+    if (!sidebarOpen || !content) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const leaveMobile = () => {
+      if (desktop.matches) setSidebarOpen(false);
+    };
+    leaveMobile();
+    if (desktop.matches) return;
+    content.inert = true;
+    const focusClose = requestAnimationFrame(() => closeMenuButton.current?.focus({ preventScroll: true }));
+    const dismissOnEscape = event => {
+      if (event.key === 'Escape') closeMenu();
+    };
+    document.addEventListener('keydown', dismissOnEscape);
+    desktop.addEventListener('change', leaveMobile);
+    return () => {
+      content.inert = false;
+      cancelAnimationFrame(focusClose);
+      document.removeEventListener('keydown', dismissOnEscape);
+      desktop.removeEventListener('change', leaveMobile);
+    };
+  }, [closeMenu, sidebarOpen]);
 
   const t = i18nT;
 
@@ -198,71 +227,74 @@ export default function Layout({ children, currentPageName }) {
   }[user?.text_density] ?? '';
 
   return (
-    <div className={`min-h-screen w-full bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans transition-colors duration-300 ${fontSizeClass} ${textDensityClass}`.trim()}>
+    <div className={`min-h-screen w-full bg-[#f8f3e8] dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans transition-colors duration-300 ${fontSizeClass} ${textDensityClass}`.trim()}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-purple-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg"
       >
         {t("common.skipToMainContent")}
       </a>
-      <div className={isRTL ? 'pr-64 max-lg:pr-0' : 'pl-64 max-lg:pl-0'}>
-        <aside className={`fixed top-0 ${isRTL ? 'right-0 border-l' : 'left-0 border-r'} h-full w-64 bg-gradient-to-b from-white via-white to-purple-50/30 dark:from-gray-800 dark:via-gray-800 dark:to-purple-950/20 border-gray-200 dark:border-gray-700 flex flex-col transition-transform duration-300 z-50 ${sidebarOpen ? 'translate-x-0' : (isRTL ? 'translate-x-full' : '-translate-x-full')} lg:translate-x-0`}>
-          <div className="p-6 flex items-center justify-between border-b border-gray-100 dark:border-gray-700">
+      <div className="lg:ps-64">
+        <aside
+          id="legacy-sidebar"
+          className={`fixed start-0 top-0 border-e h-full w-64 bg-[#fff9ec] dark:bg-[#1c2a3b] border-[#e6d7b9] dark:border-gray-700 flex flex-col duration-300 motion-reduce:transition-none z-50 ${sidebarOpen ? 'translate-x-0 transition-transform' : `invisible transition-[transform,visibility] ${isRTL ? 'translate-x-full' : '-translate-x-full'}`} lg:visible lg:translate-x-0`}>
+          <div className="storybook-banner storybook-banner--library flex items-center justify-between gap-2 px-4 py-5">
             <Link to="/" className="inline-flex min-h-12 items-center rounded-xl bg-[#f8f1e3] px-2 text-[#202b3c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" /></Link>
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden h-11 w-11 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close sidebar"
+              ref={closeMenuButton}
+              className="lg:hidden size-11 shrink-0 rounded-full bg-[#fff7e6] text-[#202b3c] hover:bg-[#ffebc6]"
+              onClick={closeMenu}
+              aria-label={t("nav.closeMenu")}
             >
-              <X className="h-5 w-5 dark:text-gray-300" />
+              <X className="size-5" aria-hidden="true" />
             </Button>
           </div>
 
-          <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+          <nav aria-label={t("nav.primaryNavigation")} className="flex-1 space-y-1 overflow-y-auto p-4">
             <div className="mb-6">
-              <h2 className="px-4 text-xs font-semibold text-gray-400 dark:text-gray-300 uppercase tracking-wider mb-2">
+              <h2 className="px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 {t("common.main")}
               </h2>
               <div className="space-y-1">
-                {navItems.main.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} isRTL={isRTL} />)}
+                {navItems.main.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} />)}
               </div>
             </div>
 
             <div className="mb-6">
-              <h2 className="px-4 text-xs font-semibold text-gray-400 dark:text-gray-300 uppercase tracking-wider mb-2">
+              <h2 className="px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 {t("common.create")}
               </h2>
               <div className="space-y-1">
-                {navItems.create.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} isRTL={isRTL} />)}
+                {navItems.create.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} />)}
               </div>
             </div>
 
             <div className="mb-6">
-              <h2 className="px-4 text-xs font-semibold text-gray-400 dark:text-gray-300 uppercase tracking-wider mb-2">
+              <h2 className="px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 {t("common.mySpace")}
               </h2>
               <div className="space-y-1">
-                {navItems.mySpace.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} isRTL={isRTL} />)}
+                {navItems.mySpace.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} />)}
               </div>
             </div>
 
             <div className="mb-6">
-              <h2 className="px-4 text-xs font-semibold text-gray-400 dark:text-gray-300 uppercase tracking-wider mb-2">
+              <h2 className="px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 {t("common.communitySection")}
               </h2>
               <div className="space-y-1">
-                {navItems.community.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} isRTL={isRTL} />)}
+                {navItems.community.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} />)}
               </div>
             </div>
 
             <div className="mb-6">
-              <h2 className="px-4 text-xs font-semibold text-gray-400 dark:text-gray-300 uppercase tracking-wider mb-2">
+              <h2 className="px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 {t("common.system")}
               </h2>
               <div className="space-y-1">
-                {navItems.system.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} isRTL={isRTL} />)}
+                {navItems.system.map(item => <NavLink key={item.href} item={item} currentPath={location.pathname} />)}
               </div>
             </div>
           </nav>
@@ -313,58 +345,63 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </aside>
 
-        <div className={`lg:hidden fixed top-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-700/80 shadow-sm`}>
-          <div className="px-4 h-full flex items-center justify-between" dir={isRTL ? "rtl" : "ltr"}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5 dark:text-gray-300" />
-            </Button>
+        <div ref={appContent}>
+          <div className={`lg:hidden fixed top-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-700/80 shadow-sm`}>
+            <div className="px-4 h-full flex items-center justify-between" dir={isRTL ? "rtl" : "ltr"}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
+                ref={menuButton}
+                onClick={() => setSidebarOpen(true)}
+                aria-label={t("nav.openMenu")}
+                aria-controls="legacy-sidebar"
+                aria-expanded={sidebarOpen}
+              >
+                <Menu className="h-5 w-5 dark:text-gray-300" />
+              </Button>
 
-            <Link to="/" className="inline-flex min-h-12 items-center rounded-xl bg-[#f8f1e3] px-2 text-[#202b3c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" /></Link>
+              <Link to="/" className="inline-flex min-h-12 items-center rounded-xl bg-[#f8f1e3] px-2 text-[#202b3c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" /></Link>
 
-            <div className="flex items-center gap-1">
-              <NotificationBell />
-              <Link to={createPageUrl("Settings")} aria-label={t("common.settings")}>
-                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
-                  <Settings className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-                </Button>
-              </Link>
-              <Link to={createPageUrl("Profile")} aria-label="View profile">
-                <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
-                  {user?.avatar_url ? (
-                    <AvatarImage src={user.avatar_url} alt={user.full_name} />
-                  ) : (
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
-                      {user?.full_name?.charAt(0) || "G"}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-              </Link>
+              <div className="flex items-center gap-1">
+                <NotificationBell />
+                <Link to={createPageUrl("Settings")} aria-label={t("common.settings")}>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <Settings className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+                  </Button>
+                </Link>
+                <Link to={createPageUrl("Profile")} aria-label="View profile">
+                  <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
+                    {user?.avatar_url ? (
+                      <AvatarImage src={user.avatar_url} alt={user.full_name} />
+                    ) : (
+                      <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
+                        {user?.full_name?.charAt(0) || "G"}
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className={`min-h-screen pt-16 lg:pt-0`}>
-          <main id="main-content" className="p-4">
-            <ErrorBoundary>
-              {children}
-            </ErrorBoundary>
-          </main>
-          <footer className="px-4 pb-6 pt-2 text-center text-sm text-gray-500">
-            <CancelSubscriptionLink />
-          </footer>
+          <div className={`min-h-screen pt-16 lg:pt-0`}>
+            <main id="main-content" className="p-4">
+              <ErrorBoundary>
+                {children}
+              </ErrorBoundary>
+            </main>
+            <footer className="px-4 pb-6 pt-2 text-center text-sm text-gray-500">
+              <CancelSubscriptionLink />
+            </footer>
+          </div>
         </div>
       </div>
 
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={closeMenu}
           role="presentation"
           aria-hidden="true"
         />

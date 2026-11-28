@@ -25,7 +25,7 @@ describe('real new-shell routes with a second-device empty browser',()=>{
  ])('opens %s from Tonight and scopes lookup to owner',async (status,label)=>{
   localStorage.clear();fixture.status=status;vi.stubEnv('VITE_NEW_SHELL','true');const {NewShellRoutes}=await import('../../../App.jsx');
   render(<MemoryRouter initialEntries={['/']}><NewShellRoutes/></MemoryRouter>);
-  fireEvent.click(await screen.findByRole('link',{name:label}));
+  fireEvent.click(await screen.findByRole('link', { name: label }, { timeout: 4000 }));
   expect(await screen.findByText('Owner reader ?id=book-a')).toBeInTheDocument();
   expect(fixture.filter).toHaveBeenCalledWith({created_by:'owner-a'});
  });

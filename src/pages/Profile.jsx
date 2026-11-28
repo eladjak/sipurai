@@ -20,7 +20,6 @@ import {
   ChevronRight,
   Star,
   Clock,
-  Sparkles,
   Calendar,
   Award,
   Gift,
@@ -360,26 +359,7 @@ export default function Profile() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 p-8 pb-24">
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_50%,white_0%,transparent_60%)]" />
-          <div className="absolute inset-0 opacity-[0.06] bg-[url('/images/achievements.jpg')] bg-cover bg-center" />
-          {/* Decorative sparkles */}
-          {[
-            { top: "15%", left: "10%", delay: 0 },
-            { top: "60%", left: "70%", delay: 0.3 },
-            { top: "30%", right: "15%", delay: 0.6 },
-          ].map((pos, i) => (
-            <motion.div
-              key={i}
-              className="absolute pointer-events-none text-white/20"
-              style={{ top: pos.top, left: pos.left, right: pos.right }}
-              animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.4, 0.2] }}
-              transition={{ duration: 3, repeat: Infinity, delay: pos.delay }}
-            >
-              <Sparkles className="h-6 w-6" />
-            </motion.div>
-          ))}
-        </div>
+        <div className="storybook-banner storybook-banner--profile h-32 sm:h-44" aria-hidden="true" />
 
         {/* Profile Card overlapping the banner */}
         <div className="relative -mt-16 mx-4 md:mx-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6">

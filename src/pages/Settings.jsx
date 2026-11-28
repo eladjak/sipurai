@@ -393,19 +393,15 @@ export default function Settings() {
 
   return (
     <div className="max-w-4xl mx-auto pb-12 space-y-6" dir={isRTL ? "rtl" : "ltr"}>
-      {/* Gradient header */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative rounded-2xl overflow-hidden shadow-lg"
+        className="storybook-banner storybook-banner--settings rounded-2xl"
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-600 via-indigo-600 to-violet-700" />
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />
-        <Sparkles className="absolute top-4 right-8 h-5 w-5 text-white/20" />
-        <div className={`relative flex items-center justify-between gap-4 p-6 ${isRTL ? "flex-row-reverse" : ""}`}>
+        <div className={"relative flex flex-wrap items-center justify-between gap-4 p-6"}>
           <div className={isRTL ? "text-right" : "text-left"}>
-            <h1 className={`text-2xl font-bold text-white flex items-center gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
+            <h1 className={"text-2xl font-bold text-white flex items-center gap-3"}>
               <SettingsIcon className="h-6 w-6 text-white/80" />
               {t("settings.title")}
             </h1>

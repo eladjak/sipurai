@@ -252,15 +252,13 @@ export default function CharacterEditor() {
                 initial={{ opacity: 0, y: -12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
-                className="relative mb-6 md:mb-8 rounded-b-3xl overflow-hidden bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 px-4 md:px-8 pt-6 pb-8 shadow-lg mx-0"
+                className="storybook-banner storybook-banner--characters mb-6 rounded-2xl px-5 py-6 md:mb-8 md:px-8"
             >
-                {/* Subtle background texture */}
-                <div className="absolute inset-0 bg-[url('/images/character-workshop.jpg')] bg-cover bg-center opacity-10" />
-                <div className={`relative flex flex-col md:flex-row md:items-center justify-between gap-4 ${isRTL ? 'md:flex-row-reverse' : ''}`}>
-                    <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                <div className={"relative flex flex-col sm:flex-row sm:items-center justify-between gap-4"}>
+                    <div className={"flex items-center gap-3"}>
                         <button
                             onClick={() => navigate(createPageUrl('Characters'))}
-                            className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 transition-colors text-white"
+                            className="flex items-center justify-center size-11 shrink-0 rounded-xl bg-white/20 hover:bg-white/30 transition-colors text-white"
                             aria-label={t("characterEditor.back")}
                         >
                             <ArrowLeft className={`h-5 w-5 ${isRTL ? 'rotate-180' : ''}`} />

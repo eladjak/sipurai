@@ -161,10 +161,8 @@ export default function Characters() {
 
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-6" dir={isRTL ? "rtl" : "ltr"}>
-      {/* Header banner with image */}
-      <div className="relative mb-8 rounded-2xl overflow-hidden bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 p-6 md:p-8 shadow-lg">
-        <div className="absolute inset-0 bg-[url('/images/character-workshop.jpg')] bg-cover bg-center opacity-15" />
-        <div className={`relative flex flex-col md:flex-row md:items-center justify-between gap-4 ${isRTL ? 'md:flex-row-reverse' : ''}`}>
+      <div className="storybook-banner storybook-banner--characters mb-8 rounded-2xl p-6 md:p-8">
+        <div className={"relative flex flex-col sm:flex-row sm:items-center justify-between gap-4"}>
           <div className={isRTL ? 'text-right' : ''}>
             <h1 className="text-3xl font-bold text-white drop-shadow-sm">{t("characters.title")}</h1>
             <p className="text-purple-100 mt-1">
@@ -172,8 +170,8 @@ export default function Characters() {
             </p>
           </div>
           <Link to={createPageUrl("CharacterEditor")}>
-            <Button className={`bg-white text-purple-700 hover:bg-purple-50 shadow-md ${isRTL ? 'flex-row-reverse' : ''}`}>
-              <Plus className="me-2 h-4 w-4" />
+            <Button className="min-h-11 gap-2 bg-white text-purple-700 shadow-md hover:bg-purple-50">
+              <Plus className="size-4" aria-hidden="true" />
               {t("characters.createNew")}
             </Button>
           </Link>
