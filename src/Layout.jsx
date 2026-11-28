@@ -1,6 +1,6 @@
 import { Wordmark } from "@/components/brand/Wordmark";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { useI18n } from "@/components/i18n/i18nProvider";
@@ -114,11 +114,11 @@ export default function Layout({ children, currentPageName }) {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  function closeMenu() {
+  const closeMenu = useCallback(() => {
     if (appContent.current) appContent.current.inert = false;
     setSidebarOpen(false);
-    menuButton.current?.focus();
-  }
+    menuButton.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const content = appContent.current;
@@ -130,13 +130,19 @@ export default function Layout({ children, currentPageName }) {
     leaveMobile();
     if (desktop.matches) return;
     content.inert = true;
-    closeMenuButton.current?.focus();
+    const focusClose = requestAnimationFrame(() => closeMenuButton.current?.focus({ preventScroll: true }));
+    const dismissOnEscape = event => {
+      if (event.key === 'Escape') closeMenu();
+    };
+    document.addEventListener('keydown', dismissOnEscape);
     desktop.addEventListener('change', leaveMobile);
     return () => {
       content.inert = false;
+      cancelAnimationFrame(focusClose);
+      document.removeEventListener('keydown', dismissOnEscape);
       desktop.removeEventListener('change', leaveMobile);
     };
-  }, [sidebarOpen]);
+  }, [closeMenu, sidebarOpen]);
 
   const t = i18nT;
 
@@ -231,10 +237,7 @@ export default function Layout({ children, currentPageName }) {
       <div className="lg:ps-64">
         <aside
           id="legacy-sidebar"
-          onKeyDown={event => {
-            if (sidebarOpen && event.key === 'Escape') closeMenu();
-          }}
-          className={`fixed start-0 top-0 border-e h-full w-64 bg-[#fff9ec] dark:bg-[#1c2a3b] border-[#e6d7b9] dark:border-gray-700 flex flex-col transition-[transform,visibility] duration-300 z-50 ${sidebarOpen ? 'translate-x-0' : `invisible ${isRTL ? 'translate-x-full' : '-translate-x-full'}`} lg:visible lg:translate-x-0`}>
+          className={`fixed start-0 top-0 border-e h-full w-64 bg-[#fff9ec] dark:bg-[#1c2a3b] border-[#e6d7b9] dark:border-gray-700 flex flex-col duration-300 motion-reduce:transition-none z-50 ${sidebarOpen ? 'translate-x-0 transition-transform' : `invisible transition-[transform,visibility] ${isRTL ? 'translate-x-full' : '-translate-x-full'}`} lg:visible lg:translate-x-0`}>
           <div className="storybook-banner storybook-banner--library flex items-center justify-between gap-2 px-4 py-5">
             <Link to="/" className="inline-flex min-h-12 items-center rounded-xl bg-[#f8f1e3] px-2 text-[#202b3c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" /></Link>
             <Button

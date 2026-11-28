@@ -67,7 +67,7 @@ function BlogCard({ post, featured = false, index = 0 }) {
               <img
                 src={imageUrl}
                 alt=""
-                loading="lazy"
+                fetchPriority="high"
                 decoding="async"
                 className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 group-has-[:focus-visible]:scale-105 motion-reduce:!transform-none"
               />
