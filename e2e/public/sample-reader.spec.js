@@ -40,10 +40,17 @@ for (const width of [375, 1280]) {
         await expect(page).toHaveURL(new RegExp(`${path}\\?page=2$`));
         await swipe(art, -100, 0);
         await expect(page).toHaveURL(new RegExp(`${path}\\?page=1$`));
-        await page.getByRole('button', { name: 'הקודם', exact: true }).tap();
-        await expect(page).toHaveURL(new RegExp(`${path}$`));
         await page.locator('header a[href="/welcome#showcase"]').click();
       }
+    });
+    // Use a fresh context for native taps. Chromium may suppress the click
+    // after a low-level CDP gesture even when both touch events hit the button.
+    test('the page buttons respond to touch taps', async ({ page }) => {
+      await page.goto('/samples/demo-dragons-garden');
+      await page.getByRole('button', { name: 'פותחים את הספר', exact: true }).tap();
+      await expect(page).toHaveURL(/\?page=1$/);
+      await page.getByRole('button', { name: 'הקודם', exact: true }).tap();
+      await expect(page).toHaveURL(/\/samples\/demo-dragons-garden$/);
     });
   });
 }
