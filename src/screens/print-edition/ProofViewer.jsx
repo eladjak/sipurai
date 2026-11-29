@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Crop, FileDown, Layers, Pencil, RotateCcw } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, Crop, FileDown, Layers, Maximize2, Pencil, RotateCcw, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { proofEditTarget, proofLeaves } from './proof-viewer-model';
 import './proof-viewer.css';
@@ -17,8 +17,11 @@ const COPY = {
     pick: 'מעבר לכפולה', next: 'הבא', previous: 'הקודם', bleed: 'גלישה לחיתוך', paper: 'הדמיית גוון נייר',
     help: label => `הסבר על ${label}`,
     paperHelp: 'אפשר לראות איך האיורים נראים על הנייר שבחרתם. הגוון שמופיע כאן לא משנה את קובצי ההדפסה.',
-    printFiles: 'קובצי ההדפסה',
-    filesHelp: 'קובץ התוכן כולל את הדפים שבפנים. קובץ הכריכה כולל את החזית, השדרה והגב. להדפסה צריך את שניהם.',
+    viewOptions: 'אפשרויות תצוגה', printFiles: 'הורדת קובצי הדפסה',
+    interiorPdfHelp: 'קובץ התוכן כולל את הדפים שבפנים. להדפסה צריך גם את קובץ הכריכה.',
+    coverPdfHelp: 'קובץ הכריכה כולל את החזית, השדרה והגב. להדפסה צריך גם את קובץ התוכן.',
+    insidePdfHelp: 'קובץ כריכה חלופי שכולל גם את האיור בצד הפנימי. השימוש בו דורש אישור מבית הדפוס.',
+    zoom: 'הגדלה', zoomTitle: 'הגדלת עמוד', zoomPick: 'בחירת עמוד להגדלה', closeZoom: 'סגירה',
     bleedHelp: 'הקו המקווקו מסמן את גבול החיתוך. השוליים שמעבר לו מיועדים לחיתוך.',
     screen: 'זו הדמיה למסך. צבע, חיתוך ומגע בודקים בעותק מודפס.',
     soft: 'ההגהה הראשית משתמשת בתבנית לכריכה רכה שמודפסת מבחוץ.',
@@ -48,8 +51,11 @@ const COPY = {
     pick: 'Go to spread', next: 'Next', previous: 'Previous', bleed: 'Show bleed', paper: 'Simulate paper tone',
     help: label => `About ${label}`,
     paperHelp: 'See how the artwork looks on your chosen paper. This preview leaves the print files as they are.',
-    printFiles: 'print files',
-    filesHelp: 'The interior file contains the pages. The cover file contains the front, spine, and back. Printing requires both files.',
+    viewOptions: 'View options', printFiles: 'Download print files',
+    interiorPdfHelp: 'The interior file contains the inside pages. Printing also requires the cover file.',
+    coverPdfHelp: 'The cover file contains the front, spine, and back. Printing also requires the interior file.',
+    insidePdfHelp: 'An alternate cover file with illustrated inner panels. Confirm with the printer before using it.',
+    zoom: 'Zoom', zoomTitle: 'Enlarge a proof page', zoomPick: 'Choose a page to enlarge', closeZoom: 'Close',
     bleedHelp: 'Dashed lines mark the trim. The area outside them is cut away.',
     screen: 'Screen preview. Check color, trim, and paper feel on a printed copy.',
     soft: 'The main proof uses a softcover template printed on the outside.',
@@ -85,8 +91,9 @@ const spreadLabel = (spread, t) => {
   return t.pages(spread.leaves[0].number, spread.leaves[1].number);
 };
 
-function ProofHelp({ label, children, isRTL }) {
-  const description = useId();
+function ProofHelp({ label, children, isRTL, descriptionId = undefined }) {
+  const generatedId = useId();
+  const description = descriptionId || generatedId;
   return (
     <Popover>
       <span id={description} className="sr-only">{children}</span>
@@ -100,7 +107,7 @@ function ProofHelp({ label, children, isRTL }) {
   );
 }
 
-function ProofLeaf({ leaf, text, showBleed, t, onEdit, onError }) {
+function ProofLeaf({ leaf, text, showBleed, t, onEdit = undefined, onError = undefined }) {
   const textId = useId();
   const area = showBleed ? leaf.full : leaf.trim;
   const { media, trim } = leaf;
@@ -190,6 +197,10 @@ function ProofFrame({ spread, coverText, showBleed, paperTone, onEdit, onRetry, 
 export function ProofViewer({ proof, status = 'pending', failure = null, progress = null, onRetry, onEdit, onDownload = null, fallbackArt = null, isRTL, cover, paper }) {
   const id = useId();
   const navRef = useRef(null);
+  const zoomDialog = useRef(null);
+  const zoomButton = useRef(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState(0);
   const touch = useRef(null);
   const suppressTouchClickUntil = useRef(0);
   const [{ index, turn }, setPage] = useState({ index: 0, turn: null });
@@ -203,6 +214,16 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
   const last = spreads ? spreads.length - 1 : 0;
   const shown = Math.min(index, last);
   const spread = spreads?.[shown];
+  const zoomLeaves = spread?.leaves.filter(leaf => leaf.url && leaf.kind !== 'spine') || [];
+  const shownZoomIndex = Math.min(zoomIndex, zoomLeaves.length - 1);
+  const zoomLeaf = zoomLeaves[shownZoomIndex];
+  const paperTone = simulatePaper ? proof?.paper || paper || 'standard' : 'off';
+  const openZoom = () => {
+    if (!zoomDialog.current || zoomDialog.current.open) return;
+    setZoomIndex(0);
+    zoomDialog.current.showModal();
+    setZoomOpen(true);
+  };
   const isEndSpread = spread?.kind === 'opening' || spread?.kind === 'closing';
   const insideAvailable = Boolean(proof?.insideUrl);
   const insideShown = isEndSpread && inspectInside && insideAvailable;
@@ -294,7 +315,7 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
           </div>
 
           <figure className="proof-figure">
-            <div className="proof-book">
+            <div className="proof-book" dir="rtl">
               <button className="proof-book-turn proof-book-turn-right" type="button" aria-label={t.previous} title={t.previous} aria-disabled={shown === 0} aria-controls={`${id}-stage`} onClick={() => move(-1)}>
                 <ChevronRight aria-hidden="true" size={26} />
               </button>
@@ -312,7 +333,7 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
                     spread={spread}
                     coverText={proof.coverText}
                     showBleed={showBleed}
-                    paperTone={simulatePaper ? proof.paper || paper || 'standard' : 'off'}
+                    paperTone={paperTone}
                     onEdit={canEdit}
                     onRetry={onRetry}
                     t={t}
@@ -322,6 +343,9 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
               <button className="proof-book-turn proof-book-turn-left" type="button" aria-label={t.next} title={t.next} aria-disabled={shown === last} aria-controls={`${id}-stage`} onClick={() => move(1)}>
                 <ChevronLeft aria-hidden="true" size={26} />
               </button>
+              {zoomLeaves.length > 0 && <button type="button" className="proof-control proof-zoom-trigger" ref={zoomButton} aria-haspopup="dialog" aria-controls={`${id}-zoom`} onClick={openZoom}>
+                <Maximize2 aria-hidden="true" size={17} />{t.zoom}
+              </button>}
             </div>
             <figcaption className="proof-caption">
               <span className="sr-only" role="status">{spreadLabel(spread, t)}</span>
@@ -346,44 +370,51 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
           </figure>
 
           <div className="proof-tools">
-            <div className="proof-toggles">
-              {proof.bleedMm > 0 && (
-                <div className="proof-option">
-                  <button type="button" className="proof-control" aria-pressed={showBleed} aria-controls={`${id}-stage`} onClick={() => setShowBleed(value => !value)}>
-                    <Crop aria-hidden="true" size={17} />{t.bleed}
-                  </button>
-                  <ProofHelp label={t.help(t.bleed)} isRTL={isRTL}>{t.bleedHelp}</ProofHelp>
-                </div>
-              )}
-              <div className="proof-option">
-                <button type="button" className="proof-control" aria-pressed={simulatePaper} aria-controls={`${id}-stage`} onClick={() => setSimulatePaper(value => !value)}>
-                  <Layers aria-hidden="true" size={17} />{t.paper}
-                </button>
-                <ProofHelp label={t.help(t.paper)} isRTL={isRTL}>{t.paperHelp}</ProofHelp>
-              </div>
-              {isEndSpread && insideAvailable && (
-                <button type="button" className="proof-control" aria-pressed={insideShown} aria-controls={`${id}-stage`} onClick={() => setInspectInside(value => !value)}>
-                  <BookOpen aria-hidden="true" size={17} />{t.inside}
-                </button>
-              )}
-            </div>
-            {state === 'ready' && proof.pdfs && (
-              <div className="proof-downloads">
+            <section className="proof-tool-group" aria-labelledby={`${id}-view-options`}>
+              <h3 id={`${id}-view-options`}>{t.viewOptions}</h3>
+              <div className="proof-toggles">
                 {[
-                  ['interior', t.interiorPdf],
-                  ['cover', t.coverPdf],
-                  ...(insideShown ? [['inside', t.insidePdf]] : []),
-                ].map(([key, label]) => {
-                  const file = proof.pdfs[key];
-                  if (!file) return null;
-                  const contents = <><FileDown aria-hidden="true" size={16} />{label}</>;
-                  if (onDownload) return <button key={key} type="button" className="proof-control" onClick={() => onDownload(key)}>{contents}</button>;
-                  return typeof file === 'string'
-                    ? <a key={key} className="proof-control" href={file} download={key === 'inside' ? 'cover-with-inside.pdf' : `${key}.pdf`}>{contents}</a>
-                    : null;
+                  ...(proof.bleedMm > 0 ? [{ key: 'bleed', label: t.bleed, help: t.bleedHelp, Icon: Crop, active: showBleed, setActive: setShowBleed }] : []),
+                  { key: 'paper', label: t.paper, help: t.paperHelp, Icon: Layers, active: simulatePaper, setActive: setSimulatePaper },
+                  ...(isEndSpread && insideAvailable ? [{ key: 'inside', label: t.inside, help: t.insideHelp, Icon: BookOpen, active: insideShown, setActive: setInspectInside }] : []),
+                ].map(({ key, label, help, Icon, active, setActive }) => {
+                  const description = `${id}-view-${key}`;
+                  return (
+                    <div className="proof-option" key={key}>
+                      <button type="button" className="proof-control proof-toggle" aria-pressed={active} aria-controls={`${id}-stage`} aria-describedby={description} onClick={() => setActive(!active)}>
+                        <Icon aria-hidden="true" size={17} />{label}
+                        <Check className="proof-toggle-check" aria-hidden="true" size={17} />
+                      </button>
+                      <ProofHelp label={t.help(label)} isRTL={isRTL} descriptionId={description}>{help}</ProofHelp>
+                    </div>
+                  );
                 })}
-                <ProofHelp label={t.help(t.printFiles)} isRTL={isRTL}>{t.filesHelp}</ProofHelp>
               </div>
+            </section>
+            {state === 'ready' && proof.pdfs && (
+              <section className="proof-tool-group proof-file-group" aria-labelledby={`${id}-print-files`}>
+                <h3 id={`${id}-print-files`}>{t.printFiles}</h3>
+                <div className="proof-downloads">
+                  {[
+                    ['interior', t.interiorPdf, t.interiorPdfHelp],
+                    ['cover', t.coverPdf, t.coverPdfHelp],
+                    ...(insideShown ? [['inside', t.insidePdf, t.insidePdfHelp]] : []),
+                  ].map(([key, label, help]) => {
+                    const file = proof.pdfs[key];
+                    if (!file || (!onDownload && typeof file !== 'string')) return null;
+                    const description = `${id}-file-${key}`;
+                    const contents = <><FileDown aria-hidden="true" size={16} />{label}</>;
+                    return (
+                      <div className="proof-option" key={key}>
+                        {onDownload
+                          ? <button type="button" className="proof-control proof-download" aria-describedby={description} onClick={() => onDownload(key)}>{contents}</button>
+                          : <a className="proof-control proof-download" aria-describedby={description} href={file} download={key === 'inside' ? 'cover-with-inside.pdf' : `${key}.pdf`}>{contents}</a>}
+                        <ProofHelp label={t.help(label)} isRTL={isRTL} descriptionId={description}>{help}</ProofHelp>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             )}
           </div>
           <div className="proof-hints">
@@ -392,6 +423,30 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
           </div>
         </>
       )}
+      <dialog ref={zoomDialog} id={`${id}-zoom`} className="proof-zoom" aria-labelledby={`${id}-zoom-heading`} onClose={() => {
+        setZoomOpen(false);
+        zoomButton.current?.focus();
+      }}>
+        <header className="proof-zoom-header">
+          <h3 id={`${id}-zoom-heading`}>{t.zoomTitle}</h3>
+          <button type="button" className="proof-control" onClick={() => zoomDialog.current?.close()}>
+            <X aria-hidden="true" size={18} />{t.closeZoom}
+          </button>
+        </header>
+        {zoomOpen && zoomLeaf && (
+          <>
+            {zoomLeaves.length > 1 && <div className="proof-zoom-picker">
+              <label htmlFor={`${id}-zoom-leaf`}>{t.zoomPick}</label>
+              <select className="proof-control proof-select" id={`${id}-zoom-leaf`} value={shownZoomIndex} onChange={event => setZoomIndex(Number(event.target.value))}>
+                {zoomLeaves.map((leaf, index) => <option key={leaf.number || leaf.kind} value={index}>{leafLabel(leaf, t)}</option>)}
+              </select>
+            </div>}
+            <div className="proof-spread proof-zoom-page" data-spread="single" data-bleed={showBleed} data-paper={paperTone}>
+              <ProofLeaf leaf={zoomLeaf} text={zoomLeaf.text || proof.coverText?.[zoomLeaf.kind]} showBleed={showBleed} t={t} />
+            </div>
+          </>
+        )}
+      </dialog>
     </section>
   );
 }

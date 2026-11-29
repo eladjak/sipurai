@@ -58,6 +58,14 @@
   .edition-workspace {
     grid-template-columns: minmax(0, 1.4fr) minmax(22rem, 1fr);
   }
+  .edition-workspace > :first-child:has(.proof-viewer) {
+    position: sticky;
+    inset-block-start: 1rem;
+    max-block-size: calc(100dvh - 2rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-block-end: .35rem;
+  }
 }
 
 .edition-review-summary {
