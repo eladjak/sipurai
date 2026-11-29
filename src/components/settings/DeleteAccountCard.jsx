@@ -106,7 +106,7 @@ export default function DeleteAccountCard({ language = 'hebrew', isRTL = true, o
           </button>
         </AlertDialogTrigger>
         <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl">
-          <AlertDialogHeader className={isRTL ? 'sm:text-right' : ''}>
+          <AlertDialogHeader className="text-start sm:text-start">
             <AlertDialogTitle className="flex items-center gap-2 text-red-700 dark:text-red-300">
               <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
               {c.dialogTitle}
@@ -147,7 +147,7 @@ export default function DeleteAccountCard({ language = 'hebrew', isRTL = true, o
             </div>
           </div>
 
-          <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
             <AlertDialogCancel disabled={busy} className="mt-0 h-12 rounded-xl">{c.cancel}</AlertDialogCancel>
             <button
               type="button"

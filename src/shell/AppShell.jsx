@@ -47,7 +47,7 @@ export default function AppShell({ children }) {
       <div className="mx-auto flex min-h-dvh max-w-[1180px]">
         <SideRail />
         <div className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] min-[960px]:pb-0">
-          <TopBar />
+          <TopBar signedIn />
           <main
             id="main-content"
             ref={mainRef}

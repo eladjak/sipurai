@@ -1,3 +1,4 @@
+import CharactersEntry from "@/screens/shelf/CharactersEntry";
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -245,6 +246,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
           <Link to={createPageUrl("BookWizard")}><PlusCircle aria-hidden="true" />{t("library.createNewBook")}</Link>
         </Button>
       </header>
+      <CharactersEntry to="/Characters" />
 
       {copyFeedback && (
         <div

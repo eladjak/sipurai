@@ -1,8 +1,9 @@
 
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/lib/AuthContext';
 import { User } from '@/entities/User';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,13 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,20 +67,20 @@ const defaultUserSettings = {
   default_story_language: "english",
 };
 
-function SettingRow({ label, children, isRTL }) {
+function SettingRow({ label, children }) {
   return (
-    <div className={`flex items-center justify-between gap-4 py-3 border-b last:border-0 border-purple-50 dark:border-purple-900/30 ${isRTL ? "flex-row-reverse" : ""}`}>
-      <span className={`text-sm font-medium text-gray-700 dark:text-gray-300 ${isRTL ? "text-right" : "text-left"}`}>{label}</span>
+    <div className="flex items-center justify-between gap-4 py-3 border-b last:border-0 border-purple-50 dark:border-purple-900/30">
+      <span className="text-sm font-medium text-gray-700 dark:text-gray-300 text-start">{label}</span>
       {children}
     </div>
   );
 }
 
-function SettingCard({ title, icon, children, isRTL, className = "" }) {
+function SettingCard({ title, icon, children, className = "" }) {
   return (
     <Card className={`rounded-2xl border-0 shadow-md bg-white dark:bg-gray-900 overflow-hidden ${className}`}>
-      <CardHeader className={`pb-2 pt-5 px-5 ${isRTL ? "text-right" : "text-left"}`}>
-        <CardTitle className={`flex items-center gap-2 text-base font-bold ${isRTL ? "flex-row-reverse" : ""}`}>
+      <CardHeader className="pb-2 pt-5 px-5 text-start">
+        <CardTitle className="flex items-center gap-2 text-base font-bold">
           {icon}
           {title}
         </CardTitle>
@@ -96,6 +90,14 @@ function SettingCard({ title, icon, children, isRTL, className = "" }) {
       </CardContent>
     </Card>
   );
+}
+
+function PlanPrice({ plan, lang }) {
+  const price = plan?.priceDisplay?.[lang] || plan?.priceDisplay?.en || '';
+  // Keep the currency and amount in reading order inside the localized phrase.
+  return <bdi>{price.split(/(\$[\d.]+(?:\/mo)?|~?\d+₪)/).map((part, index) =>
+    index % 2 ? <bdi key={index} dir="ltr">{part}</bdi> : part
+  )}</bdi>;
 }
 
 function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
@@ -133,15 +135,14 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
       <SettingCard
         title={t('settings.billing.currentPlanLabel')}
         icon={<CreditCard className="h-5 w-5 text-purple-500" />}
-        isRTL={isRTL}
       >
-        <div className={`flex items-center gap-3 mt-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+        <div className="flex items-center gap-3 mt-2">
           <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-0 px-3 py-1 text-sm shadow-md">
             {PLANS[currentPlan]?.name[lang] || t('settings.billing.free')}
           </Badge>
           {currentPlan !== 'free' && (
             <span className="text-sm text-gray-500">
-              {PLANS[currentPlan]?.priceDisplay?.[lang] || PLANS[currentPlan]?.priceDisplay?.en}
+              <PlanPrice plan={PLANS[currentPlan]} lang={lang} />
             </span>
           )}
         </div>
@@ -154,7 +155,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
         </p>
       )}
       {/* Plan cards */}
-      <div className="grid md:grid-cols-4 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         {Object.values(PLANS).map((planDef) => {
           const isCurrent = currentPlan === planDef.id;
           const isPaid = planDef.id !== 'free';
@@ -165,15 +166,15 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
               key={planDef.id}
               className={`relative overflow-hidden rounded-2xl border-0 shadow-md transition-all ${
                 isCurrent || selectedPlan === planDef.id ? 'ring-2 ring-purple-500 ring-offset-2' : ''
-              } ${planDef.popular ? 'md:scale-105 shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30' : ''}`}
+              } ${planDef.popular ? 'shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30' : ''}`}
             >
               {planDef.popular && (
-                <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center text-xs py-1 font-semibold">
+                <div className="absolute top-0 inset-x-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center text-xs py-1 font-semibold">
                   {t('settings.billing.mostPopular')}
                 </div>
               )}
               <CardHeader className={`${planDef.popular ? 'pt-8' : 'pt-5'} px-5 pb-3`}>
-                <CardTitle className={`flex items-center gap-2 text-base ${isRTL ? "flex-row-reverse text-right" : "text-left"}`}>
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base text-start">
                   {isPaid && <Crown className="h-5 w-5 text-purple-500" />}
                   {planDef.name[lang]}
                   {isCurrent && (
@@ -182,26 +183,26 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
                     </Badge>
                   )}
                 </CardTitle>
-                <div className={`text-2xl font-bold bg-gradient-to-r from-purple-700 to-indigo-600 bg-clip-text text-transparent ${isRTL ? 'text-right' : 'text-left'}`}>
-                  {planDef.priceDisplay?.[lang] || planDef.priceDisplay?.en}
+                <div className="text-2xl font-bold bg-gradient-to-r from-purple-700 to-indigo-600 bg-clip-text text-transparent text-start">
+                  <PlanPrice plan={planDef} lang={lang} />
                 </div>
               </CardHeader>
               <CardContent className="px-5 pb-5">
                 <ul className="space-y-1.5 mb-4">
-                  {planDef.features[lang].map((feature, j) => (
-                    <li key={j} className={`flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  {planDef.features[lang].filter(feature => !['Community access', 'גישה לקהילה'].includes(feature)).map((feature, j) => (
+                    <li key={j} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                       <Check className="h-4 w-4 text-green-500 shrink-0" />
                       {feature}
                     </li>
                   ))}
                 </ul>
                 {isCurrent ? (
-                  <Button className="w-full rounded-xl" variant="outline" disabled>
+                  <Button className="w-full min-h-11 rounded-xl" variant="outline" disabled>
                     {t('settings.billing.currentPlanBtn')}
                   </Button>
                 ) : isPaid ? checkoutEnabled && (
                   <Button
-                    className="w-full rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0 shadow-md"
+                    className="w-full min-h-11 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0 shadow-md"
                     onClick={() => handleUpgrade(planDef.id)}
                     disabled={!!upgrading}
                   >
@@ -212,7 +213,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
                     )}
                   </Button>
                 ) : (
-                  <Button className="w-full rounded-xl" variant="outline" disabled>
+                  <Button className="w-full min-h-11 rounded-xl" variant="outline" disabled>
                     {t('settings.billing.free')}
                   </Button>
                 )}
@@ -224,16 +225,16 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
 
       {/* Hebrew confirmation dialog before redirecting to Creem (English checkout) */}
       <AlertDialog open={!!confirmPlan} onOpenChange={(open) => !open && setConfirmPlan(null)}>
-        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'}>
-          <AlertDialogHeader>
-            <AlertDialogTitle className={isRTL ? 'text-right' : 'text-left'}>
+        <AlertDialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl" dir={isRTL ? 'rtl' : 'ltr'}>
+          <AlertDialogHeader className="text-start sm:text-start">
+            <AlertDialogTitle className="text-start">
               {isRTL ? 'מעבר לדף תשלום מאובטח' : 'Redirecting to Secure Checkout'}
             </AlertDialogTitle>
-            <AlertDialogDescription className={`space-y-2 ${isRTL ? 'text-right' : 'text-left'}`}>
+            <AlertDialogDescription className="space-y-2 text-start">
               <span className="block">
-                {isRTL
-                  ? `את/ה עומד/ת לשדרג לתוכנית ${PLANS[confirmPlan]?.name?.he || ''} (${PLANS[confirmPlan]?.priceDisplay?.he || ''}).`
-                  : `You are about to upgrade to the ${PLANS[confirmPlan]?.name?.en || ''} plan (${PLANS[confirmPlan]?.priceDisplay?.en || ''}).`}
+                {t("settings.upgradePlanPrefix")}{" "}
+                <bdi>{PLANS[confirmPlan]?.name[lang]}</bdi>
+                {' ('}<PlanPrice plan={PLANS[confirmPlan]} lang={lang} />{').'}
               </span>
               <span className="block">
                 {isRTL
@@ -247,7 +248,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className={isRTL ? 'flex-row-reverse' : ''}>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
             <AlertDialogCancel>{isRTL ? 'ביטול' : 'Cancel'}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmAndCheckout}
@@ -265,6 +266,8 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
 export default function Settings() {
   const { t, language, isRTL } = useI18n();
   const { toast } = useToast();
+  const { logout } = useAuth();
+  const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const { user: hookUser } = useCurrentUser();
   const { plan: currentPlan, refetch: refetchSubscription } = useSubscription();
@@ -363,10 +366,7 @@ export default function Settings() {
     setTempSettings(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleLogout = async () => {
-    await User.logout();
-    window.location.href = "/";
-  };
+  const handleLogout = () => logout(true);
 
   const logoutConfirmTitle = t("settings.logoutConfirmTitle");
   const logoutConfirmDesc = t("settings.logoutConfirmDesc");
@@ -380,6 +380,11 @@ export default function Settings() {
     { value: "parental", icon: <Shield className="h-4 w-4" />, label: t("settings.tabs.parental") },
   ];
 
+  const requestedTab = searchParams.get("tab");
+  const initialTab = TAB_CONFIG.some(tab => tab.value === requestedTab)
+    ? requestedTab
+    : (pathname.toLowerCase().replace(/\/+$/, '') === "/parents/billing" || searchParams.has("checkout") ? "billing" : "general");
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[400px]" dir={isRTL ? "rtl" : "ltr"}>
@@ -392,7 +397,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto pb-12 space-y-6" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="sp-shell mx-auto max-w-4xl space-y-4 px-3 pb-12 pt-3 sm:space-y-6 sm:px-5" dir={isRTL ? "rtl" : "ltr"}>
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -400,8 +405,8 @@ export default function Settings() {
         className="storybook-banner storybook-banner--settings rounded-2xl"
       >
         <div className={"relative flex flex-wrap items-center justify-between gap-4 p-6"}>
-          <div className={isRTL ? "text-right" : "text-left"}>
-            <h1 className={"text-2xl font-bold text-white flex items-center gap-3"}>
+          <div className="text-start">
+            <h1 className={"font-sp-display text-2xl font-semibold text-white flex items-center gap-3"}>
               <SettingsIcon className="h-6 w-6 text-white/80" />
               {t("settings.title")}
             </h1>
@@ -411,7 +416,7 @@ export default function Settings() {
           <Button
             onClick={saveSettings}
             disabled={isSaving}
-            className="relative bg-white text-purple-700 hover:bg-purple-50 shadow-lg rounded-2xl px-5 gap-2 overflow-hidden group flex-shrink-0"
+            className="relative bg-white text-purple-700 hover:bg-purple-50 min-h-11 shadow-lg rounded-2xl px-5 gap-2 overflow-hidden group flex-shrink-0"
           >
             <span className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-100/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             {isSaving ? (
@@ -429,25 +434,25 @@ export default function Settings() {
         </div>
       </motion.div>
 
-      <Tabs defaultValue={searchParams.get("tab") === "billing" ? "billing" : "general"} className="space-y-5">
+      <Tabs key={initialTab} defaultValue={initialTab} dir={isRTL ? "rtl" : "ltr"} className="space-y-5">
         {/* Gradient tab navigation */}
         <motion.div
           initial={{ opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.1 }}
         >
-          <TabsList className={`bg-purple-50 dark:bg-gray-900 p-1.5 rounded-2xl gap-1 flex flex-wrap h-auto border border-purple-100 dark:border-purple-900 shadow-sm ${isRTL ? "flex-row-reverse" : ""}`}>
+          <TabsList className="bg-purple-50 dark:bg-gray-900 p-1.5 rounded-2xl gap-1 grid grid-cols-2 sm:flex sm:flex-wrap h-auto border border-purple-100 dark:border-purple-900 shadow-sm">
             {TAB_CONFIG.map(tab => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
                 aria-label={tab.label}
-                className={`rounded-xl flex items-center gap-1.5 px-3 py-2 text-sm transition-all ${isRTL ? "flex-row-reverse" : ""}
+                className={`min-h-11 rounded-xl flex items-center justify-start gap-1.5 px-2 py-2 text-sm sm:px-3 transition-all
                   data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600
                   data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-purple-500/20`}
               >
                 {tab.icon}
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="whitespace-normal text-start">{tab.label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -465,13 +470,12 @@ export default function Settings() {
             <SettingCard
               title={t("settings.general.languageSettings")}
               icon={<Globe className="h-5 w-5 text-blue-500" />}
-              isRTL={isRTL}
             >
               <div className="space-y-4 pt-2">
                 <div className="space-y-2">
-                  <Label className={`text-xs font-semibold text-gray-500 uppercase tracking-wide ${isRTL ? "text-right block" : ""}`}>{t("settings.language")}</Label>
+                  <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.language")}</Label>
                   {/* Flag pill selector */}
-                  <div className={`flex gap-2 flex-wrap ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <div className="flex gap-2 flex-wrap">
                     {LANGUAGE_OPTIONS.map(opt => (
                       <button
                         key={opt.value}
@@ -490,8 +494,8 @@ export default function Settings() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className={`text-xs font-semibold text-gray-500 uppercase tracking-wide ${isRTL ? "text-right block" : ""}`}>{t("settings.defaultStoryLanguage")}</Label>
-                  <div className={`flex gap-2 flex-wrap ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.defaultStoryLanguage")}</Label>
+                  <div className="flex gap-2 flex-wrap">
                     {LANGUAGE_OPTIONS.map(opt => (
                       <button
                         key={opt.value}
@@ -515,10 +519,9 @@ export default function Settings() {
             <SettingCard
               title={t("settings.notifications")}
               icon={<Bell className="h-5 w-5 text-orange-500" />}
-              isRTL={isRTL}
             >
               <div className="pt-2">
-                <SettingRow label={t("settings.notification.enable")} isRTL={isRTL}>
+                <SettingRow label={t("settings.notification.enable")}>
                   <Switch
                     checked={tempSettings.notifications_enabled}
                     onCheckedChange={(checked) => updateTempSetting("notifications_enabled", checked)}
@@ -540,14 +543,13 @@ export default function Settings() {
             <SettingCard
               title={t("settings.appearance.title")}
               icon={<Palette className="h-5 w-5 text-purple-500" />}
-              isRTL={isRTL}
             >
-              <p className={`text-sm text-gray-500 mb-4 ${isRTL ? "text-right" : "text-left"}`}>{t("settings.appearance.desc")}</p>
+              <p className="text-sm text-gray-500 mb-4 text-start">{t("settings.appearance.desc")}</p>
 
               <div className="space-y-5">
                 {/* Dark mode — visual sun/moon toggle */}
-                <div className={`flex items-center justify-between gap-4 ${isRTL ? "flex-row-reverse" : ""}`}>
-                  <div className={`${isRTL ? "text-right" : "text-left"}`}>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="text-start">
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("settings.darkMode")}</p>
                     <p className="text-xs text-gray-400">{tempSettings.dark_mode ? t("settings.appearance.darkModeOn") : t("settings.appearance.darkModeOff")}</p>
                   </div>
@@ -576,11 +578,11 @@ export default function Settings() {
 
                 {/* Text density — pill selector */}
                 <div className="space-y-2">
-                  <Label className={`text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
                     <AlignJustify className="h-3.5 w-3.5" />
                     {t("settings.textDensity")}
                   </Label>
-                  <div className={`flex gap-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <div className="flex gap-2">
                     {[
                       { value: "low", label: t("settings.appearance.density.low") },
                       { value: "medium", label: t("settings.appearance.density.medium") },
@@ -603,11 +605,11 @@ export default function Settings() {
 
                 {/* Font size — pill selector */}
                 <div className="space-y-2">
-                  <Label className={`text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <Label className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
                     <Type className="h-3.5 w-3.5" />
                     {t("settings.fontSize")}
                   </Label>
-                  <div className={`flex gap-2 flex-wrap ${isRTL ? "flex-row-reverse" : ""}`}>
+                  <div className="flex gap-2 flex-wrap">
                     {[
                       { value: "small", label: t("settings.appearance.fontSize.small") },
                       { value: "medium", label: t("settings.appearance.fontSize.medium") },
@@ -654,11 +656,10 @@ export default function Settings() {
             <SettingCard
               title={t("settings.account.title")}
               icon={<UserIcon className="h-5 w-5 text-gray-500" />}
-              isRTL={isRTL}
             >
-              <p className={`text-sm text-gray-500 mb-5 ${isRTL ? "text-right" : "text-left"}`}>{t("settings.account.desc")}</p>
+              <p className="text-sm text-gray-500 mb-5 text-start">{t("settings.account.desc")}</p>
 
-              <div className={`flex items-center gap-4 mb-6 ${isRTL ? "flex-row-reverse" : ""}`}>
+              <div className="flex items-start gap-3 mb-6 sm:gap-4">
                 <div className="relative flex-shrink-0">
                   <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-purple-400 via-indigo-400 to-violet-500 opacity-60 blur-sm" />
                   <Avatar className="relative h-16 w-16 border-2 border-white shadow-lg">
@@ -668,22 +669,21 @@ export default function Settings() {
                     </AvatarFallback>
                   </Avatar>
                 </div>
-                <div className="flex-1 space-y-2">
+                <div className="min-w-0 flex-1 space-y-2">
                   <div>
-                    <Label htmlFor="fullName" className={`text-xs font-semibold text-gray-500 uppercase tracking-wide ${isRTL ? "text-right block" : ""}`}>{t("settings.account.name")}</Label>
-                    <Input id="fullName" value={user?.full_name || ''} readOnly className={`mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 ${isRTL ? "text-right" : "text-left"}`} />
+                    <Label htmlFor="fullName" className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.account.name")}</Label>
+                    <Input id="fullName" dir="auto" value={user?.full_name || ''} readOnly className="mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 text-start" />
                   </div>
                   <div>
-                    <Label htmlFor="email" className={`text-xs font-semibold text-gray-500 uppercase tracking-wide ${isRTL ? "text-right block" : ""}`}>{t("settings.account.email")}</Label>
-                    <Input id="email" value={user?.email || ''} readOnly className={`mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 ${isRTL ? "text-right" : "text-left"}`} />
+                    <Label htmlFor="email" className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.account.email")}</Label>
+                    <Input id="email" dir="ltr" type="email" value={user?.email || ''} readOnly className="mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 text-start" />
                   </div>
                 </div>
               </div>
 
-              <div className={`flex ${isRTL ? "flex-row-reverse" : ""} justify-between items-center pt-4 border-t border-purple-50 dark:border-purple-900/30`}>
-                <Button variant="outline" disabled className="rounded-xl border-purple-200 dark:border-purple-800 text-gray-400 gap-2">
-                  <CreditCard className="h-4 w-4" />
-                  {t("settings.account.manageSub")}
+              <div className="flex flex-wrap gap-2 justify-between items-center pt-4 border-t border-purple-50 dark:border-purple-900/30">
+                <Button asChild variant="outline" className="min-h-11 gap-2 rounded-xl border-purple-200 dark:border-purple-800">
+                  <Link to="/parents/billing"><CreditCard className="h-4 w-4" aria-hidden="true" />{t("settings.account.manageSub")}</Link>
                 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
@@ -692,12 +692,12 @@ export default function Settings() {
                       {t("settings.account.logout")}
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent dir={isRTL ? "rtl" : "ltr"}>
-                    <AlertDialogHeader>
+                  <AlertDialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl" dir={isRTL ? "rtl" : "ltr"}>
+                    <AlertDialogHeader className="text-start sm:text-start">
                       <AlertDialogTitle>{logoutConfirmTitle}</AlertDialogTitle>
                       <AlertDialogDescription>{logoutConfirmDesc}</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className={isRTL ? "flex-row-reverse" : ""}>
+                    <AlertDialogFooter className="gap-2 sm:space-x-0">
                       <AlertDialogCancel>{t("settings.logoutCancel")}</AlertDialogCancel>
                       <AlertDialogAction onClick={handleLogout} className="bg-red-600 hover:bg-red-700 text-white">
                         {t("settings.logoutConfirmBtn")}

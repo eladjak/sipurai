@@ -15,9 +15,12 @@ describe('moon and book identity', () => {
       expect(approved).toContain(`"${path.getAttribute('fill')}"`);
     }
   });
-  it('keeps the navigation wordmark dark on its light plate even in dark mode', () => {
-    render(<Wordmark variant="plate" />);
-    expect(screen.getByRole('img').className).toContain('text-[#602046]');
+  it('uses the transparent wordmark in navigation', () => {
+    render(<Wordmark />);
+    const asset = screen.getByRole('img').querySelector('img');
+    expect(asset.getAttribute('src')).toBe('/images/brand/sipurai-wordmark-gold.png');
+    const png = readFileSync(`public${asset.getAttribute('src')}`);
+    expect(png[25]).toBe(6); // PNG RGBA
   });
   it('gives the favicon a light backing for dark browser tabs', () => {
     const svg = readFileSync('public/favicon.svg', 'utf8');

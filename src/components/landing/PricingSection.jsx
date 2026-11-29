@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { authLink } from '@/lib/authReturn';
@@ -21,7 +20,6 @@ const PricingSection = ({ showIntro = true } = {}) => {
       features: [
         t('landing.pricing.free.f1'),
         t('landing.pricing.free.f2'),
-        t('landing.pricing.free.f3'),
         t('landing.pricing.free.f4'),
       ],
       cta: t('landing.pricing.free.cta'),

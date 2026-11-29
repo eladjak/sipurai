@@ -7,6 +7,7 @@ import { useShelf } from './useShelf';
 import EmptyState from '@/components/library/EmptyState';
 import ShelfGrid from './ShelfGrid';
 import BookSheet from './BookSheet';
+import CharactersEntry from './CharactersEntry';
 const chip = 'min-h-11 rounded-sp-pill border px-4 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-sp-violet-600 motion-safe:active:scale-[0.98]';
 // The legacy key has no owner, so it cannot safely be attributed to any family.
 function recentIds(ownerId) { try { const value = ownerId && JSON.parse(localStorage.getItem(`sipurai-shelf-recent:${ownerId}`) || '[]'); return Array.isArray(value) ? value.filter(id => typeof id === 'string').slice(0, 30) : []; } catch { return []; } }
@@ -28,18 +29,19 @@ function FamilyShelf({ ownerId }) {
   const filtered = books.filter(book => filter === 'all' || (filter === 'recent' ? recent.includes(book.id) : book.child_name === heroes[Number(filter.replace('hero-', ''))] && filter.startsWith('hero-'))).sort((a, b) => (b.created_date || '').localeCompare(a.created_date || ''));
   const setFilter = value => { const next = new URLSearchParams(params); if (value === 'all') next.delete('filter'); else next.set('filter', value); setParams(next); };
   const saveRead = () => { if (!ownerId || !selected) return; const next = [selected.id, ...recent.filter(id => id !== selected.id)].slice(0, 30); setRecent(next); try { localStorage.setItem(`sipurai-shelf-recent:${ownerId}`, JSON.stringify(next)); } catch { /* reading still works */ } };
-  return <main className="sp-shell mx-auto max-w-6xl px-4 py-8 text-sp-ink-900 sm:px-8">
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+  return <div className="mx-auto max-w-6xl px-4 py-3 text-sp-ink-900 sm:px-6 sm:py-6">
+    <header className="storybook-banner storybook-banner--library mb-3 flex flex-wrap items-center justify-between gap-3 rounded-sp-lg px-4 py-5 sm:mb-4 sm:px-6 sm:py-7">
       <div>
         <h1 className="font-sp-display text-sp-3xl font-semibold">{t('shelf.title')}</h1>
-        <p className="mt-1 text-sp-ink-600">{t('shelf.subtitle')}</p>
+        <p className="mt-1 text-sm text-[#fff0d5] sm:text-base">{t('shelf.subtitle')}</p>
       </div>
       {(loading || error || offline || books.length > 0) && (
-        <Link to="/new" className="inline-flex min-h-11 items-center gap-2 rounded-sp-sm bg-sp-violet-700 px-4 font-semibold text-white hover:bg-purple-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-violet-700 motion-safe:transition-colors">
+        <Link to="/new" className="inline-flex min-h-11 items-center gap-2 rounded-sp-sm bg-[#f5d5a2] px-4 font-semibold text-[#142438] hover:bg-[#ffebc6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-violet-700 motion-safe:transition-colors">
           <Plus aria-hidden="true" className="h-5 w-5" />{t('shelf.newStory')}
         </Link>
       )}
     </header>
+    <CharactersEntry />
     {offline || error ? (
       <EmptyState title={offline ? t('shelf.offlineTitle') : t('shelf.errorTitle')}
         description={offline ? t('shelf.offline') : t('shelf.error')} status={offline ? 'status' : 'alert'}
@@ -70,5 +72,5 @@ function FamilyShelf({ ownerId }) {
         selectedTrigger.current.focus();
       }
     }} />
-  </main>;
+  </div>;
 }

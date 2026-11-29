@@ -1,51 +1,24 @@
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { createPageUrl } from "@/utils";
+import { isNewShell } from "@/lib/flags";
 import { User } from "@/entities/User";
 import { Book } from "@/entities/Book";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { UserBadge } from "@/entities/UserBadge";
-import useGamification, { BADGE_DEFINITIONS } from "@/hooks/useGamification";
+import { BADGE_DEFINITIONS } from "@/hooks/useGamification";
 import { useI18n } from "@/components/i18n/i18nProvider";
-import FollowButton from "@/components/social/FollowButton";
+import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  User as UserIcon,
-  Settings,
-  Edit,
-  Camera,
-  Trophy,
-  BookOpen,
-  ChevronRight,
-  Star,
-  Clock,
-  Calendar,
-  Award,
-  Gift,
-  ArrowUpRight,
-  Loader2,
-  Palette,
-  Globe,
-  MessageSquare,
-  Users,
-  Heart,
-  Zap,
-  MessageCircle,
-  Plus,
-  FileText,
-  BarChart3
-} from "lucide-react";
-
+import { BarChart3, BookOpen, Calendar, Camera, ChevronRight, Clock, Edit, FileText, Loader2, LogOut, Settings, Star, Trophy, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -55,19 +28,20 @@ import {
   DialogDescription
 } from "@/components/ui/dialog";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 import BadgeDisplay from "../components/gamification/BadgeDisplay";
 import AvatarSelector from "../components/profile/AvatarSelector";
-import UserStats from "../components/profile/UserStats";
 import AchievementList from "../components/profile/AchievementList";
 import RecentActivity from "../components/profile/RecentActivity";
-import MyBooksSection from "../components/profile/MyBooksSection";
 
 export default function Profile() {
   const { t, language: i18nLanguage, isRTL } = useI18n();
   const { toast } = useToast();
   const { user: hookUser } = useCurrentUser();
+  const { logout } = useAuth();
+  const avatarButton = useRef(null);
+  const editButton = useRef(null);
 
   const showToast = (message, type = "info") => {
     toast({
@@ -82,7 +56,6 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState("overview");
   const [editMode, setEditMode] = useState(false);
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
-  const [userBooks, setUserBooks] = useState([]);
 
   const [userData, setUserData] = useState({
     id: "",
@@ -111,7 +84,6 @@ export default function Profile() {
 
   const [recentActivity, setRecentActivity] = useState([]);
   const [achievements, setAchievements] = useState([]);
-  const [recentBooks, setRecentBooks] = useState([]);
   const [readingStats, setReadingStats] = useState({
     totalBooks: 0,
     totalPages: 0,
@@ -131,7 +103,6 @@ export default function Profile() {
         }
 
         const allBooks = await Book.filter({ created_by: user.id }, "-created_date");
-        const recentBooksData = allBooks.slice(0, 3);
 
         const formattedUser = {
           ...user,
@@ -153,8 +124,6 @@ export default function Profile() {
           display_name: formattedUser.display_name,
           bio: formattedUser.bio
         });
-        setRecentBooks(recentBooksData);
-        setUserBooks(allBooks);
 
         const totalPages = allBooks.reduce((sum, b) => sum + (b.total_pages || 0), 0);
         const genreCounts = {};
@@ -208,9 +177,10 @@ export default function Profile() {
         uniqueLanguages: languages.size
       };
 
-      const achievementData = Object.values(BADGE_DEFINITIONS).map(def => {
+      const achievementData = Object.values(BADGE_DEFINITIONS).flatMap(def => {
         const earned = userBadges.find(b => b.badge_id === def.id);
         const isCompleted = !!earned || def.check(stats);
+        if (def.category === "community" && !isCompleted) return [];
         const currentProgress = def.progress(stats);
 
         return {
@@ -309,7 +279,7 @@ export default function Profile() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[500px]">
+      <div className="flex justify-center items-center min-h-[500px]" role="status">
         <div className="text-center">
           <motion.div
             animate={{ rotate: 360 }}
@@ -324,7 +294,7 @@ export default function Profile() {
   }
 
   const dir = isRTL ? "rtl" : "ltr";
-  const xpPercent = Math.min(100, Math.round((userData.xp / (userData.next_level_xp || 200)) * 100));
+  const xpPercent = Math.max(0, Math.min(100, Math.round((userData.xp / (userData.next_level_xp || 200)) * 100)));
 
   // Static Tailwind color maps — dynamic class strings break JIT
   const colorClasses = {
@@ -351,147 +321,89 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto pb-16" dir={dir}>
-      {/* Gradient Header Banner */}
-      <motion.div
-        className="relative overflow-hidden rounded-2xl mb-6 shadow-xl"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="storybook-banner storybook-banner--profile h-32 sm:h-44" aria-hidden="true" />
-
-        {/* Profile Card overlapping the banner */}
-        <div className="relative -mt-16 mx-4 md:mx-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6">
-          <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-            {/* Avatar with glow ring */}
-            <motion.div
-              className="relative group cursor-pointer -mt-20"
-              onClick={() => setAvatarEditorOpen(true)}
-              whileHover={{ scale: 1.05 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <div className="h-28 w-28 relative">
-                {/* Animated glow ring */}
-                <motion.div
-                  className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-purple-400 via-indigo-400 to-violet-400 opacity-60"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                />
-                <Avatar className="relative h-28 w-28 border-4 border-white dark:border-gray-700 shadow-xl
-                                  group-hover:border-purple-200 dark:group-hover:border-purple-800 transition-all">
-                  {userData.avatar_url ? (
-                    <AvatarImage src={userData.avatar_url} alt={userData.display_name} />
-                  ) : (
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white text-3xl font-bold">
-                      {userData.display_name?.charAt(0) || userData.full_name?.charAt(0) || "U"}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-
-                <div className="absolute inset-0 flex items-center justify-center rounded-full opacity-0
-                                bg-black/40 group-hover:opacity-100 transition-opacity z-10">
-                  <Camera className="h-8 w-8 text-white" />
-                </div>
-
-                <div className="absolute bottom-0 end-0 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full p-1.5
-                                border-2 border-white dark:border-gray-800 shadow-md z-10
-                                group-hover:scale-110 transition-transform">
-                  <Camera className="h-4 w-4 text-white" />
-                </div>
-              </div>
-            </motion.div>
-
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {userData.display_name}
-              </h1>
-              <p className="text-gray-500 dark:text-gray-400 text-sm">{userData.email}</p>
-
-              {/* XP progress bar */}
-              <div className="mt-3 mb-4 max-w-sm">
-                <div className={`flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                  <span className={`flex items-center gap-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                    <Zap className="h-3 w-3 text-purple-500" />
-                    {userData.xp} XP
-                  </span>
-                  <span>{userData.next_level_xp} XP</span>
-                </div>
-                <div className="h-2.5 w-full bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-purple-500 via-indigo-500 to-violet-500"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${xpPercent}%` }}
-                    transition={{ duration: 1, delay: 0.5, ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-900/20
-                  px-3 py-1.5 rounded-full flex items-center shadow-sm border border-purple-100 dark:border-purple-800/30">
-                  <Trophy className="h-4 w-4 text-purple-600 dark:text-purple-400 me-1.5" />
-                  <span className="text-sm font-semibold text-purple-700 dark:text-purple-300">
-                    {t("profile.level")} {userData.level}
-                  </span>
-                </div>
-
-                <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-900/20
-                  px-3 py-1.5 rounded-full flex items-center shadow-sm border border-blue-100 dark:border-blue-800/30">
-                  <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400 me-1.5" />
-                  <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                    {userData.total_books} {t("profile.booksCreated")}
-                  </span>
-                </div>
-
-                <div className="bg-gradient-to-r from-amber-50 to-amber-100 dark:from-amber-900/30 dark:to-amber-900/20
-                  px-3 py-1.5 rounded-full flex items-center shadow-sm border border-amber-100 dark:border-amber-800/30">
-                  <Calendar className="h-4 w-4 text-amber-600 dark:text-amber-400 me-1.5" />
-                  <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-                    {t("profile.joined")} {formatDate(userData.created_date)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              {userData.email && hookUser?.email && userData.email !== hookUser.email && (
-                <FollowButton targetEmail={userData.email} />
-              )}
-              <Button
-                onClick={() => setEditMode(true)}
-                variant="outline"
-                className="border-purple-200 hover:bg-purple-50 dark:border-purple-800 dark:hover:bg-purple-900/20 rounded-xl"
-              >
-                <Edit className="h-4 w-4 me-2" />
-                {t("profile.editProfile")}
-              </Button>
+    <div className="sp-shell mx-auto max-w-4xl px-3 pb-12 pt-3 sm:px-5" dir={dir}>
+      <section className="mb-5 overflow-hidden rounded-2xl border border-sp-line bg-sp-card shadow-sp-1">
+        <header className="storybook-banner storybook-banner--profile px-5 pb-8 pt-5 sm:px-7">
+          <h1 className="font-sp-display text-3xl font-semibold">{t("common.myProfile")}</h1>
+        </header>
+        <div className="relative px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="flex items-start gap-3 sm:gap-5">
+            <button ref={avatarButton} type="button" onClick={() => setAvatarEditorOpen(true)}
+              aria-label={t("profile.avatar.studio")}
+              className="relative -mt-5 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-violet-700">
+              <Avatar className="size-20 border-4 border-sp-card shadow-md sm:size-24">
+                <AvatarImage src={userData.avatar_url} alt="" />
+                <AvatarFallback className="bg-sp-violet-100 text-2xl font-bold text-sp-violet-700">
+                  {userData.display_name?.charAt(0) || "U"}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute bottom-0 end-0 grid size-8 place-items-center rounded-full border-2 border-sp-card bg-sp-violet-700 text-white">
+                <Camera aria-hidden="true" size={15} />
+              </span>
+            </button>
+            <div className="min-w-0 flex-1 pt-3">
+              <h2 className="break-words font-sp-display text-xl font-semibold sm:text-2xl"><bdi>{userData.display_name}</bdi></h2>
+              <p className="break-words text-sm text-sp-ink-600"><bdi dir="ltr">{userData.email}</bdi></p>
+              {userData.bio && <p dir="auto" className="mt-2 break-words text-sm text-sp-ink-600">{userData.bio}</p>}
             </div>
           </div>
 
-          <div className="mt-5">
-            <UserStats userData={userData} />
+          <div className="my-4 flex flex-wrap gap-2">
+            <Button ref={editButton} onClick={() => setEditMode(true)} variant="outline" className="min-h-11 gap-2 rounded-xl">
+              <Edit size={16} aria-hidden="true" />{t("profile.editProfile")}
+            </Button>
+            <Button asChild variant="outline" className="min-h-11 gap-2 rounded-xl">
+              <Link to={isNewShell() ? "/shelf" : "/Library"}><BookOpen size={16} aria-hidden="true" />{t("common.library")}</Link>
+            </Button>
+            <Button asChild variant="ghost" className="min-h-11 gap-2 rounded-xl">
+              <Link to="/parents/settings?tab=account"><Settings size={16} aria-hidden="true" />{t("settings.tabs.account")}</Link>
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" className="min-h-11 gap-2 rounded-xl text-red-700 dark:text-red-300">
+                  <LogOut size={16} aria-hidden="true" />{t("common.logout")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent dir={dir} className="w-[calc(100%-2rem)] rounded-2xl">
+                <AlertDialogHeader className="text-start sm:text-start">
+                  <AlertDialogTitle>{t("settings.logoutConfirmTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>{t("settings.logoutConfirmDesc")}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="gap-2 sm:space-x-0">
+                  <AlertDialogCancel>{t("settings.logoutCancel")}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => logout(true)}>{t("settings.logoutConfirmBtn")}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+          <div className="border-t border-sp-line pt-3">
+            <div className="mb-1 flex items-center justify-between gap-2 text-sm text-sp-ink-600">
+              <span className="flex items-center gap-1"><Zap size={14} aria-hidden="true" />{t("profile.level")} <bdi>{userData.level}</bdi></span>
+              <bdi dir="ltr">{userData.xp} / {userData.next_level_xp} XP</bdi>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-sp-violet-100" role="progressbar" aria-label="XP" aria-valuenow={xpPercent}>
+              <div className="h-full rounded-full bg-sp-violet-700" style={{ width: `${xpPercent}%` }} />
+            </div>
           </div>
         </div>
-      </motion.div>
+      </section>
 
       {/* Tabs */}
-      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-white dark:bg-gray-800 p-1.5 rounded-2xl shadow-sm border border-purple-100/50 dark:border-purple-900/20 gap-1">
+      <Tabs dir={dir} value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="bg-white dark:bg-gray-800 p-1.5 rounded-2xl shadow-sm border border-purple-100/50 dark:border-purple-900/20 grid h-auto grid-cols-3 gap-1 sm:inline-flex">
           {[
             { value: "overview", label: t("profile.tabs.overview"), icon: BarChart3 },
-            { value: "books", label: t("profile.tabs.books"), icon: BookOpen },
             { value: "achievements", label: t("profile.tabs.achievements"), icon: Trophy },
             { value: "activity", label: t("profile.tabs.activity"), icon: Clock },
           ].map(tab => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm
+              className="flex min-h-11 items-center gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-sm sm:px-4
                 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-500
                 data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
             >
-              <tab.icon className="h-4 w-4" />
+              <tab.icon aria-hidden="true" className="hidden size-4 sm:block" />
               {tab.label}
             </TabsTrigger>
           ))}
@@ -499,16 +411,11 @@ export default function Profile() {
 
         <TabsContent value="overview">
           <motion.div
-            className="grid gap-6 md:grid-cols-2"
+            className="flex flex-col gap-4"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            <MyBooksSection
-              books={recentBooks}
-              currentLanguage={currentLanguage}
-            />
-
             {/* Recent Achievements card */}
             <Card className="relative overflow-hidden border-0 shadow-lg rounded-2xl">
               <div
@@ -561,7 +468,7 @@ export default function Profile() {
                               </Badge>
                             ) : (
                               <div className="w-full mt-2">
-                                <div className={`flex justify-between text-xs text-gray-500 mb-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <div className="flex justify-between text-xs text-gray-500 mb-1">
                                   <span>{achievement.progress}/{achievement.max_progress}</span>
                                   <span>{achievement.xp_reward} XP</span>
                                 </div>
@@ -596,14 +503,14 @@ export default function Profile() {
                     onClick={() => setActiveTab("achievements")}
                   >
                     {t("profile.viewAll")}
-                    <ChevronRight className="h-4 w-4 ms-1" />
+                    <ChevronRight className="ms-1 size-4 rtl:rotate-180" />
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
             {/* Reading Stats Card */}
-            <Card className="md:col-span-2 border-0 shadow-lg rounded-2xl overflow-hidden">
+            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-gradient-to-br from-purple-100 to-indigo-100 dark:from-purple-900/30 dark:to-indigo-900/20">
@@ -613,19 +520,20 @@ export default function Profile() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                   {[
                     { icon: BookOpen, color: "purple", value: readingStats.totalBooks, label: t("profile.readingStats.booksCreated"), delay: 0 },
                     { icon: FileText, color: "blue", value: readingStats.totalPages, label: t("profile.readingStats.totalPages"), delay: 0.1 },
                     { icon: Star, color: "amber", value: readingStats.favoriteGenre ? readingStats.favoriteGenre.replace(/_/g, " ") : t("profile.readingStats.noGenre"), label: t("profile.readingStats.favoriteGenre"), delay: 0.2, capitalize: true },
-                    { icon: Calendar, color: "green", value: readingStats.memberSince ? formatDate(readingStats.memberSince) : "-", label: t("profile.readingStats.memberSince"), delay: 0.3 }
+                    { icon: Calendar, color: "green", value: readingStats.memberSince ? formatDate(readingStats.memberSince) : "-", label: t("profile.readingStats.memberSince"), delay: 0.3 },
+                    { icon: Zap, color: "amber", value: userData.streak_days, label: t("userStats.streak"), delay: 0.4 }
                   ].map((stat, idx) => {
                     const IconComp = stat.icon;
                     const cc = colorClasses[stat.color];
                     return (
                       <motion.div
                         key={idx}
-                        className={`${cc.card} rounded-2xl p-5 text-center shadow-sm hover:shadow-md transition-shadow`}
+                        className={`${cc.card} rounded-2xl p-3 text-center shadow-sm sm:p-5 hover:shadow-md transition-shadow`}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: stat.delay, duration: 0.4 }}
@@ -644,31 +552,6 @@ export default function Profile() {
                 </div>
               </CardContent>
             </Card>
-          </motion.div>
-        </TabsContent>
-
-        <TabsContent value="books">
-          <motion.div
-            className="space-y-6"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <div className={`flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
-              <h2 className="text-2xl font-bold">{t("profile.tabs.books")}</h2>
-              <Link to={createPageUrl("BookWizard")}>
-                <Button className="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white rounded-xl shadow-md">
-                  <Plus className="h-4 w-4 me-2" />
-                  {t("profile.createBook")}
-                </Button>
-              </Link>
-            </div>
-
-            <MyBooksSection
-              books={userBooks}
-              currentLanguage={currentLanguage}
-              showAll={true}
-            />
           </motion.div>
         </TabsContent>
 
@@ -741,8 +624,8 @@ export default function Profile() {
 
       {/* Edit Profile Dialog */}
       <Dialog open={editMode} onOpenChange={setEditMode}>
-        <DialogContent className="rounded-2xl">
-          <DialogHeader>
+        <DialogContent dir={dir} aria-describedby={undefined} onCloseAutoFocus={event => { event.preventDefault(); editButton.current?.focus(); }} className="w-[calc(100%-2rem)] rounded-2xl rtl:[&>button:last-child]:right-auto rtl:[&>button:last-child]:end-4">
+          <DialogHeader className="pe-6 text-start sm:text-start">
             <DialogTitle>{t("profile.editProfile")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -750,6 +633,7 @@ export default function Profile() {
               <Label htmlFor="displayName">{t("profile.form.displayName")}</Label>
               <Input
                 id="displayName"
+                dir="auto"
                 value={editableData.display_name}
                 onChange={(e) => setEditableData({ ...editableData, display_name: e.target.value })}
                 className="rounded-xl"
@@ -759,13 +643,14 @@ export default function Profile() {
               <Label htmlFor="bio">{t("profile.form.bio")}</Label>
               <Input
                 id="bio"
+                dir="auto"
                 value={editableData.bio}
                 onChange={(e) => setEditableData({ ...editableData, bio: e.target.value })}
                 className="rounded-xl"
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:space-x-0">
             <Button variant="outline" onClick={() => setEditMode(false)} className="rounded-xl">
               {t("profile.cancel")}
             </Button>
@@ -789,8 +674,8 @@ export default function Profile() {
 
       {/* Avatar Editor Dialog */}
       <Dialog open={avatarEditorOpen} onOpenChange={setAvatarEditorOpen}>
-        <DialogContent className="sm:max-w-[800px] rounded-2xl">
-          <DialogHeader>
+        <DialogContent dir={dir} onCloseAutoFocus={event => { event.preventDefault(); avatarButton.current?.focus(); }} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl sm:max-w-[800px] rtl:[&>button:last-child]:right-auto rtl:[&>button:last-child]:end-4">
+          <DialogHeader className="pe-6 text-start sm:text-start">
             <DialogTitle>{t("profile.avatar.studio")}</DialogTitle>
             <DialogDescription>
               {t("profile.avatar.description")}

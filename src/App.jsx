@@ -11,11 +11,11 @@ const VisualEditAgent = import.meta.env.DEV
   : () => null;
 import NavigationTracker from '@/lib/NavigationTracker'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes, useLocation, Navigate, Link } from 'react-router-dom';
-import { redirects, resolveRedirect } from './lib/routes';
+import { BrowserRouter as Router, Route, Routes, useLocation, Navigate, matchPath } from 'react-router-dom';
+import { redirects, resolveRedirect, hiddenAreaRoutes } from './lib/routes';
 import { isNewShell } from '@/lib/flags';
-const ParentsHub = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/parents/ParentsHub')) : null;
-const HelpCentre = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/help/HelpCentre')) : null;
+const ParentsHub = lazy(() => import('@/screens/parents/ParentsHub'));
+const HelpCentre = lazy(() => import('@/screens/help/HelpCentre'));
 const NewStory = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/new-story/NewStory')) : null;
 const NightReader = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/reader/NightReader')) : null;
 const Heroes = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/heroes/Heroes')) : null;
@@ -23,7 +23,9 @@ const HeroEditor = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import
 const Tonight = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/tonight/Tonight')) : null;
 const Shelf = import.meta.env.VITE_NEW_SHELL === 'true' ? lazy(() => import('@/screens/shelf/Shelf')) : null;
 import { useI18n } from '@/components/i18n/i18nProvider';
-import { EmptyState } from '@/components/ds/EmptyState';
+import TopBar from '@/shell/TopBar';
+import '@/styles/sp-tokens.css';
+import '@/styles/sp-fonts.css';
 import PageNotFound from './lib/PageNotFound';
 import RedirectHome, { LEGACY_HOME_PATHS } from './lib/RedirectHome';
 import { AuthProvider, FallbackAuthProvider, useAuth } from '@/lib/AuthContext';
@@ -78,14 +80,14 @@ function RouteLoading() {
   const { t } = useI18n();
   return (
     <div className="grid min-h-dvh place-content-center justify-items-center gap-3 bg-[#f8f1e3] px-4 text-center text-[#26394b] dark:bg-[#171e2b] dark:text-[#fff1d8]" role="status">
-      <img src="/favicon.svg" className="size-16" alt="" />
+      <img src="/images/brand/sipurai-wordmark-gold.webp" width="144" height="48" alt="" />
       <span className="font-semibold">{t('common.loading')}</span>
     </div>
   );
 }
 
-const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}>{children}</Layout>
+const LayoutWrapper = ({ children }) => Layout ?
+  <Layout>{children}</Layout>
   : <>{children}</>;
 
 const AnimatedPage = ({ children }) => {
@@ -96,10 +98,24 @@ const AnimatedPage = ({ children }) => {
   );
 };
 
-const Help = () => {
-  const { t } = useI18n();
-  return <EmptyState title={t('shell.help')} action={<Link className="inline-flex min-h-12 items-center rounded-sp-sm px-4 text-sp-violet-700 hover:underline focus-visible:outline focus-visible:outline-2" to="/help/contact">{t('common.contact')}</Link>} quietAction={<Link className="inline-flex min-h-12 items-center rounded-sp-sm px-4 text-sp-violet-700 hover:underline focus-visible:outline focus-visible:outline-2" to="/help/accessibility">{t('common.accessibilityStatement')}</Link>} />;
-};
+function SupportPage({ Page, signedIn, legacy = false }) {
+  const { isRTL } = useI18n();
+  return (
+    <div className="sp-shell min-h-dvh bg-sp-paper text-sp-ink-900" dir={isRTL ? 'rtl' : 'ltr'}>
+      <TopBar signedIn={signedIn} standalone legacy={legacy} />
+      <main id="main-content" tabIndex={-1}><Page /></main>
+    </div>
+  );
+}
+
+const publicSupport = [
+  { path: '/help', Page: HelpCentre },
+  { path: '/help/contact', Page: Pages.Contact },
+  { path: '/help/accessibility', Page: Accessibility },
+];
+const isPrivacyExempt = pathname => isGateExempt(pathname) ||
+  publicSupport.some(({ path }) => matchPath(path, pathname)) ||
+  hiddenAreaRoutes.some(path => matchPath(path, pathname));
 
 // This branch is reachable only in builds with the phase-one switch enabled.
 export const NewShellRoutes = () => {
@@ -113,7 +129,7 @@ export const NewShellRoutes = () => {
     if (!user) return <Navigate replace to={`/sign-in?redirect_url=${encodeURIComponent(location.pathname + location.search + location.hash)}`} />;
     return shell(Page);
   };
-  return <Suspense fallback={<RouteLoading />}><PrivacyGate enabled={!!user && !location.pathname.startsWith('/samples/') && !isGateExempt(({ '/help/contact': '/contact', '/help/accessibility': '/accessibility' })[location.pathname] || location.pathname) && !(PrivacyGateHarness !== null && location.pathname === '/__privacy-gate')}><Routes location={location}>
+  return <Suspense fallback={<RouteLoading />}><PrivacyGate enabled={!!user && !location.pathname.startsWith('/samples/') && !isPrivacyExempt(location.pathname) && !(PrivacyGateHarness !== null && location.pathname === '/__privacy-gate')}><Routes location={location}>
     {Object.keys(redirects).map(from => <Route caseSensitive key={from} path={from} element={<Navigate replace to={resolveRedirect(from, location.search, location.hash)} />} />)}
     <Route path="/" element={user ? shell(Tonight) : <LandingPage />} />
     <Route path="/welcome" element={<LandingPage />} />
@@ -123,15 +139,19 @@ export const NewShellRoutes = () => {
     <Route path="/privacy" element={<PrivacyPolicy />} /><Route path="/terms" element={<TermsOfService />} />
     <Route path="/pricing" element={<Pages.Pricing />} />
     <Route path="/cancel-subscription" element={<CancelSubscription />} />
-    <Route path="/help/contact" element={<Pages.Contact />} /><Route path="/help/accessibility" element={<Accessibility />} />
+    {hiddenAreaRoutes.map(path => <Route key={path} path={path} element={<Navigate replace to="/" />} />)}
+    {publicSupport.map(({ path, Page }) => <Route key={path} path={path} element={<SupportPage Page={Page} signedIn={!!user} />} />)}
     <Route path="/shelf" element={protectedPage(Shelf)} /><Route path="/heroes" element={protectedPage(Heroes)} /><Route path="/heroes/new" element={protectedPage(HeroEditor)} /><Route path="/heroes/:id" element={protectedPage(HeroEditor)} />
-    <Route path="/parents" element={protectedPage(ParentsHub)} /><Route path="/parents/billing" element={protectedPage(Pages.Settings)} /><Route path="/new" element={protectedPage(NewStory)} />
-    <Route path="/help" element={protectedPage(HelpCentre)} />
+    <Route path="/parents" element={protectedPage(ParentsHub)} />
+    <Route path="/parents/settings" element={protectedPage(Pages.Settings)} />
+    <Route path="/parents/billing" element={protectedPage(Pages.Settings)} />
+    <Route path="/profile" element={protectedPage(Pages.Profile)} />
+    <Route path="/new" element={protectedPage(NewStory)} />
     <Route path="/book/:id/read" element={protectedPage(NightReader)} />
     <Route path="/b/print/:id" element={<PrintedBookLink />} />
     <Route path="/BookView" element={user ? shell(Pages.BookView) : <Pages.BookView />} />
     <Route path="/PrintEdition" element={protectedPage(Pages.PrintEdition)} />
-    {['CharacterEditor', 'CommunityPost', 'BookCreation', 'Feedback', 'Leaderboard', 'Community'].map(name => <Route key={name} path={`/${name}`} element={protectedPage(Pages[name])} />)}
+    {['CharacterEditor', 'BookCreation', 'Feedback'].map(name => <Route key={name} path={`/${name}`} element={protectedPage(Pages[name])} />)}
     <Route path="/BlogPost" element={<BlogPost />} />
     {PrintCheckout && <Route path="/book/:id/order" element={protectedPage(PrintCheckout)} />}
     {MyOrders && <Route path="/orders" element={protectedPage(MyOrders)} />}
@@ -181,14 +201,14 @@ export const LegacyAuthenticatedApp = () => {
       <AnimatedPage>
         {/* Privacy gate: a signed-in parent who has not accepted the current policy version sees only the
             consent screen. Legal, marketing and sign-in pages stay open to everyone (see isGateExempt). */}
-        <PrivacyGate enabled={!!user && !location.pathname.startsWith('/samples/') && !isGateExempt(location.pathname) && !(PrivacyGateHarness !== null && location.pathname === '/__privacy-gate')}>
+        <PrivacyGate enabled={!!user && !location.pathname.startsWith('/samples/') && !isPrivacyExempt(location.pathname) && !(PrivacyGateHarness !== null && location.pathname === '/__privacy-gate')}>
         <Routes location={location}>
           <Route path="/b/print/:id" element={<PrintedBookLink />} />
           <Route path="/samples/:id" element={<SampleReader />} />
           {/* Root: logged-in users see Home dashboard; guests see LandingPage */}
           <Route path="/" element={
             user ? (
-              <LayoutWrapper currentPageName={mainPageKey}>
+              <LayoutWrapper>
                 <MainPage />
               </LayoutWrapper>
             ) : (
@@ -210,11 +230,18 @@ export const LegacyAuthenticatedApp = () => {
           {/* Public legal pages */}
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
-          <Route path="/accessibility" element={<Accessibility />} />
+          {hiddenAreaRoutes.map(path => <Route key={path} path={path} element={<Navigate replace to="/" />} />)}
+          {publicSupport.map(({ path, Page }) => <Route key={path} path={path} element={<SupportPage Page={Page} signedIn={!!user} legacy />} />)}
+          {['/contact', '/accessibility'].map(path => <Route key={path} path={path} element={<Navigate replace to={`/help${path}${location.search}${location.hash}`} />} />)}
+          <Route caseSensitive path="/Profile" element={<Navigate replace to={`/profile${location.search}${location.hash}`} />} />
+          <Route path="/parents" element={protectedPage(<LayoutWrapper><ParentsHub /></LayoutWrapper>)} />
+          {['/parents/settings', '/parents/billing'].map(path => (
+            <Route key={path} path={path} element={protectedPage(<LayoutWrapper><Pages.Settings /></LayoutWrapper>)} />
+          ))}
           <Route path="/cancel-subscription" element={<CancelSubscription />} />
           {/* All registered pages (auto-generated) — public pages render WITHOUT
               the authenticated LayoutWrapper sidebar. Per Wave-6 audit grok-4. */}
-          {Object.entries(Pages).map(([path, Page]) => (
+          {Object.entries(Pages).filter(([path]) => !['Contact', 'Accessibility'].includes(path)).map(([path, Page]) => (
             <Route
               key={path}
               path={`/${path}`}
@@ -222,7 +249,7 @@ export const LegacyAuthenticatedApp = () => {
                 PUBLIC_PAGES.has(path) ? (
                   <Page />
                 ) : (
-                  protectedPage(<LayoutWrapper currentPageName={path}>
+                  protectedPage(<LayoutWrapper>
                     <Page />
                   </LayoutWrapper>)
                 )
@@ -230,11 +257,11 @@ export const LegacyAuthenticatedApp = () => {
             />
           ))}
           {PrintCheckout && (
-            <Route path="/book/:id/order" element={protectedPage(<LayoutWrapper currentPageName="PrintCheckout"><PrintCheckout /></LayoutWrapper>)} />
+            <Route path="/book/:id/order" element={protectedPage(<LayoutWrapper><PrintCheckout /></LayoutWrapper>)} />
           )}
-          {MyOrders && <Route path="/orders" element={protectedPage(<LayoutWrapper currentPageName="MyOrders"><MyOrders /></LayoutWrapper>)} />}
+          {MyOrders && <Route path="/orders" element={protectedPage(<LayoutWrapper><MyOrders /></LayoutWrapper>)} />}
           {AdminPrintOrders && (
-            <Route path="/admin/print-orders" element={protectedPage(<LayoutWrapper currentPageName="AdminPrintOrders"><AdminPrintOrders /></LayoutWrapper>)} />
+            <Route path="/admin/print-orders" element={protectedPage(<LayoutWrapper><AdminPrintOrders /></LayoutWrapper>)} />
           )}
           {CheckoutHarness && <Route path="/__checkout-states" element={<CheckoutHarness />} />}
           {PrivacyGateHarness && <Route path="/__privacy-gate" element={<PrivacyGateHarness />} />}

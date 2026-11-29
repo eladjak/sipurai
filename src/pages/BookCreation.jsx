@@ -1,8 +1,8 @@
-import { isUnifiedBookEditor } from "@/lib/flags";
+import { isNewShell, isUnifiedBookEditor } from "@/lib/flags";
 import { imageAspectForBook } from "@/lib/printSpec";
 
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useI18n } from "@/components/i18n/i18nProvider";
 import useGamification from "@/hooks/useGamification";
 import { Book } from "@/entities/Book";
@@ -24,6 +24,7 @@ import { Collaboration } from "@/entities/Collaboration";
 import { User } from "@/entities/User";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { captureError } from "@/lib/errorTracking";
+import { useShelf } from "@/screens/shelf/useShelf";
 
 // Extracted components
 import GenerationSteps from "../components/bookCreation/GenerationSteps";
@@ -44,6 +45,7 @@ export default function BookCreation() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isLoading: authLoading } = useCurrentUser();
   const bookId = searchParams.get("id");
+  if (!bookId) return <EditorLanding />;
   return <OwnerBookEditor
     key={JSON.stringify([user?.id, bookId])}
     bookId={bookId}
@@ -53,6 +55,57 @@ export default function BookCreation() {
     searchParams={searchParams}
     setSearchParams={setSearchParams}
   />;
+}
+
+function EditorLanding() {
+  const { t, isRTL } = useI18n();
+  const { books, loading, error, offline, retry } = useShelf();
+  const editable = books.filter(book => book.id && book.status !== "generating").slice(0, 5);
+  return (
+    <div className="sp-shell mx-auto max-w-3xl px-4 py-4 sm:px-6 sm:py-8" dir={isRTL ? "rtl" : "ltr"}>
+      <section className="storybook-banner storybook-banner--characters rounded-sp-lg px-5 py-8 sm:px-8 sm:py-12">
+        <Edit size={24} aria-hidden="true" className="mb-3 text-[#f5d5a2]" />
+        <h1 className="font-sp-display text-3xl font-semibold">{t("common.advancedEditor")}</h1>
+        <p className="mt-2 max-w-md text-[#fff0d5]">
+          {t("advancedEditor.entryDescription")}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button asChild className="min-h-11 rounded-xl bg-[#f5d5a2] text-[#142438] hover:bg-[#ffebc6]">
+            <Link to={isNewShell() ? "/shelf" : "/Library"}>{t("common.library")}</Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11 rounded-xl bg-white text-[#142438]">
+            <Link to={isNewShell() ? "/new" : "/BookWizard"}>{t("common.createBook")}</Link>
+          </Button>
+        </div>
+      </section>
+      {(editable.length > 0 || loading || error || offline) && (
+        <section className="mt-5 rounded-sp-lg border border-sp-line bg-sp-card p-4 sm:p-6">
+          <h2 className="mb-2 font-sp-display text-xl font-semibold">
+            {t("advancedEditor.chooseBook")}
+          </h2>
+          {loading && !offline && <p role="status">{t("shelf.loading")}</p>}
+          {(error || offline) && (
+            <div>
+              <p role={error ? "alert" : "status"}>{offline ? t("shelf.offline") : t("shelf.error")}</p>
+              {!offline && <Button variant="outline" className="mt-2" onClick={retry}>{t("shelf.retry")}</Button>}
+            </div>
+          )}
+          {!error && !offline && editable.length > 0 && (
+            <ul className="divide-y divide-sp-line">
+              {editable.map(book => (
+                <li key={book.id}>
+                  <Link to={`/BookCreation?id=${encodeURIComponent(book.id)}`} className="flex min-h-12 items-center gap-3 rounded-lg px-2 font-medium hover:bg-sp-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sp-violet-700">
+                    <Edit size={17} aria-hidden="true" className="shrink-0 text-sp-violet-700" />
+                    <bdi className="min-w-0 break-words">{book.title || t("shelf.untitled")}</bdi>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
+  );
 }
 
 function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, searchParams, setSearchParams }) {
@@ -193,10 +246,6 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
 
   // Load book data
   useEffect(() => {
-    if (!bookId) {
-      navigate(createPageUrl("Library"));
-      return;
-    }
     if (authLoading) return;
     if (!ownerId) {
       setUnavailable(true);

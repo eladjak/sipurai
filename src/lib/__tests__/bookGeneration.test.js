@@ -540,6 +540,20 @@ describe('generateBookIncremental — the cover never blocks page one', () => {
     expect(result.status).toBe(BOOK_STATUS.COMPLETE);
     expect(store.snapshot(result.bookId).book.cover_image).toBeFalsy();
   });
+
+  it('saves the text and holds all art when a selected drawing is unavailable', async () => {
+    const store = makeStore();
+    const ai = makeAi();
+    const recipe = makeRecipe(3);
+    recipe.coverCharacterReferenceUrl = '/api/img?p=generated%2Fphoto-characters%2Fhero.png';
+    const fetchReference = vi.fn(noReference);
+
+    const result = await run({ entities: store, ai, recipe, fetchReference });
+
+    expect(result).toMatchObject({ status: BOOK_STATUS.PARTIAL, ready: 3 });
+    expect(fetchReference).toHaveBeenCalledExactlyOnceWith(recipe.coverCharacterReferenceUrl);
+    expect(ai.GenerateImage).not.toHaveBeenCalled();
+  });
 });
 
 describe('print size image generation', () => {

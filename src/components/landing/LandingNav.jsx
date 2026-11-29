@@ -145,8 +145,8 @@ export default function LandingNav() {
         : 'bg-[#f8f1e3] dark:bg-gray-900'}`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link ref={homeLink} to="/" className={`${hitArea} shrink-0 bg-[#f8f1e3] px-2`} aria-label="Sipurai">
-          <Wordmark language={language === 'english' || language === 'en' ? 'en' : 'he'} variant="plate" />
+        <Link ref={homeLink} to="/" className={`${hitArea} shrink-0`}>
+          <Wordmark language={language === 'english' || language === 'en' ? 'en' : 'he'} size="sm" />
         </Link>
         <div ref={desktopLinks} className="hidden items-center gap-3 lg:flex xl:gap-6">{renderLinks()}</div>
         <div ref={desktopActions} className="hidden shrink-0 items-center gap-2 lg:flex">

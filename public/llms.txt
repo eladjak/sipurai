@@ -8,7 +8,7 @@
 Sipurai turns a few choices into a finished, illustrated, child-safe book. The
 creation flow generates the story text and the illustrations, keeps characters
 consistent across pages, and supports reading the result aloud with natural
-text-to-speech. Finished books can be shared to a community gallery, read
+text-to-speech. Finished books can be shared via a public link, read
 online, exported, and printed on demand.
 
 ## Key features
@@ -17,7 +17,7 @@ online, exported, and printed on demand.
 - AI illustration generation with cross-page character consistency
 - Multilingual: Hebrew, English, Yiddish — all with right-to-left support
 - Text-to-speech narration (natural cloud voices)
-- Community gallery for sharing and discovering public books
+- Public links for sharing books
 - Gamification: XP, levels, badges, and streaks
 - Print-on-demand export to physical books
 
@@ -25,7 +25,6 @@ online, exported, and printed on demand.
 
 - Home: https://www.sipurai.ai/ — dashboard, featured books, daily prompt
 - Create a book: https://www.sipurai.ai/CreativeStoryStudio — main creation flow
-- Community: https://www.sipurai.ai/Community — shared public books
 - Library: https://www.sipurai.ai/Library — your saved books
 - Story ideas: https://www.sipurai.ai/StoryIdeas — AI idea generator
 

@@ -27,6 +27,7 @@ describe("app shell", () => {
     ["/shelf", "shell.shelf"],
     ["/heroes", "shell.heroes"],
     ["/parents", "shell.parents"],
+    ["/parents/billing", "shell.parents"],
   ])("marks %s as current and renders four tabs", (path, label) => {
     mount(path);
     const nav = screen.getByRole("navigation", { name: "shell.navigation" });

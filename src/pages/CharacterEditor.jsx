@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { useI18n } from '@/components/i18n/i18nProvider';
+import BookPhotoCharacter from '@/components/characters/BookPhotoCharacter';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Character } from '@/entities/Character';
 import useGamification from '@/hooks/useGamification';
 import { GenerateImage, InvokeLLM } from '@/integrations/Core';
@@ -50,6 +52,8 @@ export default function CharacterEditor() {
     const [searchParams] = useSearchParams();
     const { toast } = useToast();
     const { t, isRTL } = useI18n();
+    const { user } = useCurrentUser();
+    const [photoOpen, setPhotoOpen] = useState(false);
     const gamification = useGamification();
 
     const [character, setCharacter] = useState({
@@ -276,7 +280,7 @@ export default function CharacterEditor() {
                     {/* AI generate details CTA in header */}
                     <Button
                         onClick={generateCharacterDetails}
-                        disabled={isGeneratingDetails}
+                        disabled={isGeneratingDetails || photoOpen}
                         className="bg-white text-purple-700 hover:bg-purple-50 shadow-md rounded-xl gap-2 shrink-0"
                     >
                         {isGeneratingDetails
@@ -288,7 +292,14 @@ export default function CharacterEditor() {
                 </div>
             </motion.div>
 
+            <div className="px-4 md:px-6">
+                <BookPhotoCharacter key={user?.id} ownerId={user?.id} draft={character} onOpenChange={setPhotoOpen}
+                    disabled={isSaving || isDeleting || isGeneratingImage || isGeneratingDetails}
+                    onSaved={saved => setCharacter(previous => ({ ...previous, ...saved }))} />
+            </div>
+
             {/* Main content grid */}
+            <div hidden={photoOpen}>
             <div className="px-4 md:px-6 pb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
 
                 {/* Left column: form */}
@@ -565,6 +576,7 @@ export default function CharacterEditor() {
                         )}
                     </motion.div>
                 </div>
+            </div>
             </div>
         </div>
     );

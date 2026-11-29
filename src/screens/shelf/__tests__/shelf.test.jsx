@@ -10,6 +10,13 @@ const books = [{ id: '1', title: 'First', child_name: 'A', status: 'complete', c
 function show(data = books) { useShelf.mockReturnValue({ books: data, loading: false, error: false, offline: false, retry: vi.fn() }); return render(<MemoryRouter><Shelf /></MemoryRouter>); }
 describe('shelf', () => {
   it('shows each book', () => { show(); expect(screen.getByText('First')).toBeTruthy(); expect(screen.getByText('Second')).toBeTruthy(); cleanup(); });
+  it('links to saved characters and keeps book editing in the book sheet', () => {
+    show();
+    expect(screen.getByRole('link', { name: /common.characters/ })).toHaveAttribute('href', '/heroes');
+    fireEvent.click(screen.getByRole('button', { name: /First/ }));
+    expect(screen.getByRole('link', { name: 'shelf.edit' })).toHaveAttribute('href', '/BookCreation?id=1');
+    cleanup();
+  });
   it('filters by hero', () => { show(); fireEvent.click(screen.getByRole('button', { name: 'A' })); expect(screen.queryByText('Second')).toBeNull(); cleanup(); });
   it('opens generating books for the owner', () => { show(); fireEvent.click(screen.getByRole('button', { name: /Second/ })); expect(screen.getAllByText('shelf.generating').length).toBeGreaterThan(0); expect(screen.getByRole('link', { name: /spxRecovery.openBook/ })).toHaveAttribute('href', '/BookView?id=2'); cleanup(); });
   it('shows available actions but hides print when disabled', () => { show(); fireEvent.click(screen.getByRole('button', { name: /First/ })); expect(screen.getByRole('link', { name: /shelf.read/ })).toBeTruthy(); expect(screen.queryByRole('link', { name: /shelf.print/ })).toBeNull(); cleanup(); });

@@ -9,8 +9,12 @@
 
 import { requireClerkAuth } from '../_lib/verifyClerk.js';
 import { getModel } from '../_lib/modelRegistry.js';
-import { gateAiCall } from '../_lib/quota.js';
-import { requireConsent } from '../_lib/consent.js';
+import { gateAiCall, quotaEnforced } from '../_lib/quota.js';
+import { defaultConsentStore, hasConsent, requireConsent } from '../_lib/consent.js';
+import { CURRENT_POLICY_VERSION } from '../_lib/policyVersion.js';
+import {
+  PHOTO_CHARACTER_PURPOSE, cleanPhotoPng, hasPhotoPermission, photoStyle,
+} from '../../src/lib/photoCharacterProtocol.js';
 
 // ─── Simple in-memory rate limiter (per IP, resets every minute) ─────────────
 
@@ -92,6 +96,64 @@ function convertSchemaToGemini(schema) {
   return converted;
 }
 
+// The photo purpose has a dedicated server credential and a single pinned
+// reference-capable provider. It never uses generic image routing or fallbacks.
+async function handlePhotoCharacter(req, res, userId, overrides) {
+  const unavailable = () => res.status(503).json({ code: 'photo_unavailable' });
+  const env = overrides.env || process.env;
+  const policyVersion = overrides.photoPolicyVersion || CURRENT_POLICY_VERSION;
+  if (env.PHOTO_CHARACTER_ENABLED !== 'true' || env.PHOTO_CHARACTER_PROVIDER !== 'openai'
+      || !env.PHOTO_CHARACTER_OPENAI_API_KEY?.trim() || !quotaEnforced(env)
+      // This version authorizes profile-photo use only. A revised, approved
+      // version must be current before the feature can process a photo.
+      || policyVersion <= '2026-11-12' || env.PHOTO_CHARACTER_APPROVED_POLICY_VERSION !== policyVersion) return unavailable();
+
+  const body = req.body;
+  const allowed = ['purpose', 'style', 'subject', 'permission', 'guardianApproval', 'referenceImageBase64'];
+  const style = photoStyle(body.style);
+  if (!style || !hasPhotoPermission(body) || Object.keys(body).some(key => !allowed.includes(key))) {
+    return res.status(400).json({ code: 'photo_invalid' });
+  }
+  const reference = cleanPhotoPng(body.referenceImageBase64, undefined, 768);
+  if (!reference) return res.status(400).json({ code: 'photo_invalid' });
+
+  try {
+    const store = overrides.consentStore || await defaultConsentStore(env);
+    if (!await hasConsent({ store, userId, policyVersion })) {
+      return res.status(403).json({ code: 'consent_required' });
+    }
+  } catch {
+    return res.status(503).json({ code: 'consent_unavailable' });
+  }
+  const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown';
+  if (!checkRateLimit(ip)) return res.status(429).json({ code: 'photo_rate_limited' });
+  // This is a standalone character creation, even if opened inside a book draft.
+  if (await gateAiCall({ headers: {} }, res, userId, overrides)) return;
+
+  try {
+    const form = new FormData();
+    form.append('model', getModel('imageOpenai', {}));
+    form.append('prompt', `Draw a head-and-shoulders portrait of the person in the reference photo as a children's book character. Illustration style: ${style.en}. Preserve recognizable features and apparent age. Use a new, simple background. Keep it wholesome and age-appropriate. No writing or letters. Return a fresh illustration, never the source photograph.`);
+    form.append('image', new Blob([Buffer.from(reference, 'base64')], { type: 'image/png' }), 'reference.png');
+    form.append('size', '1024x1024');
+    form.append('quality', 'medium');
+
+    const response = await (overrides.photoFetch || fetch)('https://api.openai.com/v1/images/edits', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.PHOTO_CHARACTER_OPENAI_API_KEY}` },
+      body: form,
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!response.ok) return res.status(502).json({ code: 'photo_failed' });
+    const data = await response.json();
+    const base64 = cleanPhotoPng(data?.data?.[0]?.b64_json, 4_000_000);
+    if (!base64 || base64 === reference) return res.status(502).json({ code: 'photo_failed' });
+    return res.status(200).json({ base64, mimeType: 'image/png' });
+  } catch {
+    return res.status(502).json({ code: 'photo_failed' });
+  }
+}
+
 // ─── Handler ─────────────────────────────────────────────────────────────────
 
 export default async function handler(req, res, overrides = {}) {
@@ -114,12 +176,22 @@ export default async function handler(req, res, overrides = {}) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const purpose = req.body?.purpose;
+  const isPhoto = purpose === PHOTO_CHARACTER_PURPOSE;
+  if (isPhoto) res.setHeader('Cache-Control', 'no-store');
+
   // Auth: require a valid Clerk session JWT so anonymous callers can't burn
   // Gemini/OpenAI quota. (Verifies RS256 signature against Clerk JWKS.)
   const auth = await (overrides.auth || requireClerkAuth)(req);
   if (!auth.ok) {
-    log('UNAUTHORIZED', { reason: auth.reason });
+    if (!isPhoto) log('UNAUTHORIZED', { reason: auth.reason });
     return res.status(401).json({ error: 'Authentication required.' });
+  }
+
+  if (purpose !== undefined) {
+    if (!isPhoto) return res.status(400).json({ error: 'Unsupported generation purpose.' });
+    if (!auth.payload?.sub) return res.status(401).json({ code: 'photo_auth' });
+    return handlePhotoCharacter(req, res, auth.payload.sub, overrides);
   }
 
   // Privacy gate: a parent who has not accepted the current policy version gets 403 before any token is spent.

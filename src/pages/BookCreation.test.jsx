@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
   realEditor: false,
   book: vi.fn(),
+  bookList: vi.fn(),
   pages: vi.fn(),
   getPage: vi.fn(),
   saveText: vi.fn(),
@@ -19,14 +20,14 @@ const mocks = vi.hoisted(() => ({
   text: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock("@/entities/Book", () => ({ Book: { get: mocks.book } }));
+vi.mock("@/entities/Book", () => ({ Book: { get: mocks.book, filter: mocks.bookList } }));
 vi.mock("@/entities/Page", () => ({ Page: { get: mocks.getPage, filter: mocks.pages, update: mocks.updatePage }, savePageText: mocks.saveText }));
 vi.mock("@/entities/Collaboration", () => ({ Collaboration: { filter: mocks.collaborators } }));
 vi.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => ({ user: mocks.user, isLoading: mocks.loading }) }));
 vi.mock("@/hooks/useGamification", () => ({ default: () => ({}) }));
 vi.mock("@/hooks/useAutoSave", async importOriginal => ({ ...await importOriginal(), useAutoSave: () => ({}) }));
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
-vi.mock("@/components/i18n/i18nProvider", () => ({ useI18n: () => ({ language: "english", isRTL: false }) }));
+vi.mock("@/components/i18n/i18nProvider", () => ({ useI18n: () => ({ language: "english", isRTL: false, t: key => key }) }));
 vi.mock("@/integrations/Core", () => ({ GenerateImage: mocks.image, InvokeLLM: mocks.text }));
 vi.mock("@/components/bookCreation/BookEditorTab", async importOriginal => {
   const { default: Editor } = await /** @type {Promise<typeof import("@/components/bookCreation/BookEditorTab")>} */ (importOriginal());
@@ -85,6 +86,7 @@ beforeEach(() => {
   mocks.loading = false;
   mocks.realEditor = false;
   mocks.book.mockImplementation(async (id) => book(id));
+  mocks.bookList.mockResolvedValue([]);
   mocks.pages.mockResolvedValue([]);
   mocks.collaborators.mockResolvedValue([]);
   vi.stubEnv("VITE_UNIFIED_BOOK_EDITOR", "");
@@ -106,6 +108,18 @@ describe("unified owner editor", () => {
     expect(mocks.print).not.toHaveBeenCalled();
     expect(mocks.image).not.toHaveBeenCalled();
     expect(mocks.text).not.toHaveBeenCalled();
+  });
+
+  it("shows owner books and creation actions when no book is selected", async () => {
+    vi.stubEnv("VITE_NEW_SHELL", "false");
+    mocks.bookList.mockResolvedValue([{ id: "first", title: "My book" }]);
+    open("/BookCreation");
+    expect(screen.getByRole("heading", { name: "common.advancedEditor" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "common.library" })).toHaveAttribute("href", "/Library");
+    expect(screen.getByRole("link", { name: "common.createBook" })).toHaveAttribute("href", "/BookWizard");
+    expect(await screen.findByRole("link", { name: "My book" })).toHaveAttribute("href", "/BookCreation?id=first");
+    expect(mocks.bookList).toHaveBeenCalledWith({ created_by: "owner" });
+    expect(mocks.book).not.toHaveBeenCalled();
   });
 
   it("leaves the legacy editor and URL alone when the flag is off", async () => {

@@ -17,8 +17,7 @@ vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: api.toas
 vi.mock("@/utils/content-moderation", () => ({
   getParentalControls: api.controls,
   isPinSet: api.pinSet,
-  verifyParentalPin: api.verifyPin,
-  moderateInput: (value) => ({ sanitized: value === "<br>" ? "" : value, blocked: value === "blocked" })
+  verifyParentalPin: api.verifyPin
 }));
 
 const book = { id: "book#1", title: "Moon story", created_by: "owner", is_public: false };
@@ -38,9 +37,8 @@ beforeEach(() => {
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
 });
 
-async function chooseCommunity(description = "A short story") {
-  fireEvent.click(await screen.findByRole("button", { name: "sharing.communityTitle" }));
-  fireEvent.change(screen.getByLabelText("sharing.descriptionLabel"), { target: { value: description } });
+async function chooseLink() {
+  fireEvent.click(await screen.findByRole("button", { name: "sharing.enablePublicLink" }));
 }
 
 describe("editor sharing", () => {
@@ -48,6 +46,7 @@ describe("editor sharing", () => {
     start();
     await screen.findByText("sharing.privateStatus");
     expect(link()).toBeNull();
+    expect(screen.queryByRole("button", { name: "sharing.communityTitle" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "sharing.emailDraft" })).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
     fireEvent.click(action("sharing.enablePublicLink"));
@@ -68,12 +67,12 @@ describe("editor sharing", () => {
     expect(url.value).toMatch(/\/BookView\?id=book%231$/i);
   });
 
-  it("does not distribute a link or insert a community listing when visibility remains private", async () => {
+  it("does not distribute a link when publication fails", async () => {
     api.rpc.mockRejectedValue(new Error("write failed"));
     start();
-    await chooseCommunity();
+    await chooseLink();
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
+    fireEvent.click(action("sharing.confirmPublicLink"));
     await screen.findByText("sharing.shareErrorDesc");
     expect(link()).toBeNull();
     expect(api.create).not.toHaveBeenCalled();
@@ -84,9 +83,9 @@ describe("editor sharing", () => {
     api.get.mockResolvedValueOnce(book).mockResolvedValueOnce(book).mockRejectedValueOnce(new Error("lost read"));
     api.rpc.mockRejectedValueOnce(new Error("lost write response"));
     start();
-    await chooseCommunity();
+    await chooseLink();
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
+    fireEvent.click(action("sharing.confirmPublicLink"));
     await screen.findByRole("button", { name: "sharing.checkAgain" });
     expect(link()).toBeNull();
     expect(api.create).not.toHaveBeenCalled();
@@ -95,28 +94,14 @@ describe("editor sharing", () => {
     await screen.findByRole("button", { name: "sharing.copyShareLink" });
   });
 
-  it("keeps the public link and preserves the form when creating the listing fails", async () => {
-    api.get.mockResolvedValueOnce(book).mockResolvedValueOnce(book).mockResolvedValue(publicBook);
-    api.rpc.mockRejectedValue(new Error("listing failed"));
-    start();
-    await chooseCommunity();
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
-    await screen.findByText("sharing.listingIncomplete");
-    expect(action("sharing.copyShareLink")).toBeInTheDocument();
-    expect(screen.getByLabelText("sharing.descriptionLabel")).toHaveValue("A short story");
-    expect(screen.queryByText("sharing.shareSuccessDesc")).toBeNull();
-  });
-
-  it("requires acknowledgement and a configured, verified PIN even when the link is public", async () => {
-    api.get.mockResolvedValue(publicBook);
+  it("requires acknowledgement and a configured, verified PIN for a public link", async () => {
     api.controls.mockReturnValue({ allowCommunitySharing: true, requireApprovalBeforePublish: true });
     start();
-    await chooseCommunity();
-    expect(action("sharing.publishListing")).toBeDisabled();
+    await chooseLink();
+    expect(action("sharing.confirmPublicLink")).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.change(screen.getByLabelText("sharing.parentalApprovalRequired"), { target: { value: "1234" } });
-    fireEvent.click(action("sharing.publishListing"));
+    fireEvent.click(action("sharing.confirmPublicLink"));
     await screen.findByText("sharing.pinRequired");
     expect(api.verifyPin).not.toHaveBeenCalled();
     expect(api.create).not.toHaveBeenCalled();
@@ -124,60 +109,27 @@ describe("editor sharing", () => {
     api.pinSet.mockReturnValue(true);
     api.verifyPin.mockResolvedValue({ locked: true });
     fireEvent.change(screen.getByLabelText("sharing.parentalApprovalRequired"), { target: { value: "1234" } });
-    fireEvent.click(action("sharing.publishListing"));
+    fireEvent.click(action("sharing.confirmPublicLink"));
     await screen.findByText("sharing.pinRequired");
     expect(api.create).not.toHaveBeenCalled();
 
     api.verifyPin.mockResolvedValue(true);
     fireEvent.change(screen.getByLabelText("sharing.parentalApprovalRequired"), { target: { value: "1234" } });
-    fireEvent.click(action("sharing.publishListing"));
-    await screen.findByText("sharing.shareSuccessDesc");
+    fireEvent.click(action("sharing.confirmPublicLink"));
+    await screen.findByText("sharing.linkReady");
     expect(api.rpc).toHaveBeenCalledTimes(1);
     expect(api.update).not.toHaveBeenCalled();
   });
 
   it("checks parental controls again when submitting", async () => {
     start();
-    await chooseCommunity();
+    await chooseLink();
     fireEvent.click(screen.getByRole("checkbox"));
     api.controls.mockReturnValue({ allowCommunitySharing: false, requireApprovalBeforePublish: false });
-    fireEvent.click(action("sharing.publishListing"));
+    fireEvent.click(action("sharing.confirmPublicLink"));
     await screen.findAllByText("sharing.publicationDisabled");
     expect(api.update).not.toHaveBeenCalled();
     expect(api.create).not.toHaveBeenCalled();
-  });
-
-  it("reuses a previously published owner listing", async () => {
-    api.get.mockResolvedValue(publicBook);
-    api.filter.mockResolvedValue([{ ...post, id: "legacy-id" }]);
-    start();
-    await chooseCommunity();
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
-    await screen.findByText("sharing.shareSuccessDesc");
-    expect(api.create).not.toHaveBeenCalled();
-  });
-
-  it("withholds all publication writes after moderation rejects the form", async () => {
-    start();
-    await chooseCommunity("blocked");
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
-    await screen.findByText("communityPost.inappropriateDesc");
-    expect(api.update).not.toHaveBeenCalled();
-    expect(api.create).not.toHaveBeenCalled();
-  });
-
-  it("reconciles a lost listing response by reading the matching owner listing", async () => {
-    api.get.mockResolvedValueOnce(book).mockResolvedValueOnce(book).mockResolvedValue(publicBook);
-    api.filter.mockImplementation(async (filter) => filter.visibility ? [{ ...post, title: "Moon story", description: "A short story", tags: ["story", "children"] }] : []);
-    api.rpc.mockRejectedValue(new Error("lost write response"));
-    start();
-    await chooseCommunity();
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(action("sharing.publishListing"));
-    await screen.findByText("sharing.shareSuccessDesc");
-    expect(api.rpc).toHaveBeenCalledExactlyOnceWith("sipurai_publish_book", { p_book: book.id, p_expected_public: false, p_listing: { title: "Moon story", description: "A short story", tags: ["story", "children"] } });
   });
 
   it("shows a selectable URL when clipboard access is absent or denied and confirms an actual copy", async () => {
@@ -266,41 +218,26 @@ describe("editor sharing", () => {
   });
 });
 
-it("does not claim publication after an ambiguous reply with a different owner listing", async () => {
+it("reconciles a lost link response from the owner visibility", async () => {
   api.get.mockResolvedValueOnce(book).mockResolvedValueOnce(book).mockResolvedValue(publicBook);
-  api.filter.mockImplementation(async (filter) => filter.visibility ? [{ ...post, title: "Different", description: "A short story", tags: ["story", "children"] }] : []);
   api.rpc.mockResolvedValue({ data: null, error: new Error("lost reply") });
   start();
-  await chooseCommunity();
+  await chooseLink();
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(action("sharing.publishListing"));
-  await screen.findByText("sharing.listingIncomplete");
-  expect(screen.queryByText("sharing.shareSuccessDesc")).toBeNull();
+  fireEvent.click(action("sharing.confirmPublicLink"));
+  await screen.findByText("sharing.linkReady");
+  expect(action("sharing.copyShareLink")).toBeInTheDocument();
 });
 
-it("passes observed public visibility so a concurrent revoke cannot be silently reversed", async () => {
-  api.get.mockResolvedValueOnce(publicBook).mockResolvedValueOnce(publicBook).mockResolvedValue(book);
-  api.rpc.mockResolvedValue({ data: false, error: null });
-  start();
-  await chooseCommunity();
-  fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(action("sharing.publishListing"));
-  await screen.findByText("sharing.shareErrorDesc");
-  expect(api.rpc).toHaveBeenCalledWith("sipurai_publish_book", expect.objectContaining({ p_expected_public: true }));
-  expect(screen.queryByText("sharing.shareSuccessDesc")).toBeNull();
-});
-
-it.each([404, 503])("does not accept an existing public listing when the RPC rejects with %s", async (status) => {
-  api.get.mockResolvedValue(publicBook);
-  api.filter.mockResolvedValue([{ ...post, title: book.title, description: "A short story", tags: ["story", "children"] }]);
+it.each([404, 503])("does not report a successful write when the RPC rejects with %s", async (status) => {
+  api.get.mockResolvedValueOnce(book).mockResolvedValueOnce(book).mockResolvedValue(publicBook);
   api.rpc.mockResolvedValue({ data: null, error: { message: "RPC unavailable" }, status });
   start();
-  await chooseCommunity();
+  await chooseLink();
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(action("sharing.publishListing"));
+  fireEvent.click(action("sharing.confirmPublicLink"));
   await screen.findByText("sharing.shareErrorDesc");
-  expect(api.filter).not.toHaveBeenCalled();
-  expect(screen.queryByText("sharing.shareSuccessDesc")).toBeNull();
+  expect(screen.queryByText("sharing.linkReady")).toBeNull();
 });
 
 it("does not publish if the parent disables sharing during the final owner read", async () => {
@@ -313,16 +250,6 @@ it("does not publish if the parent disables sharing during the final owner read"
   });
   fireEvent.click(action("sharing.confirmPublicLink"));
   await screen.findByRole("button", { name: "sharing.checkAgain" });
-  expect(api.rpc).not.toHaveBeenCalled();
-});
-
-it("requires the moderated description to contain text", async () => {
-  api.controls.mockReturnValue({ allowCommunitySharing: true, requireApprovalBeforePublish: false });
-  start();
-  await chooseCommunity("<br>");
-  fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(action("sharing.publishListing"));
-  await screen.findByText("sharing.missingInfoDesc");
   expect(api.rpc).not.toHaveBeenCalled();
 });
 
