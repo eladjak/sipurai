@@ -18,7 +18,7 @@ describe('moon and book identity', () => {
   it('uses the transparent wordmark in navigation', () => {
     render(<Wordmark />);
     const asset = screen.getByRole('img').querySelector('img');
-    expect(asset.getAttribute('src')).toBe('/images/brand/sipurai-wordmark-gold.png');
+    expect(asset.getAttribute('src')).toBe('/images/brand/sipurai-lockup-gold.png');
     const png = readFileSync(`public${asset.getAttribute('src')}`);
     expect(png[25]).toBe(6); // PNG RGBA
   });

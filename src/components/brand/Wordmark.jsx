@@ -11,13 +11,13 @@ export function Wordmark({ language = 'he', size = 'md' }) {
   return (
     <span role="img" aria-label={language === 'en' ? en.common.brandName : he.common.brandName} className="inline-flex max-w-full items-center">
       <picture>
-        <source type="image/webp" srcSet="/images/brand/sipurai-wordmark-gold.webp" />
+        <source type="image/webp" srcSet="/images/brand/sipurai-lockup-gold.webp" />
         <img
           alt=""
           aria-hidden="true"
-          width={600}
-          height={200}
-          src="/images/brand/sipurai-wordmark-gold.png"
+          width={630}
+          height={210}
+          src="/images/brand/sipurai-lockup-gold.png"
           className={`h-auto max-w-full object-contain motion-safe:animate-[logo-enter_150ms_cubic-bezier(0.22,1,0.36,1)_backwards] ${sizes[size] || sizes.md}`}
         />
       </picture>
