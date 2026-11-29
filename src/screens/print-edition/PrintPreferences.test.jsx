@@ -30,3 +30,13 @@ it("respects the subscriber restriction for both upgraded stocks", () => {
   expect(screen.getByLabelText(/כרומו מט 130 גרם/).disabled).toBe(true);
   expect(screen.getByLabelText(/כרומו מט 170 גרם/).disabled).toBe(true);
 });
+
+
+it("shows hardcover as unavailable even with an existing softcover choice", () => {
+  render(<I18nContext.Provider value={{ t, language: "hebrew", direction: "rtl" }}>
+    <PrintPreferences isRTL value={{ version: 1, paper: "standard", cover: "softcover" }} onChange={() => {}} />
+  </I18nContext.Provider>);
+  expect(screen.getByLabelText(/כריכה רכה/).checked).toBe(true);
+  expect(screen.getByText("כריכה קשה")).toBeTruthy();
+  expect(screen.getByText(/בקרוב לעותק יחיד/)).toBeTruthy();
+});

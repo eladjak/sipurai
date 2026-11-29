@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, Check, ChevronLeft, ChevronRight, Sparkles, SpellCheck2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { AlignCenter, BookOpen, Check, ChevronLeft, ChevronRight, Image, LayoutTemplate, Pencil, Save, Sparkles, SpellCheck2, Undo2 } from 'lucide-react';
 import { DEFAULT_CAPTION_STYLE, isCaptionStyle, isCaptionHeights } from '@/lib/printEdition/captionStyle';
 import { spreadSuggestion } from '@/lib/printEdition/spreadSuggestion';
-import { createNikudClient } from '@/lib/printEdition/localNikudClient';
 import { BLEED_MM, PRINT_PRESETS } from '@/lib/printSpec';
 import {
-  canApproveNikud, editPageText, editionStoryLeaves, EDIT_INSTRUCTION_LIMIT, isReviewCurrent, isSafeStoryText,
+  editPageText, editionStoryLeaves, EDIT_INSTRUCTION_LIMIT, isReviewCurrent, isSafeStoryText,
   needsPageReview, pageDraft, reviewSource, STORY_TEXT_LIMIT, TEXT_ZONES,
 } from '@/lib/printEdition/model';
 import { EditionArtField } from './EditionArtField';
@@ -15,18 +14,12 @@ import { actionClass, textClass } from './labels';
 const markKeys = ['ְ', 'ֱ', 'ֲ', 'ֳ', 'ִ', 'ֵ', 'ֶ', 'ַ', 'ָ', 'ֹ', 'ֻ', 'ּ', 'ׁ', 'ׂ'];
 const markNames = ['שווא', 'חטף סגול', 'חטף פתח', 'חטף קמץ', 'חיריק', 'צירה', 'סגול', 'פתח', 'קמץ', 'חולם', 'קובוץ', 'דגש', 'שין ימנית', 'שין שמאלית'];
 
-export function EditionPageReview({ book, pages, edition, changePage, onBusy, busy, labels, isRTL, index, setIndex, capabilities, basePages, onAddPage, canAddPage, onRemovePage }) {
-  const [nikud] = useState(createNikudClient);
+export function EditionPageReview({ book, pages, edition, changePage, onBusy, busy, labels, isRTL, index, setIndex, capabilities, basePages, onAddPage, canAddPage, onRemovePage, proofReturn = null, canSave, onUndo, canUndo, onReview, reviewStatus }) {
   const layoutPicker = useRef(null);
-  useEffect(() => () => nikud.close(), [nikud]);
   const currentIndex = Math.min(index, pages.length - 1);
   const page = pages[currentIndex];
   const next = pages[currentIndex + 1];
   const previous = pages[currentIndex - 1];
-  const reviewed = pages.filter((item, n) => {
-    const draft = pageDraft(edition, item, n);
-    return isSafeStoryText(draft.text) && (!needsPageReview(draft, book.language) || isReviewCurrent(draft));
-  }).length;
   const Next = isRTL ? ChevronLeft : ChevronRight;
   const Prev = isRTL ? ChevronRight : ChevronLeft;
   if (!page) return null;
@@ -41,7 +34,12 @@ export function EditionPageReview({ book, pages, edition, changePage, onBusy, bu
     && isSafeStoryText(draft.text) && isSafeStoryText(nextDraft.text)
     ? spreadSuggestion(page, next, draft.spread) : null;
   const preset = PRINT_PRESETS.find(item => item.id === book.print_size) || PRINT_PRESETS[0];
-  const leafSide = editionStoryLeaves(edition, pages)[currentIndex] % 2 ? 'left' : 'right';
+  const leaf = editionStoryLeaves(edition, pages)[currentIndex];
+  const leafSide = leaf % 2 ? 'left' : 'right';
+  const artwork = isWide ? scene.spread : draft.printArt || page.image_url;
+  const setPage = (patch, key) => changePage(page.id, patch, key);
+  const setPrintSettings = (patch, key) => changePage(sceneId, { printSettings: { ...scene.printSettings, ...patch } }, key);
+  const textStyle = scene.printSettings?.panel || edition.defaultPanel || 'cream';
   const spreadRatio = (2 * preset.widthMm + 2 * BLEED_MM) / (preset.heightMm + 2 * BLEED_MM);
   const reference = edition.artwork.characterSheet || book.cover_image || edition.artwork.coverArt;
   const generateArt = capabilities.illustrationGeneration && reference && isSafeStoryText(draft.text) && (!isWide || (next && isSafeStoryText(nextDraft.text))) ? async instruction => {
@@ -52,85 +50,126 @@ export function EditionPageReview({ book, pages, edition, changePage, onBusy, bu
       : makeSceneArt(book, scenePage, reference, instruction);
   } : null;
   return (
-    <section className="edition-panel space-y-4" aria-labelledby="edition-story">
-      <h2 id="edition-story" className="edition-heading"><SpellCheck2 aria-hidden="true" size={22} />{labels.story}</h2>
-      {book.language === 'hebrew' && <p className="text-sm leading-relaxed text-sp-ink-600">{labels.storyHelp}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
+    <section className="edition-panel edition-story-review" aria-labelledby="edition-story">
+      <header>
+        <h2 id="edition-story" className="edition-heading"><BookOpen aria-hidden="true" size={22} />{labels.story}</h2>
+        <p className="edition-task-help">{labels.storyHelp}</p>
+      </header>
+      <figure className="edition-story-stage">
+        <div className="edition-story-art" key={artwork || page.id}>
+          {artwork ? <img src={artwork} alt="" /> : <p><Image aria-hidden="true" size={24} />{labels.noStoryArt}</p>}
+        </div>
+        <figcaption className="edition-story-caption">
+          <span>{labels.storyArtCaption}</span>
+          <span>{labels.printLeaf} <bdi>{leaf}</bdi></span>
+        </figcaption>
+      </figure>
+      <div className="edition-story-turn">
+        <div className="edition-story-navigation">
           <button className={`${actionClass} min-w-11`} type="button" aria-label={labels.previous} disabled={busy || currentIndex === 0} onClick={() => setIndex(currentIndex - 1)}><Prev aria-hidden="true" size={20} /></button>
+          <span className="edition-story-count" aria-live="polite">{labels.pagePosition(currentIndex + 1, pages.length)}</span>
           <button className={`${actionClass} min-w-11`} type="button" aria-label={labels.next} disabled={busy || currentIndex + 1 >= pages.length} onClick={() => setIndex(currentIndex + 1)}><Next aria-hidden="true" size={20} /></button>
         </div>
-        <div className="text-sm leading-tight text-sp-ink-600" aria-live="polite">{labels.page} <bdi>{currentIndex + 1}/{pages.length}</bdi> · {labels.reviewed} <bdi>{reviewed}/{pages.length}</bdi></div>
+        <div className="edition-story-navigation">
+          <button type="button" className={actionClass} disabled={!canUndo || busy} onClick={onUndo}><Undo2 className="rtl:scale-x-[-1]" aria-hidden="true" size={17} />{labels.undoLatest}</button>
+          <button type="submit" className={actionClass} disabled={!canSave || busy}><Save aria-hidden="true" size={17} />{labels.saveFromReview}</button>
+        </div>
       </div>
+      {proofReturn}
       {(onAddPage || page.extra) && <div className="flex flex-wrap items-center gap-2">
         {onAddPage && <button className={actionClass} type="button" disabled={!canAddPage || busy} onClick={onAddPage}>{labels.addPrintPage}</button>}
         {onAddPage && !canAddPage && <p role="status" className="text-sm text-sp-ink-600">{labels.maxPrintPages}</p>}
         {page.extra && <button className={actionClass} type="button" disabled={busy} onClick={() => onRemovePage(page.id)}>{labels.removePrintPage}</button>}
       </div>}
-      {page.extra && <p className="text-sm text-sp-ink-600">{labels.extraPageHelp}</p>}
-      <div className="grid items-start gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
-        <StoryText key={page.id} nikud={nikud} busy={busy} book={book} draft={draft} labels={labels} isRTL={isRTL} rewriteEnabled={capabilities.rewriteSuggestions} onBusy={onBusy} onChange={(patch, key) => changePage(page.id, patch, key)} />
-        <div className="min-w-0 space-y-4">
-          <div>
-            <label className="block font-semibold" htmlFor="edition-zone">{labels.zone}</label>
-            <select id="edition-zone" className={textClass} value={draft.zone} onChange={e => changePage(page.id, { zone: e.target.value })}>
-              {TEXT_ZONES.map((zone, n) => <option key={zone} value={zone}>{labels.zones[n]}</option>)}
-            </select>
-            <p className="mt-1 text-sm text-sp-ink-600">{labels.safeZoneHelp}</p>
-          </div>
-          {capabilities.advancedLayout && <Framing pageId={page.id} trim={preset} leafSide={leafSide} scene={scene} isSecond={isSecond} isWide={isWide} maxWidth={Math.round(preset.widthMm * 0.8)} draft={draft} defaultPanel={edition.defaultPanel} aspectRatio={`${preset.widthMm} / ${preset.heightMm}`} artwork={scene.printArt || scene.spread || page.image_url} labels={labels} onChange={(patch, key) => changePage(sceneId, { printSettings: { ...scene.printSettings, ...patch } }, key)} />}
-          <div>
-            {isSecond ? <button id="edition-scene-layout" className={actionClass} type="button" disabled={busy} onClick={() => setIndex(currentIndex - 1)}>{labels.spreadSecond}</button> :
-              (isWide || (next && nextDraft?.layout !== 'spread')) && <>
-                <label className="block font-semibold" htmlFor="edition-scene-layout">{labels.layout}</label>
-                <select ref={layoutPicker} id="edition-scene-layout" className={textClass} value={draft.layout} onChange={e => changePage(page.id, { layout: e.target.value })}>
-                  <option value="single">{labels.single}</option>
-                  <option value="spread">{labels.spread}</option>
-                </select>
-              </>}
-          </div>
+      {page.extra && <p className="edition-task-help">{labels.extraPageHelp}</p>}
+      <div className="edition-story-tasks">
+        <ReviewTask id="text" icon={Pencil} label={labels.reviewText}>
+          <StoryText key={page.id} busy={busy} book={book} draft={draft} labels={labels} rewriteEnabled={capabilities.rewriteSuggestions} onBusy={onBusy} onChange={setPage} />
+        </ReviewTask>
+        <ReviewTask id="art" icon={Image} label={labels.reviewArt} help={labels.reviewArtHelp}>
+          {isSecond
+            ? <button id="edition-story-art" type="button" className={actionClass} disabled={busy} onClick={() => setIndex(currentIndex - 1)}>{labels.spreadSecond}</button>
+            : <SceneArtwork key={`${page.id}:${isWide}`} draft={draft} original={page.image_url} artOptions={page.extra && !isWide ? basePages.filter(item => item.image_url) : []} isWide={isWide} spreadRatio={spreadRatio} labels={labels} busy={busy} onBusy={onBusy} generateArt={generateArt} generationEnabled={capabilities.illustrationGeneration && !reference} onChange={setPage} />}
+        </ReviewTask>
+        <ReviewTask id="layout" icon={LayoutTemplate} label={labels.reviewLayout} help={labels.reviewLayoutHelp}>
+          {isSecond ? <button id="edition-scene-layout" className={actionClass} type="button" disabled={busy} onClick={() => setIndex(currentIndex - 1)}>{labels.spreadSecond}</button> :
+            (isWide || (next && nextDraft?.layout !== 'spread')) && <div>
+              <label className="block font-semibold" htmlFor="edition-scene-layout">{labels.layout}</label>
+              <select ref={layoutPicker} id="edition-scene-layout" className={textClass} value={draft.layout} onChange={e => setPage({ layout: e.target.value })}>
+                <option value="single">{labels.single}</option>
+                <option value="spread">{labels.spread}</option>
+              </select>
+              <details className="edition-task-advanced mt-2">
+                <summary>{labels.spreadHelp}</summary>
+                <p className="edition-task-help pb-2">{labels.spreadHint}</p>
+              </details>
+            </div>}
           {suggestedSpread && <div className="space-y-2 rounded-sp-sm border border-sp-line p-3">
             <p className="text-sm font-semibold">{suggestedSpread === 'saved-panorama' ? labels.reusePanorama : labels.continuousScene}</p>
             <p className="text-sm text-sp-ink-600">{suggestedSpread === 'saved-panorama' ? labels.reusePanoramaHelp : labels.continuousSceneHelp}</p>
-            <p className="text-sm text-sp-ink-600">{labels.spreadHint}</p>
             <button type="button" className={actionClass} disabled={busy}
-              onClick={() => { changePage(page.id, { layout: 'spread' }); layoutPicker.current?.focus(); }}>{labels.trySpread}</button>
+              onClick={() => { setPage({ layout: 'spread' }); layoutPicker.current?.focus(); }}>{labels.trySpread}</button>
           </div>}
-          {!isSecond && <SceneArtwork key={`${page.id}:${isWide}`} draft={draft} original={page.image_url} artOptions={page.extra && !isWide ? basePages.filter(item => item.image_url) : []} isWide={isWide} spreadRatio={spreadRatio} labels={labels} busy={busy} onBusy={onBusy} generateArt={generateArt} generationEnabled={capabilities.illustrationGeneration && !reference} onChange={patch => changePage(page.id, patch)} />}
-        </div>
+          <div>
+            <label htmlFor="edition-panel-style" className="block font-semibold">{labels.panelStyle}</label>
+            <select id="edition-panel-style" className={textClass} value={textStyle} aria-describedby="edition-style-safety" onChange={e => {
+              const panel = e.target.value;
+              setPrintSettings(panel === 'manual' ? { panel, captionStyle: isCaptionStyle(scene.printSettings?.captionStyle) ? scene.printSettings.captionStyle : DEFAULT_CAPTION_STYLE } : { panel });
+            }}>
+              <option value="floating">{labels.naturalPanel}</option>
+              <option value="bubble">{labels.bubblePanel}</option>
+              <option value="cream">{labels.creamPanel}</option>
+              <option value="integrated">{labels.integratedPanel}</option>
+              <option value="dark">{labels.darkPanel}</option>
+              {capabilities.advancedLayout || textStyle === 'manual' ? <option value="manual">{labels.manualPanel}</option> : null}
+            </select>
+            {artwork && <div className="edition-style-choices">
+              {[['floating', labels.naturalPanel], ['bubble', labels.bubblePanel]].map(([style, title]) => (
+                <button type="button" key={style} className="edition-style-choice" aria-pressed={textStyle === style} onClick={() => setPrintSettings({ panel: style })}>
+                  <span className="edition-style-sample" aria-hidden="true" data-style={style}>
+                    <img src={artwork} alt="" /><span><i /><i /></span>
+                  </span>
+                  <span>{title}</span>
+                </button>
+              ))}
+            </div>}
+            <p id="edition-style-safety" className="edition-task-help">{labels.safeZoneHelp}</p>
+          </div>
+          <div>
+            <label className="block font-semibold" htmlFor="edition-zone">{labels.zone}</label>
+            <select id="edition-zone" className={textClass} value={draft.zone} onChange={e => setPage({ zone: e.target.value })}>
+              {TEXT_ZONES.map((zone, n) => <option key={zone} value={zone}>{labels.zones[n]}</option>)}
+            </select>
+          </div>
+          {capabilities.advancedLayout && <Framing pageId={page.id} trim={preset} leafSide={leafSide} scene={scene} isSecond={isSecond} isWide={isWide} maxWidth={Math.round(preset.widthMm * 0.8)} draft={draft} defaultPanel={edition.defaultPanel} aspectRatio={`${preset.widthMm} / ${preset.heightMm}`} artwork={artwork} labels={labels} onChange={setPrintSettings} />}
+        </ReviewTask>
+        {needsPageReview(draft, book.language) && <ReviewTask id="nikud" icon={SpellCheck2} label={labels.reviewNikud} help={labels.nikudChanged}>
+          <NikudTools draft={draft} labels={labels} isRTL={isRTL} busy={busy} onChange={setPage} onReview={onReview} reviewStatus={reviewStatus} />
+        </ReviewTask>}
       </div>
     </section>
   );
 }
 
-function StoryText({ nikud, busy, book, draft, labels, isRTL, rewriteEnabled, onBusy, onChange }) {
-  const [work, setWork] = useState('');
+function ReviewTask({ id, icon: Icon, label, help = '', children }) {
+  return (
+    <section className={`edition-task edition-task-${id}`} aria-labelledby={`edition-task-${id}`}>
+      <h3 id={`edition-task-${id}`}><Icon aria-hidden="true" size={19} />{label}</h3>
+      {help && <p className="edition-task-help">{help}</p>}
+      {children}
+    </section>
+  );
+}
+
+function StoryText({ busy, book, draft, labels, rewriteEnabled, onBusy, onChange }) {
   const [rewriteWork, setRewriteWork] = useState('');
   const [instruction, setInstruction] = useState('');
   const [candidate, setCandidate] = useState(null);
-  const [editor, setEditor] = useState(null);
-  const source = reviewSource(draft);
-  const reviewNeeded = needsPageReview(draft, book.language);
-  const approved = isReviewCurrent(draft);
   const activeCandidate = candidate?.original === draft.text ? candidate.text : null;
   const edit = (text, grouped = false) => {
     if (text === draft.text) return;
     setCandidate(null);
     onChange(editPageText(draft, text), grouped ? 'text' : undefined);
-  };
-  const suggest = async () => {
-    if (!onBusy(1)) return;
-    setWork('working');
-    try {
-      const suggested = await nikud.suggest(source);
-      if (!canApproveNikud({ ...draft, text: suggested })) throw new Error('Invalid nikud response');
-      edit(suggested);
-      setWork('');
-    } catch {
-      setWork('failed');
-    } finally {
-      onBusy(-1);
-    }
   };
   const rewrite = async () => {
     if (!rewriteEnabled || busy || !instruction.trim() || !isSafeStoryText(draft.text)) return;
@@ -148,35 +187,13 @@ function StoryText({ nikud, busy, book, draft, labels, isRTL, rewriteEnabled, on
       onBusy(-1);
     }
   };
-  const insertMark = mark => {
-    if (!editor) return;
-    const caret = editor.selectionStart;
-    edit(draft.text.slice(0, caret) + mark + draft.text.slice(editor.selectionEnd));
-    requestAnimationFrame(() => {
-      editor.focus();
-      editor.setSelectionRange(caret + mark.length, caret + mark.length);
-    });
-  };
   return (
     <div className="min-w-0 space-y-3">
-      {reviewNeeded && <div role="status" className={`flex min-h-7 items-center gap-1.5 text-sm font-semibold ${approved ? 'text-green-800' : 'text-sp-ink-600'}`}>{approved && <Check aria-hidden="true" size={17} />}{approved ? labels.reviewed : labels.needsReview}</div>}
       <div>
         <label className="block font-semibold" htmlFor="edition-story-text">{labels.text}</label>
-        <textarea ref={setEditor} id="edition-story-text" dir={book.language === 'hebrew' ? 'rtl' : 'auto'} aria-describedby="edition-story-text-hint" rows={5} maxLength={STORY_TEXT_LIMIT} value={draft.text} onChange={e => edit(e.target.value, true)} className={`edition-print-font ${textClass} leading-relaxed`} disabled={busy} />
-        <p id="edition-story-text-hint" className="text-sm leading-relaxed text-sp-ink-600">{reviewNeeded ? labels.nikudChanged : labels.storyChangeHelp}</p>
+        <textarea id="edition-story-text" dir={book.language === 'hebrew' ? 'rtl' : 'auto'} aria-describedby="edition-story-text-hint" rows={5} maxLength={STORY_TEXT_LIMIT} value={draft.text} onChange={e => edit(e.target.value, true)} className={`edition-print-font ${textClass} edition-story-text`} disabled={busy} />
+        <p id="edition-story-text-hint" className="edition-task-help">{labels.storyChangeHelp}</p>
       </div>
-      {reviewNeeded && <>
-        <div className="flex flex-wrap gap-1" dir="rtl">
-          {markKeys.map((mark, n) => <button key={mark} type="button" className={`${actionClass} edition-print-font min-w-11 text-xl`} aria-label={isRTL ? markNames[n] : `${labels.insertMark} ${markNames[n]}`} disabled={busy} onClick={() => insertMark(mark)}>{`◌${mark}`}</button>)}
-        </div>
-        <button type="button" className={actionClass} onClick={suggest} disabled={busy || !isSafeStoryText(source)}><AlignCenter aria-hidden="true" size={17} />{labels.nikud}</button>
-        {work === 'working' && <p role="status" className="text-sm text-sp-ink-600">{labels.nikudWorking}</p>}
-        {work === 'failed' && <p role="alert" className="text-sm text-sp-danger">{labels.nikudFailed}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={actionClass} disabled={busy || !canApproveNikud(draft)} onClick={() => onChange({ approval: { mode: 'approved', text: draft.text } })}>{labels.approve}</button>
-          <button type="button" className={actionClass} disabled={busy || !isSafeStoryText(source)} onClick={() => { setCandidate(null); onChange({ text: source, approval: { mode: 'unpointed', text: source } }); }}>{labels.unpointed}</button>
-        </div>
-      </>}
       {rewriteEnabled && <details className="rounded-sp-sm border border-sp-line px-3">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold">{labels.rewriteWithAI}</summary>
         <div className="space-y-2 pb-3">
@@ -197,6 +214,41 @@ function StoryText({ nikud, busy, book, draft, labels, isRTL, rewriteEnabled, on
   );
 }
 
+function NikudTools({ draft, labels, isRTL, busy, onChange, onReview, reviewStatus }) {
+  const source = reviewSource(draft);
+  const checked = isReviewCurrent(draft);
+  const insertMark = mark => {
+    const editor = document.getElementById('edition-story-text');
+    if (!(editor instanceof HTMLTextAreaElement)) return;
+    const caret = editor.selectionStart;
+    const text = draft.text.slice(0, caret) + mark + draft.text.slice(editor.selectionEnd);
+    onChange(editPageText(draft, text));
+    requestAnimationFrame(() => {
+      editor.focus();
+      editor.setSelectionRange(caret + mark.length, caret + mark.length);
+    });
+  };
+  return (
+    <>
+      <p role="status" className="edition-task-help">
+        {checked && <Check size={16} aria-hidden="true" />}
+        {checked ? labels.reviewed : labels.needsReview}
+      </p>
+      {!checked && (reviewStatus === 'error' || reviewStatus === 'undone') && <button type="button" className={actionClass}
+        disabled={busy || !isSafeStoryText(draft.text)} onClick={onReview}><AlignCenter aria-hidden="true" size={17} />{labels.proofingRetry}</button>}
+      <details className="edition-task-advanced">
+        <summary>{labels.nikudTools}</summary>
+        <div className="space-y-2 pb-2">
+          <div className="flex flex-wrap gap-1" dir="rtl">
+            {markKeys.map((mark, n) => <button key={mark} type="button" className={`${actionClass} edition-print-font min-w-11 text-xl`} aria-label={isRTL ? markNames[n] : `${labels.insertMark} ${markNames[n]}`} disabled={busy} onClick={() => insertMark(mark)}>{`◌${mark}`}</button>)}
+          </div>
+          <button type="button" className={actionClass} disabled={busy || !isSafeStoryText(source)} onClick={() => onChange({ text: source, approval: { mode: 'unpointed', text: source } })}>{labels.unpointed}</button>
+        </div>
+      </details>
+    </>
+  );
+}
+
 export function Framing({ pageId, trim, leafSide, scene, isSecond, isWide, maxWidth, draft, defaultPanel, aspectRatio, artwork, labels, onChange }) {
   const settings = scene.printSettings || {};
   const panel = settings.panel || defaultPanel || 'cream';
@@ -212,24 +264,12 @@ export function Framing({ pageId, trim, leafSide, scene, isSecond, isWide, maxWi
     panelHeightsMm: heights.map((current, index) => side === index ? height : current),
   }, 'captionSize');
   return (
-    <details className="rounded-sp-sm border border-sp-line px-3">
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">{labels.advancedLayout}</summary>
+    <details className="edition-task-advanced">
+      <summary>{labels.advancedLayout}</summary>
       <div className="space-y-3 pb-3">
         {isWide && <p className="text-sm text-sp-ink-600">{labels.sharedFraming}</p>}
-        <div>
-          <label htmlFor="edition-panel-style" className="block text-sm font-semibold">{labels.panelStyle}</label>
-          <select id="edition-panel-style" className={textClass} value={panel} aria-describedby={panel === 'floating' ? 'edition-floating-hint' : panel === 'manual' ? 'edition-manual-hint' : undefined} onChange={e => {
-            const next = e.target.value;
-            onChange(next === 'manual' ? { panel: next, captionStyle } : { panel: next });
-          }}>
-            <option value="floating">{labels.floatingPanel}</option>
-            <option value="cream">{labels.creamPanel}</option>
-            <option value="integrated">{labels.integratedPanel}</option>
-            <option value="dark">{labels.darkPanel}</option>
-            <option value="manual">{labels.manualPanel}</option>
-          </select>
-        </div>
-        {panel === 'floating' && <p id="edition-floating-hint" className="text-sm text-sp-ink-600">{labels.floatingHint}</p>}
+        {panel === 'floating' && <p className="edition-task-help">{labels.floatingHint}</p>}
+        {panel === 'bubble' && <p className="edition-task-help">{labels.bubbleHint}</p>}
         {panel === 'manual' && <div className="space-y-2">
           <p id="edition-manual-hint" className="text-sm text-sp-ink-600">{labels.manualPanelHint}</p>
           <div className="flex flex-wrap gap-4">

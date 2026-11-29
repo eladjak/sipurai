@@ -54,6 +54,10 @@ function PreferenceControls({ value, onChange, isRTL, compact = false, allowUpgr
                   </label>
                 );
               })}
+              {field === 'cover' && <div className={`${preferenceClass} flex items-start gap-3`}>
+                <span aria-hidden="true" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sp-ink-600"><BookOpen size={22} /></span>
+                <p><span className="block text-sm font-semibold">{labels.hardcover}</span><span className="block text-xs leading-relaxed text-sp-ink-600">{labels.hardcoverHint}</span></p>
+              </div>}
             </div>
             {field === 'cover' && edition.cover === 'hardcover' && <p role="status" className="mt-2 text-sm">{t('print.paperChoice.legacyCover')}</p>}
             {field === 'paper' && edition.paper === 'premium' && <p role="status" className="mt-2 text-sm">{t('print.paperChoice.legacyPaper')}</p>}

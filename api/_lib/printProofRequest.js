@@ -91,7 +91,7 @@ function preparedSpec({ manifest, assets, bookId }) {
     if (!fields(scene, SCENE_FIELDS) || typeof scene.art !== 'string' || !ART_PATH.test(scene.art)) {
       throw new ProofError('proof_input');
     }
-    if ((Object.hasOwn(scene, 'panel') && !['cream', 'dark', 'integrated', 'floating', 'manual'].includes(scene.panel))
+    if ((Object.hasOwn(scene, 'panel') && !['cream', 'dark', 'integrated', 'floating', 'bubble', 'manual'].includes(scene.panel))
         || (scene.panel === 'manual' ? !isCaptionStyle(scene.captionStyle) : Object.hasOwn(scene, 'captionStyle'))) {
       throw new ProofError('proof_input');
     }

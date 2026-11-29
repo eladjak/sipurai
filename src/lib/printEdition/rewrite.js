@@ -4,7 +4,12 @@ const responseSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' } 
 
 async function requestRewrite(prompt, maxTokens, maxLength) {
   const { InvokeLLM } = await import('@/integrations/Core');
-  const result = await InvokeLLM({ prompt, response_json_schema: responseSchema, max_tokens: maxTokens });
+  const result = await InvokeLLM({
+    prompt,
+    response_json_schema: responseSchema,
+    max_tokens: maxTokens,
+    thinking_budget: 0,
+  });
   if (!isSafeStoryText(result?.text) || result.text.trim().length > maxLength) throw new Error('Invalid rewrite response');
   return result.text.trim();
 }

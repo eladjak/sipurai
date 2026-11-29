@@ -1,3 +1,5 @@
+export { needsNikud } from './pointing';
+
 // The review owns one lazy worker. Keeping it alive lets successive pages
 // reuse the same loaded model and avoids repeating first-use setup.
 export function createNikudClient() {
@@ -11,6 +13,7 @@ export function createNikudClient() {
 
   return {
     close,
+    /** @param {string} text @returns {Promise<string>} */
     suggest(text) {
       if (cancel) return Promise.reject(new Error('Nikud request already in progress'));
       try {

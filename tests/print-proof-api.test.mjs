@@ -347,6 +347,15 @@ test('allows optional bounded per-leaf manual height and rejects invalid or lega
   assert.throws(() => request(make({ panel: 'cream', captionStyle: undefined, panelHeightsMm: [40] })), /proof_input/);
 });
 
+test('accepts the soft bubble without accepting client-supplied face regions', () => {
+  const request = scene => proofRequest({ method: 'POST', body: prepare(image, {
+    ...edition, scenes: [{ ...edition.scenes[0], panel: 'bubble', ...scene }],
+  }) }, now);
+  assert.equal(request({}).spec.manifest.scenes[0].panel, 'bubble');
+  assert.throws(() => request({ faceRegions: [] }), /proof_input/);
+  assert.throws(() => request({ captionStyle: { textColor: '#000000', backdropColor: '#ffffff', backdropOpacity: 1 } }), /proof_input/);
+});
+
 test('proof request preserves supported stocks and rejects mismatches or ambiguous legacy stock', () => {
   for (const [choice, paper] of [['standard', 'white-110gsm'], ['chrome-matte-130', 'chrome-matte-130'], ['chrome-matte-170', 'chrome-matte-170']]) {
     const manifest = { ...edition, paper, requestedFinishing: { cover: 'softcover', paper: choice } };

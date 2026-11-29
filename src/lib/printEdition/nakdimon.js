@@ -4,7 +4,7 @@
 import { argMax, ready, setBackend, tensor2d, tidy } from '@tensorflow/tfjs-core';
 import '@tensorflow/tfjs-backend-cpu';
 import { loadLayersModel } from '@tensorflow/tfjs-layers';
-import { stripNikud } from './model';
+import { mergeNikud, needsNikud, withoutNikud } from './pointing';
 
 const vowels = ['', '', 'ְ', 'ֱ', 'ֲ', 'ֳ', 'ִ', 'ֵ', 'ֶ', 'ַ', 'ָ', 'ֹ', 'ֺ', 'ֻ', 'ּ', 'ַ'];
 const dagesh = ['', '', 'ּ'];
@@ -61,9 +61,8 @@ async function loadModel() {
 }
 
 export async function addNikud(source) {
-  const plain = stripNikud(source);
-  if (!/[א-ת]/.test(plain)) return plain;
-  const rows = rowsFor([...plain]);
+  if (!needsNikud(source)) return source;
+  const rows = rowsFor([...withoutNikud(source)]);
   const model = await loadModel();
   return tidy(() => {
     const input = tensor2d(rows.map((row) => {
@@ -73,12 +72,13 @@ export async function addNikud(source) {
     const predictions = model.predict(input);
     if (!Array.isArray(predictions) || predictions.length !== 3) throw new Error('Invalid Nakdimon model output');
     const [v, d, s] = predictions.map((output) => argMax(output, -1).dataSync());
-    return rows.map((row, rowNumber) => row.map((char, column) => {
+    const marks = rows.flatMap((row, rowNumber) => row.map((char, column) => {
       const i = rowNumber * rowLength + column;
       const dot = 'בגדהוזטיכלמנספצקשתךף'.includes(char) ? dagesh[d[i]] : '';
       const side = char === 'ש' ? shin[s[i]] : '';
       const vowel = 'אבגדהוזחטיכלמנסעפצקרשתךן'.includes(char) ? vowels[v[i]] : '';
-      return char + dot + side + vowel;
-    }).join('')).join('').normalize('NFC');
+      return dot + side + vowel;
+    }));
+    return mergeNikud(source, marks);
   });
 }

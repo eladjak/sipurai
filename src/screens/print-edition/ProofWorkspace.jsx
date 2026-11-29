@@ -122,7 +122,7 @@ export default function ProofWorkspace({ book, pages, edition, unsaved = false, 
     <div className="min-w-0">
       {input.paperChoiceRequired && <p role="alert" className="mb-3 text-sm">{t('print.paperChoice.legacyPaper')}</p>}
       <ProofViewer proof={proof} status={status} failure={failure} progress={stageLabel} onRetry={again} onEdit={onEdit}
-        onDownload={download} isRTL={isRTL} cover={edition.cover} paper={edition.paper} />
+        onDownload={download} fallbackArt={edition.artwork?.coverArt || book.cover_image} isRTL={isRTL} cover={edition.cover} paper={edition.paper} />
       {status === 'ready' && handoffReady && verifyHandoff && (
         <button className="proof-control mt-2" type="button" disabled={downloadStatus === 'busy'} onClick={() => download('handoff')}>
           {t('print.proofWorkspace.downloadSaved')}

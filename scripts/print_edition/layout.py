@@ -38,7 +38,7 @@ class Scene:
     text: tuple[str, ...]
     zones: tuple[str, ...]
     anchor: tuple[float, float] = (0.5, 0.5)
-    panel: Literal["cream", "dark", "integrated", "floating", "manual"] = "cream"
+    panel: Literal["cream", "dark", "integrated", "floating", "bubble", "manual"] = "cream"
     native_pixels: tuple[int, int] | None = None
     panel_widths: tuple[float, ...] | None = None
     caption_style: CaptionStyle | None = None
@@ -151,7 +151,7 @@ def boolean(value: object, name: str) -> bool:
 
 def scene_caption_style(scene: dict) -> CaptionStyle | None:
     panel = scene.get("panel", "cream")
-    if panel not in ("cream", "dark", "integrated", "floating", "manual"):
+    if panel not in ("cream", "dark", "integrated", "floating", "bubble", "manual"):
         raise ValueError("Unknown text panel")
     if panel != "manual":
         if "captionStyle" in scene:

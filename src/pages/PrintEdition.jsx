@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Download, History, ImagePlus, Redo2, Save, Sparkles, Undo2 } from 'lucide-react';
+import { BookOpen, Download, History, ImagePlus, Redo2, Save, Sparkles, SpellCheck2, Undo2 } from 'lucide-react';
 import { Book, savePrintEdition } from '@/entities/Book';
 import { Page } from '@/entities/Page';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -9,8 +9,10 @@ import { useI18n } from '@/components/i18n/i18nProvider';
 import { isPrintBookId } from '@/lib/printedBookLink';
 import { readablePages, summarizeBook } from '@/lib/bookProgress';
 import { MAX_PAGES } from '@/lib/printSpec';
-import { createEditionManifest, EDIT_INSTRUCTION_LIMIT, editionDraft, editionHasUnsafeText, editionPhysicalPageCount, editionStoryPages, isSafeStoryText, matterReview, pageDraft, printReviewComplete, sameEditionSource, STORY_FONTS, TEXT_LIMITS } from '@/lib/printEdition/model';
+import { createEditionManifest, DEFAULT_STORY_PANEL, EDIT_INSTRUCTION_LIMIT, editionDraft, editionHasUnsafeText, editionPhysicalPageCount, editionStoryPages, isSafeStoryText, pageDraft, printReviewComplete, sameEditionSource, STORY_FONTS, TEXT_LIMITS } from '@/lib/printEdition/model';
 import { editEdition, editionSavePayload, moveEdition, openEditionWorkspace, restoreEdition } from '@/lib/printEdition/history';
+import { applyReview, reviewPlan, runReview } from '@/lib/printEdition/automaticReview';
+import { createNikudClient, needsNikud } from '@/lib/printEdition/localNikudClient';
 import { configuredPrintEditionPolicy as policy, printEditionCapabilities } from '@/lib/printEdition/policy';
 import PrintPreferences from '@/screens/print-edition/PrintPreferences';
 import ProofWorkspace from '@/screens/print-edition/ProofWorkspace';
@@ -26,10 +28,8 @@ import '@/screens/print-edition/edition.css';
 const reviewedBookId = '201398c5-7ce0-4e16-98eb-b2be6ba09daf';
 const proofreadingNotes = [
   { pageNumber: 3, before: 'בְּעֵינַיִים', after: 'בְּעֵינַיִם' },
-  { pageNumber: 6, before: 'בָּהּ', after: 'בּוֹ', aboutSock: true },
   { pageNumber: 12, before: 'אוֹזְנַיִים', after: 'אָזְנַיִם' },
   { pageNumber: 18, before: 'הִתְיַישֵּׁב', after: 'הִתְיַשֵּׁב' },
-  { before: 'אַחַת', after: 'אֶחָד', aboutSock: true },
 ];
 
 const fields = {
@@ -78,9 +78,15 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     catch { return false; }
   });
   const [busy, setBusy] = useState(false);
+  const [nikud] = useState(createNikudClient);
+  const [reviewState, setReviewState] = useState(null);
+  const [reviewAttempt, setReviewAttempt] = useState(0);
+  const [skipReview, setSkipReview] = useState(null);
+  const currentEdition = useRef(null);
+  const reviewGeneration = useRef(0);
   const [storyIndex, setStoryIndex] = useState(0);
   const [editTarget, setEditTarget] = useState(null);
-  const [fromProof, setFromProof] = useState(false);
+  const [returnTarget, setReturnTarget] = useState('');
   const saveButton = useRef(null);
   const lock = useRef(false);
   const workInProgress = useRef(false);
@@ -133,14 +139,66 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
         setEditTarget(null);
         return;
       }
-      const details = target.closest('details');
-      if (details) details.open = true;
+      for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+      }
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'center' });
       setEditTarget(null);
     });
     return () => cancelAnimationFrame(frame);
   }, [editTarget, busy, locked]);
+
+  // Ordinary edits can continue during the local check. Only a matching text
+  // snapshot may receive its results.
+  const textPlan = loaded?.complete && edition && loaded.book.language === 'hebrew' ? reviewPlan(edition, loaded.book, pages) : null;
+  const pendingReview = Boolean(textPlan && (textPlan.words.length || textPlan.fields.length));
+  const reviewKey = pendingReview ? JSON.stringify(textPlan) : '';
+  const limitedReview = reviewState?.key === reviewKey && reviewState.status === 'limited';
+  const eligibleForReview = Boolean(reviewKey) && !busy && !locked && !authorityStale && skipReview !== reviewKey && !limitedReview;
+  useEffect(() => {
+    currentEdition.current = { edition, loaded, pages, reviewKey };
+  }, [edition, loaded, pages, reviewKey]);
+  useEffect(() => {
+    if (!eligibleForReview) return;
+    let cancelled = false;
+    const generation = reviewGeneration.current;
+    const outdated = () => cancelled || generation !== reviewGeneration.current;
+    const timer = setTimeout(async () => {
+      try {
+        setReviewState({ key: reviewKey, status: 'working', count: 0 });
+        const result = await runReview(JSON.parse(reviewKey), nikud.suggest, needsNikud, outdated, count =>
+          setReviewState({ key: reviewKey, status: 'working', count }));
+        if (outdated() || !result || lock.current || workInProgress.current || currentEdition.current.reviewKey !== reviewKey) return;
+        const { edition: latest, loaded: source, pages: currentPages } = currentEdition.current;
+        const checked = applyReview(latest, source.book, currentPages, result);
+        setWorkspace(prev => {
+          if (!prev || outdated()) return prev;
+          const active = prev.entries[prev.cursor];
+          if (JSON.stringify(reviewPlan(active, source.book, currentPages)) !== reviewKey) return prev;
+          return editEdition(prev, draft => applyReview(draft, source.book, currentPages, result));
+        });
+        if (result.issues.length) {
+          const remaining = reviewPlan(checked, source.book, currentPages);
+          setReviewState({ key: JSON.stringify(remaining), status: 'limited', issues: result.issues });
+        } else {
+          setReviewState(null);
+        }
+        setRestoredRevision(null);
+        setMessage('');
+      } catch (error) {
+        if (!outdated()) {
+          if (import.meta.env.DEV) console.warn('Print vowel check failed:', error?.message);
+          setReviewState({ key: reviewKey, status: 'error' });
+        }
+      }
+    }, 650);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      nikud.close();
+    };
+  }, [nikud, eligibleForReview, reviewKey, reviewAttempt]);
 
   if (!loaded || !edition) return error ? <p role="alert">{labels[error]}</p> : <p role="status">{labels.loading}</p>;
   const { book, complete } = loaded;
@@ -157,29 +215,56 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     const now = Date.now();
     modifyHistory(prev => editEdition(prev, updater, { key, now }));
   };
-  const update = (field, value, grouped = false) => modify(prev => {
-    if (Object.is(prev[field], value)) return prev;
-    return {
+  const retryReview = () => {
+    reviewGeneration.current += 1;
+    setSkipReview(null);
+    setReviewState(null);
+    setReviewAttempt(attempt => attempt + 1);
+  };
+  const moveHistory = offset => {
+    const next = moveEdition(workspace, offset);
+    if (next === workspace) return;
+    reviewGeneration.current += 1;
+    const restored = next.entries[next.cursor];
+    setSkipReview(JSON.stringify(reviewPlan(restored, book, editionStoryPages(restored, basePages))));
+    modifyHistory(() => next);
+  };
+  const update = (field, value, grouped = false) => {
+    if (Object.is(edition[field], value)) return;
+    const affectsReview = Object.hasOwn(TEXT_LIMITS, field);
+    if (affectsReview) {
+      reviewGeneration.current += 1;
+      setSkipReview(null);
+    }
+    modify(prev => ({
       ...prev,
       [field]: value,
-      ...(Object.hasOwn(TEXT_LIMITS, field) ? { matterApproval: null } : {}),
-    };
-  }, grouped ? field : undefined);
-  const changePage = (id, patch, key) => modify(prev => {
-    const index = pages.findIndex(item => item.id === id);
-    if (index < 0) return prev;
-    const draft = pageDraft(prev, pages[index], index);
-    if (Object.entries(patch).every(([field, value]) => Object.is(draft[field], value))) return prev;
-    const next = { ...prev, pages: { ...prev.pages, [id]: { ...draft, ...patch } } };
-    if (patch.layout) {
-      const slots = editionPhysicalPageCount(next, pages);
-      if (slots > MAX_PAGES && slots > editionPhysicalPageCount(prev, pages)) return prev;
+      ...(affectsReview ? { matterApproval: null } : {}),
+    }), grouped ? field : undefined);
+  };
+  const changePage = (id, patch, key) => {
+    if (Object.hasOwn(patch, 'text') || Object.hasOwn(patch, 'approval')) {
+      reviewGeneration.current += 1;
+      setSkipReview(null);
     }
-    return next;
-  }, key ? `${id}:${key}` : undefined);
+    modify(prev => {
+      const index = pages.findIndex(item => item.id === id);
+      if (index < 0) return prev;
+      const draft = pageDraft(prev, pages[index], index);
+      if (Object.entries(patch).every(([field, value]) => Object.is(draft[field], value))) return prev;
+      const next = { ...prev, pages: { ...prev.pages, [id]: { ...draft, ...patch } } };
+      if (patch.layout) {
+        const slots = editionPhysicalPageCount(next, pages);
+        if (slots > MAX_PAGES && slots > editionPhysicalPageCount(prev, pages)) return prev;
+      }
+      return next;
+    }, key ? `${id}:${key}` : undefined);
+  };
   const canAddPage = complete && capabilities.extraPages && editionPhysicalPageCount(edition, [...pages, { id: null }]) <= MAX_PAGES;
   const appendPrintPage = () => {
     if (!canAddPage || lock.current || workInProgress.current) return;
+    reviewGeneration.current += 1;
+    setSkipReview(null);
     const id = `extra-${crypto.randomUUID()}`;
     modify(prev => {
       const added = { ...prev, extraPages: [...prev.extraPages, id] };
@@ -189,6 +274,8 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     setEditTarget({ id: fields.text, fallback: fields.text });
   };
   const removePrintPage = (pageId) => {
+    reviewGeneration.current += 1;
+    setSkipReview(null);
     modify(prev => {
       if (!prev.extraPages.includes(pageId)) return prev;
       const remaining = editionStoryPages(prev, basePages);
@@ -221,7 +308,7 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     }
     const input = fields[field] || fields[defaultFields[kind]];
     if (input) {
-      setFromProof(true);
+      setReturnTarget(kind === 'story' ? 'story' : ['closingArt', 'endpaperArt'].includes(field || defaultFields[kind]) ? 'artwork' : 'details');
       setEditTarget({ id: input, fallback: kind === 'story' ? fields.text : input });
     }
   };
@@ -230,6 +317,9 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     if (lock.current || workInProgress.current || authorityStale) return;
     const restored = restoreEdition(workspace, revision);
     if (restored === workspace) return;
+    reviewGeneration.current += 1;
+    const draft = restored.entries[restored.cursor];
+    setSkipReview(JSON.stringify(reviewPlan(draft, book, editionStoryPages(draft, basePages))));
     modifyHistory(() => restored);
     setRestoredRevision({ revision, dirty: restored.dirty });
   };
@@ -255,7 +345,7 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     }
   };
   const unsafeText = editionHasUnsafeText(edition, book, pages);
-  let proofReady = !authorityStale && !unsafeText && complete && !dirty && Boolean(edition.revision) && Boolean(edition.creator.trim() && edition.blurb.trim()) && printReviewComplete(edition, book, pages);
+  let proofReady = !pendingReview && !authorityStale && !unsafeText && complete && !dirty && Boolean(edition.revision) && Boolean(edition.creator.trim() && edition.blurb.trim()) && printReviewComplete(edition, book, pages);
   if (proofReady) {
     try { createEditionManifest(book, pages, edition, src => { if (!src) throw new Error('Missing artwork'); return src; }); }
     catch { proofReady = false; }
@@ -296,7 +386,19 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
     }
   };
 
-  const matter = matterReview(edition, book);
+  const firstIssue = limitedReview ? reviewState.issues[0] : null;
+  const firstPageId = firstIssue ? firstIssue.id : textPlan?.words[0]?.id;
+  const firstReviewPage = firstPageId ? pages.findIndex(item => item.id === firstPageId) : -1;
+  const firstReviewField = firstIssue ? firstIssue.field : textPlan?.fields[0]?.field;
+  const longFieldName = firstReviewPage >= 0 ? labels.pagePosition(firstReviewPage + 1, pages.length)
+    : firstReviewField === 'aboutAuthor' ? labels.about : labels[firstReviewField];
+  const reviewStatus = skipReview === reviewKey ? 'undone' : reviewState?.key === reviewKey ? reviewState.status : '';
+  const returnToProof = returnTarget && <button type="button" className="edition-return" onClick={() => {
+    const viewer = document.getElementById('edition-proof');
+    viewer?.scrollIntoView({ block: 'center' });
+    (viewer?.querySelector('select') || viewer)?.focus({ preventScroll: true });
+    setReturnTarget('');
+  }}><BookOpen size={17} aria-hidden="true" />{labels.returnToProof}</button>;
   return (
     <>
       <Link className={`${actionClass} mb-4`} to={`/BookView?id=${encodeURIComponent(id)}`}><BookOpen aria-hidden="true" size={17} />{labels.back}</Link>
@@ -308,22 +410,32 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
         </div>
         {coverArt && <img className="h-20 w-20 rounded-sp-sm object-cover shadow-md sm:h-28 sm:w-28" src={coverArt} alt="" />}
       </header>
-      {fromProof && <button type="button" className="edition-return" onClick={() => {
-        const viewer = document.getElementById('edition-proof');
-        viewer?.scrollIntoView({ block: 'center' });
-        (viewer?.querySelector('select') || viewer)?.focus({ preventScroll: true });
-        setFromProof(false);
-      }}><BookOpen size={17} aria-hidden="true" />{labels.returnToProof}</button>}
+      {complete && book.language === 'hebrew' && (
+        <section className="edition-panel edition-review-summary" aria-labelledby="edition-review-summary-title">
+          <div>
+            <h2 id="edition-review-summary-title" className="edition-heading"><SpellCheck2 aria-hidden="true" size={22} />{labels.proofingHeadline}</h2>
+            <p>{labels.proofingHelp}</p>
+          </div>
+          <p className="edition-review-status" role={reviewStatus === 'error' || limitedReview ? 'alert' : 'status'}>
+            {!pendingReview ? labels.proofingReady : limitedReview ? labels.proofingLength(longFieldName, reviewState.issues.length) : reviewStatus === 'error' ? labels.proofingError : reviewStatus === 'undone' ? labels.proofingUndone : labels.proofingProgress(reviewState?.key === reviewKey ? reviewState.count ?? 0 : 0, textPlan.words.length + textPlan.fields.length)}
+          </p>
+          {pendingReview && (firstReviewPage >= 0 || firstReviewField) && <button type="button" className={actionClass} onClick={() =>
+            openEditor(firstReviewPage >= 0 ? { kind: 'story', storyIndex: firstReviewPage, field: 'text' } : { field: firstReviewField })
+          }>{labels.proofingOpen}</button>}
+          {pendingReview && (limitedReview || reviewStatus === 'error' || reviewStatus === 'undone') &&
+            <button type="button" className={actionClass} onClick={retryReview} disabled={busy || locked || authorityStale}>{labels.proofingRetry}</button>}
+        </section>
+      )}
       <div className="edition-workspace">
-        <ProofWorkspace book={book} pages={pages} edition={edition} unsaved={dirty || !edition.revision} isRTL={isRTL} onEdit={openEditor} complete={complete} handoffReady={proofReady && !busy && !locked} verifyHandoff={verifyHandoff} />
+        <ProofWorkspace book={book} pages={pages} edition={edition} unsaved={dirty || !edition.revision || pendingReview} isRTL={isRTL} onEdit={openEditor} complete={complete} handoffReady={proofReady && !busy && !locked} verifyHandoff={verifyHandoff} />
         <form onSubmit={save} className="min-w-0" aria-labelledby="print-edition-title">
           <fieldset className="min-w-0 space-y-4" disabled={locked || busy}>
             <legend className="sr-only">{labels.title}</legend>
             <section className="edition-panel space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button ref={saveButton} type="submit" disabled={!dirty || authorityStale} className={`${actionClass} border-sp-violet-700 bg-sp-violet-700 text-white hover:bg-sp-violet-600`}><Save aria-hidden="true" size={17} />{labels.save}</button>
-                <button type="button" className={actionClass} disabled={workspace.cursor === 0} onClick={() => modifyHistory(prev => moveEdition(prev, -1))}><Undo2 className="rtl:scale-x-[-1]" aria-hidden="true" size={17} />{labels.undo}</button>
-                <button type="button" className={actionClass} disabled={workspace.cursor + 1 === workspace.entries.length} onClick={() => modifyHistory(prev => moveEdition(prev, 1))}><Redo2 className="rtl:scale-x-[-1]" aria-hidden="true" size={17} />{labels.redo}</button>
+                <button type="button" className={actionClass} disabled={workspace.cursor === 0} onClick={() => moveHistory(-1)}><Undo2 className="rtl:scale-x-[-1]" aria-hidden="true" size={17} />{labels.undo}</button>
+                <button type="button" className={actionClass} disabled={workspace.cursor + 1 === workspace.entries.length} onClick={() => moveHistory(1)}><Redo2 className="rtl:scale-x-[-1]" aria-hidden="true" size={17} />{labels.redo}</button>
               </div>
               {!authorityStale && (!message || message === 'saved' || message === 'saving') && <p className="text-sm text-sp-ink-600" role="status">{message ? labels[message] : restoredRevision ? (restoredRevision.dirty ? labels.restoredDraft(restoredRevision.revision) : labels.restoredSaved) : dirty ? labels.unsaved : null}</p>}
               {authorityStale && <div className="space-y-2">
@@ -331,19 +443,12 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
                 <Link className={actionClass} to={`/PrintEdition?id=${encodeURIComponent(id)}`} target="_blank" rel="noopener">{labels.openLatest}</Link>
               </div>}
               {!authorityStale && error === 'saveFailed' && <p className="text-sm text-sp-danger" role="alert">{labels.saveFailed}</p>}
-              <VersionHistory workspace={workspace} labels={labels} isRTL={isRTL} restore={restoreVersion} authorityStale={authorityStale} />
             </section>
             {!complete && <p className="rounded-sp-md bg-sp-violet-50 p-4 text-sm text-sp-ink-900" role="status">{labels.building}</p>}
+            <EditionPageReview book={book} pages={pages} edition={edition} changePage={changePage} onBusy={onBusy} busy={busy} labels={labels} isRTL={isRTL} index={storyIndex} setIndex={setStoryIndex} capabilities={capabilities} basePages={basePages} onAddPage={complete && capabilities.extraPages ? appendPrintPage : null} canAddPage={canAddPage} onRemovePage={removePrintPage} proofReturn={returnTarget === 'story' ? returnToProof : null} canSave={dirty && !authorityStale} onUndo={() => moveHistory(-1)} canUndo={workspace.cursor > 0} onReview={retryReview} reviewStatus={reviewStatus} />
             {id === reviewedBookId && <ProofreadingNotes pages={pages} edition={edition} labels={labels} openEditor={openEditor} onUseCredit={() => update('creator', sipuraiCredit)} />}
+            {returnTarget === 'details' && returnToProof}
             <EditionDetails book={book} edition={edition} change={update} changeArtwork={changeArtwork} onBusy={onBusy} busy={busy} labels={labels} suggestEnabled={capabilities.rewriteSuggestions && !authorityStale} />
-            {matter.needsReview && book.language === 'hebrew' && (
-              <section className="edition-panel space-y-3">
-                <p>{labels.matterReview}</p>
-                <button type="button" className={actionClass} disabled={matter.approved} onClick={() => update('matterApproval', matter.snapshot)}>
-                  {matter.approved ? labels.reviewed : labels.approveMatter}
-                </button>
-              </section>
-            )}
             <section className="edition-panel space-y-4">
               <PrintPreferences value={edition} allowUpgradedPaper={capabilities.upgradedPaper} onChange={next => modify(prev => ({ ...prev, cover: next.cover, paper: next.paper }))} isRTL={isRTL} />
               {(permittedCapabilities.rewriteSuggestions || permittedCapabilities.illustrationGeneration) && <div className="rounded-sp-sm border border-sp-line px-3 py-2">
@@ -362,6 +467,18 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
                   <option value="compact">{labels.compactOpening}</option>
                 </select>
               </div>
+              <div>
+                <label htmlFor="edition-default-panel" className="block font-semibold">{labels.entireBookStyle}</label>
+                <select id="edition-default-panel" aria-describedby="edition-default-panel-hint" className={textClass}
+                  value={edition.defaultPanel || 'cream'} onChange={e => update('defaultPanel', e.target.value)}>
+                  <option value={DEFAULT_STORY_PANEL}>{labels.naturalPanel}</option>
+                  <option value="bubble">{labels.bubblePanel}</option>
+                  <option value="cream">{labels.creamPanel}</option>
+                  <option value="integrated">{labels.integratedPanel}</option>
+                  <option value="dark">{labels.darkPanel}</option>
+                </select>
+                <p id="edition-default-panel-hint" className="text-sm text-sp-ink-600">{labels.entireBookStyleHelp}</p>
+              </div>
               {capabilities.storyFont && <div>
                 <label htmlFor="edition-story-font" className="block font-semibold">{labels.storyFont}</label>
                 <select id="edition-story-font" className={textClass} value={edition.storyFont} onChange={e => update('storyFont', e.target.value)}>
@@ -369,7 +486,10 @@ function OwnerEdition({ id, ownerId, labels, isRTL, plan }) {
                 </select>
               </div>}
             </section>
-            <EditionPageReview book={book} pages={pages} edition={edition} changePage={changePage} onBusy={onBusy} busy={busy} labels={labels} isRTL={isRTL} index={storyIndex} setIndex={setStoryIndex} capabilities={capabilities} basePages={basePages} onAddPage={complete && capabilities.extraPages ? appendPrintPage : null} canAddPage={canAddPage} onRemovePage={removePrintPage} />
+            <section className="edition-panel">
+              <VersionHistory workspace={workspace} labels={labels} isRTL={isRTL} restore={restoreVersion} authorityStale={authorityStale} />
+            </section>
+            {returnTarget === 'artwork' && returnToProof}
             <EditionArtwork book={book} pages={pages} edition={edition} complete={complete} labels={labels} onBusy={onBusy} busy={busy} changeArtwork={changeArtwork} capability={capabilities.illustrationGeneration} />
             <section className="edition-panel space-y-3">
               <button type="button" className={actionClass} onClick={download} disabled={!proofReady}><Download aria-hidden="true" size={17} />{labels.export}</button>
@@ -435,9 +555,9 @@ function ProofreadingNotes({ pages, edition, labels, openEditor, onUseCredit }) 
       <summary className="min-h-11 cursor-pointer py-3 font-semibold">{labels.proofreadingNotes}</summary>
       <p className="text-sm text-sp-ink-600">{labels.proofreadingHint}</p>
       {!!notes.length && <ul className="mt-2 divide-y divide-sp-line">
-        {notes.map(({ pageNumber, before, after, aboutSock, target }) => (
+        {notes.map(({ pageNumber, before, after, target }) => (
           <li key={before} className="space-y-2 py-2 text-sm">
-            <p>{labels.proofreadingLocation(pageNumber)} · <del dir="rtl">{before}</del>{' → '}<strong dir="rtl">{after}</strong>{aboutSock && <> · {labels.proofreadingSock}</>}</p>
+            <p>{labels.proofreadingLocation(pageNumber)} · <del dir="rtl">{before}</del>{' → '}<strong dir="rtl">{after}</strong></p>
             {target
               ? <button type="button" className={actionClass} onClick={() => openEditor(target)}>{labels.editProofreadingLocation(pageNumber)}</button>
               : <p className="text-sp-ink-600">{labels.proofreadingNoMatch}</p>}
