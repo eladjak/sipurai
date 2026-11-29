@@ -30,7 +30,7 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
   const [saveStarted, setSaveStarted] = useState(false);
   const operation = useRef(null);
   const attempt = useRef({});
-  const input = useRef(null);
+  const firstSubject = useRef(null);
   const newestCandidate = useRef(0);
   const redoButton = useRef(null);
   const checkedDrawing = useRef(null);
@@ -38,9 +38,10 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
   const validName = bookPhotoName(name);
   const invalidName = Boolean(name.trim() && !validName);
   const currentStyle = lockedStyle?.value || style;
+  const permitted = hasPhotoPermission(consent);
 
   useEffect(() => {
-    input.current?.focus();
+    firstSubject.current?.focus();
     return () => {
       operation.current?.abort();
       operation.current = null;
@@ -60,16 +61,27 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
     (error ? redoButton : checkedDrawing).current?.focus();
   }, [pending, error]);
 
+  function clearPhoto() {
+    setPhoto(null);
+    setPreview(null);
+  }
+
+  function updateConsent(next) {
+    setConsent(next);
+    if (next.subject !== consent.subject || !hasPhotoPermission(next)) {
+      clearPhoto();
+      setCandidates([]);
+      setSelected(null);
+      setError('');
+    }
+  }
+
   function choosePhoto(event) {
     const file = event.target.files?.[0];
     // Keep the File in memory and let the same file be picked again.
     event.target.value = '';
-    if (!file) return;
-    setPhoto(null);
-    setPreview(null);
-    setConsent(blankConsent);
-    setCandidates([]);
-    setSelected(null);
+    if (!file || !permitted) return;
+    clearPhoto();
     setError('');
     try {
       validatePhoto(file);
@@ -89,6 +101,7 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
     try {
       const result = await draw(photo, { style: currentStyle, consent, signal: controller.signal });
       if (controller.signal.aborted) return;
+      clearPhoto();
       const candidate = { ...result, subject: consent.subject, number: ++newestCandidate.current };
       setCandidates(previous => [...previous.slice(-3), candidate]);
       setSelected(candidate);
@@ -112,8 +125,7 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
     operation.current = controller;
     setSaveStarted(true);
     onSavingChange(true);
-    setPhoto(null);
-    setPreview(null);
+    clearPhoto();
     setPending('saving');
     setError('');
     try {
@@ -137,14 +149,36 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
   return (
     <form className="mt-4 grid min-w-0 gap-4 border-t border-violet-200 pt-4" onSubmit={accept}>
       <fieldset disabled={Boolean(pending) || saveStarted} className="grid min-w-0 gap-3">
+        <p className="rounded-lg bg-violet-100/80 p-3 text-sm leading-relaxed text-violet-950 dark:bg-violet-950 dark:text-violet-100">{copy.privacyNote} <a href="/help/contact" className="underline underline-offset-2">{copy.deleteHelp}</a></p>
+        <fieldset className="flex flex-wrap gap-x-4">
+          <legend className="font-semibold">{copy.subject}</legend>
+          {['adult', 'child'].map(subject => <label key={subject} className="flex min-h-11 items-center gap-2">
+            <input type="radio" name={`${id}-subject`} checked={consent.subject === subject}
+              ref={subject === 'adult' ? firstSubject : undefined}
+              onChange={() => updateConsent({ ...blankConsent, subject })} className={`size-4 accent-violet-700 ${focus}`} />
+            {copy[subject]}
+          </label>)}
+        </fieldset>
+        <label className="flex min-h-11 items-start gap-3 leading-relaxed">
+          <input type="checkbox" required checked={consent.permission === true}
+            onChange={event => updateConsent({ ...consent, permission: event.target.checked })}
+            className={`mt-1 size-5 shrink-0 accent-violet-700 ${focus}`} />
+          {copy.permission}
+        </label>
+        {consent.subject === 'child' && <label className="flex min-h-11 items-start gap-3 leading-relaxed">
+          <input type="checkbox" required checked={consent.guardianApproval === true}
+            onChange={event => updateConsent({ ...consent, guardianApproval: event.target.checked })}
+            className={`mt-1 size-5 shrink-0 accent-violet-700 ${focus}`} />
+          {copy.guardian}
+        </label>}
         <div className="relative grid justify-items-start">
-          <input ref={input} id={`${id}-file`} type="file" accept={PHOTO_TYPES.join(',')}
-            aria-label={copy.file} aria-describedby={`${id}-hint`} onChange={choosePhoto}
+          <input id={`${id}-file`} type="file" accept={PHOTO_TYPES.join(',')}
+            aria-label={copy.file} aria-describedby={`${id}-hint`} onChange={choosePhoto} disabled={!permitted}
             className="peer sr-only" />
           <label htmlFor={`${id}-file`}
-            className={`${secondary} inline-flex cursor-pointer items-center gap-2 text-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-700`}>
+            className={`${secondary} inline-flex items-center peer-disabled:cursor-not-allowed peer-disabled:opacity-60 gap-2 text-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-700`}>
             <Camera aria-hidden="true" className="size-4 shrink-0" />
-            {photo ? copy.replacePhoto : copy.file}
+            {photo || candidates.length ? copy.replacePhoto : copy.file}
           </label>
         </div>
         <p id={`${id}-hint`} className="text-sm">{copy.fileHint}</p>
@@ -161,29 +195,8 @@ function PhotoForm({ copy, isRTL, ownerId, draft, bookStyle, close, onSaved, onS
           </select>
         </label>
         {lockedStyle && <p className="text-sm">{copy.bookStyle}</p>}
-        <p className="rounded-lg bg-violet-100/80 p-3 text-sm leading-relaxed text-violet-950 dark:bg-violet-950 dark:text-violet-100">{copy.privacyNote}</p>
-        <fieldset className="flex flex-wrap gap-x-4">
-          <legend className="font-semibold">{copy.subject}</legend>
-          {['adult', 'child'].map(subject => <label key={subject} className="flex min-h-11 items-center gap-2">
-            <input type="radio" name={`${id}-subject`} checked={consent.subject === subject}
-              onChange={() => setConsent({ ...blankConsent, subject })} className={`size-4 accent-violet-700 ${focus}`} />
-            {copy[subject]}
-          </label>)}
-        </fieldset>
-        <label className="flex min-h-11 items-start gap-3 leading-relaxed">
-          <input type="checkbox" checked={consent.permission === true}
-            onChange={event => setConsent({ ...consent, permission: event.target.checked })}
-            className={`mt-1 size-5 shrink-0 accent-violet-700 ${focus}`} />
-          {copy.permission}
-        </label>
-        {consent.subject === 'child' && <label className="flex min-h-11 items-start gap-3 leading-relaxed">
-          <input type="checkbox" checked={consent.guardianApproval === true}
-            onChange={event => setConsent({ ...consent, guardianApproval: event.target.checked })}
-            className={`mt-1 size-5 shrink-0 accent-violet-700 ${focus}`} />
-          {copy.guardian}
-        </label>}
         <button type="button" ref={redoButton} onClick={generate} className={`${primary} justify-self-start`}
-          disabled={!photo || !hasPhotoPermission(consent)}>
+          disabled={!photo || !permitted}>
           {candidates.length ? copy.redo : copy.generate}
         </button>
       </fieldset>

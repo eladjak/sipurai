@@ -25,9 +25,13 @@ const trigger = () => screen.getByRole('button', { name: /Create a character fro
 const generation = () => screen.getByRole('button', { name: /Illustrate this photo|Try another drawing/ });
 
 function chooseAdult() {
-  fireEvent.change(screen.getByLabelText('Choose a photo of one person'), { target: { files: [source] } });
   fireEvent.click(screen.getByRole('radio', { name: 'An adult' }));
   fireEvent.click(screen.getByRole('checkbox', { name: /permission to use this person/ }));
+  selectSource();
+}
+
+function selectSource() {
+  fireEvent.change(screen.getByLabelText('Choose a photo of one person'), { target: { files: [source] } });
 }
 
 beforeEach(() => {
@@ -63,9 +67,10 @@ describe('photo character form', () => {
     render(<BookPhotoCharacter ownerId={ownerId} bookStyle="watercolor" enabled />);
     fireEvent.click(trigger());
     const file = screen.getByLabelText('Choose a photo of one person');
-    expect(file).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'An adult' })).toHaveFocus();
+    expect(file).toBeDisabled();
     fireEvent.change(file, { target: { files: [source] } });
-    expect(screen.getByAltText('Preview of the chosen photo')).toHaveAttribute('src', 'blob:fixture');
+    expect(screen.queryByAltText('Preview of the chosen photo')).toBeNull();
     expect(screen.getByLabelText('Illustration style')).toHaveValue('watercolor');
     expect(screen.getByLabelText('Illustration style')).toBeDisabled();
     expect(generation()).toBeDisabled();
@@ -73,14 +78,18 @@ describe('photo character form', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /permission to use this person/ }));
     expect(generation()).toBeDisabled();
     expect(mocks.draw).not.toHaveBeenCalled();
+    expect(file).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: /parent or legal guardian/ }));
+    expect(file).toBeEnabled();
+    selectSource();
+    expect(screen.getByAltText('Preview of the chosen photo')).toHaveAttribute('src', 'blob:fixture');
     fireEvent.click(generation());
     expect(screen.getByRole('status')).toHaveTextContent('Drawing your character');
     expect(mocks.draw).toHaveBeenCalledWith(source, expect.objectContaining({
       style: 'watercolor', consent: { subject: 'child', permission: true, guardianApproval: true },
     }));
     const signal = mocks.draw.mock.calls[0][1].signal;
-    fireEvent.click(screen.getByRole('button', { name: 'Close photo studio' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue without a photo' }));
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(signal.aborted).toBe(true);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fixture');
@@ -104,6 +113,10 @@ describe('photo character form', () => {
     const first = await screen.findByRole('radio', { name: 'Drawing 1' });
     expect(first).toBeChecked();
     expect(first).toHaveFocus();
+    expect(screen.queryByAltText('Preview of the chosen photo')).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fixture');
+    expect(generation()).toBeDisabled();
+    selectSource();
     fireEvent.click(generation());
     expect(await screen.findByRole('alert')).toHaveTextContent('The drawing couldn’t be made');
     expect(first).toBeChecked();
@@ -146,7 +159,8 @@ describe('photo character form', () => {
     const button = screen.getByRole('button', { name: /יצירת דמות מתמונה/ });
     expect(button.closest('section')).toHaveAttribute('dir', 'rtl');
     fireEvent.click(button);
-    expect(screen.getByLabelText('בחירת תמונה של אדם אחד')).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'אדם בוגר' })).toHaveFocus();
+    expect(screen.getByLabelText('בחירת תמונה של אדם אחד')).toBeDisabled();
   });
 
   it('adds a saved Character to the actual wizard picker once and preserves the previous selection', async () => {
