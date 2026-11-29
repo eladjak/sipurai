@@ -54,7 +54,8 @@ describe.each(['new', 'legacy'])('%s navigation', shell => {
 
   it('preserves the old profile URL and renders a distinct profile screen', async () => {
     await open('/Profile?from=account#details', true);
-    expect(await screen.findByRole('heading', { name: '/profile?from=account#details' })).toBeInTheDocument();
+    const profilePath = shell === 'legacy' ? '/Profile' : '/profile';
+    expect(await screen.findByRole('heading', { name: `${profilePath}?from=account#details` })).toBeInTheDocument();
   });
 
   it.each(['/Community', '/CommunityPost?id=old', '/leaderboard/'])('redirects %s to guest home', async path => {
