@@ -232,8 +232,8 @@ export const LegacyAuthenticatedApp = () => {
           <Route path="/terms" element={<TermsOfService />} />
           {hiddenAreaRoutes.map(path => <Route key={path} path={path} element={<Navigate replace to="/" />} />)}
           {publicSupport.map(({ path, Page }) => <Route key={path} path={path} element={<SupportPage Page={Page} signedIn={!!user} legacy />} />)}
-          {['/contact', '/accessibility'].map(path => <Route key={path} path={path} element={<Navigate replace to={`/help${path}${location.search}${location.hash}`} />} />)}
-          <Route caseSensitive path="/Profile" element={<Navigate replace to={`/profile${location.search}${location.hash}`} />} />
+          <Route path="/contact" element={<SupportPage Page={Pages.Contact} signedIn={!!user} legacy />} />
+          <Route path="/accessibility" element={<SupportPage Page={Accessibility} signedIn={!!user} legacy />} />
           <Route path="/parents" element={protectedPage(<LayoutWrapper><ParentsHub /></LayoutWrapper>)} />
           {['/parents/settings', '/parents/billing'].map(path => (
             <Route key={path} path={path} element={protectedPage(<LayoutWrapper><Pages.Settings /></LayoutWrapper>)} />
