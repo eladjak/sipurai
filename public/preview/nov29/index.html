@@ -15,7 +15,8 @@
     img { display: block; inline-size: 100%; block-size: auto; border-radius: 0.5rem; }
     audio { display: block; inline-size: 100%; }
     a { color: inherit; min-block-size: 2.75rem; display: inline-flex; align-items: center; }
-    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    summary { cursor: pointer; min-block-size: 2.75rem; align-content: center; }
+    summary:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
     section + section { margin-block-start: 1.75rem; }
     figure { margin: 0; }
   </style>
@@ -34,6 +35,12 @@
     <audio controls preload="metadata" aria-labelledby="bedtime" src="./bedtime-ayala.mp3"></audio>
     <h3 id="adventure">הרפתקה · נועם</h3>
     <audio controls preload="metadata" aria-labelledby="adventure" src="./adventure-noam.mp3"></audio>
+  </section>
+  <section>
+    <details>
+      <summary>תצוגת הסכמת הורה</summary>
+      <img src="./photo-consent-demo.png" loading="lazy" alt="מסך הסבר ואישור לפני בחירת תמונה בסיפוראי">
+    </details>
   </section>
 </main>
 </body>
