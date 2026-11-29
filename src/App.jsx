@@ -80,7 +80,7 @@ function RouteLoading() {
   const { t } = useI18n();
   return (
     <div className="grid min-h-dvh place-content-center justify-items-center gap-3 bg-[#f8f1e3] px-4 text-center text-[#26394b] dark:bg-[#171e2b] dark:text-[#fff1d8]" role="status">
-      <img src="/images/brand/sipurai-wordmark-gold.webp" width="144" height="48" alt="" />
+      <img src="/images/brand/sipurai-lockup-gold.webp" width="144" height="48" alt="" />
       <span className="font-semibold">{t('common.loading')}</span>
     </div>
   );
