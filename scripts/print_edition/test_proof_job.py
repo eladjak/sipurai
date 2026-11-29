@@ -135,7 +135,7 @@ class ProofJobTest(unittest.TestCase):
             self.assertEqual(file_hash(output / file), digest)
         with Pdf.open(output / "interior.pdf") as pdf:
             self.assertEqual(len(pdf.pages), 24)
-            self.assertIn("awaits approval", str(pdf.docinfo["/Subject"]))
+            self.assertIn("Hebrew pointing review is incomplete", str(pdf.docinfo["/Subject"]))
         self.assertTrue(any("DavidLibre" in name for name in self.story_fonts(output)))
         plan_pages = plan(load(self.manifest, review_pending=True))
         self.assertEqual(len(result["pages"]), len(plan_pages))

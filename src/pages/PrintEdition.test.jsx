@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,7 +15,10 @@ vi.mock('@/components/i18n/i18nProvider', async () => {
   };
   return { useI18n: () => ({ isRTL: true, language: 'hebrew', t }) };
 });
-vi.mock('@/lib/printEdition/localNikudClient', () => ({ createNikudClient: () => ({ close() {}, suggest: fixture.suggestNikud }) }));
+vi.mock('@/lib/printEdition/localNikudClient', async importOriginal => ({
+  ...(await importOriginal()),
+  createNikudClient: () => ({ close() {}, suggest: fixture.suggestNikud }),
+}));
 vi.mock('@/integrations/Core', () => ({ InvokeLLM: fixture.invoke }));
 vi.mock('@/lib/printEdition/assets', () => ({ downloadEditionBundle: fixture.download, makeSpreadArt: fixture.spreadArt, makeSceneArt: vi.fn() }));
 vi.mock('@/screens/print-edition/ProofWorkspace', () => ({
@@ -26,6 +29,7 @@ vi.mock('@/screens/print-edition/ProofWorkspace', () => ({
 }));
 
 import PrintEdition from './PrintEdition';
+import { matterReview } from '@/lib/printEdition/model';
 import { editionLabels } from '@/screens/print-edition/labels';
 
 const labels = editionLabels(true);
@@ -50,6 +54,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   stored = structuredClone(draft);
+  stored.matterApproval = matterReview({ ...stored, printTitle: '', dedication: '', aboutAuthor: '', copyright: '' }, book).snapshot;
+  fixture.suggestNikud.mockReset().mockImplementation(() => new Promise(() => {}));
   fixture.get.mockImplementation(async () => ({ ...book, printEdition: stored }));
   fixture.rows.mockResolvedValue(pages);
   fixture.save.mockImplementation(async (_id, _owner, next) => {
@@ -179,6 +185,7 @@ describe('print edition owner editing flow', () => {
     const text = 'הוּא הִסְתַּכֵּל בְּעֵינַיִים גְּדוֹלוֹת.';
     const source = 'הוא הסתכל בעיניים גדולות.';
     stored.pages.p2 = { source, text };
+    stored.matterApproval = null;
     fixture.rows.mockResolvedValueOnce([pages[0], { ...pages[1], text_content: source }]);
     enter('201398c5-7ce0-4e16-98eb-b2be6ba09daf');
     fireEvent.click(await screen.findByText(labels.proofreadingNotes));
@@ -428,6 +435,7 @@ describe('print edition owner editing flow', () => {
     const editor = screen.getByLabelText(labels.text);
     expect(editor).toHaveValue('');
     fireEvent.change(editor, { target: { value: 'ובסוף כולם חייכו.' } });
+    fireEvent.click(screen.getByText(labels.nikudTools));
     fireEvent.click(button(labels.unpointed));
     fireEvent.change(screen.getByLabelText(labels.reuseArt), { target: { value: 'p1' } });
     fireEvent.change(screen.getByLabelText(labels.storyFont), { target: { value: 'rubik' } });
@@ -465,5 +473,90 @@ describe('print edition owner editing flow', () => {
     expect(fixture.get).toHaveBeenCalledTimes(3);
     expect(released).not.toHaveBeenCalled();
     expect(button(labels.export)).toBeDisabled();
+  });
+});
+
+
+describe('SP2 print review', () => {
+  it('automatically checks every story page and the dedication from the main print workspace', async () => {
+    stored.pages = {};
+    stored.dedication = 'לירדן';
+    stored.creator = 'נוצר בסיפוראי';
+    stored.copyright = 'עיצוב והפקת המהדורה © 2026 סיפוראי\nנוצר בסיוע בינה מלאכותית';
+    fixture.suggestNikud.mockImplementation(async text => ({
+      'שלום עולם!': 'שָׁלוֹם עוֹלָם!',
+      'איך הולך?': 'אֵיךְ הוֹלֵךְ?',
+      'לירדן': 'לְיַרְדֵּן',
+      'ספר המשפחה': 'סֵפֶר הַמִּשְׁפָּחָה',
+      'הסיפור שלנו': 'הַסִּיפּוּר שֶׁלָּנוּ',
+    }[text] ?? text));
+    enter();
+    await waitFor(() => {
+      expect(fixture.suggestNikud).toHaveBeenCalledWith('שלום עולם!');
+      expect(fixture.suggestNikud).toHaveBeenCalledWith('איך הולך?');
+      expect(fixture.suggestNikud).toHaveBeenCalledWith('לירדן');
+    });
+    await waitFor(() => expect(screen.getByLabelText(labels.dedication)).toHaveValue('לְיַרְדֵּן'));
+    expect(screen.getByLabelText(labels.creator)).toHaveValue('נוֹצַר בְּסִיפּוּרַאי');
+    expect(/** @type {HTMLTextAreaElement} */ (screen.getByLabelText(labels.copyright)).value).toContain('בִּינָה מְלָאכוּתִית');
+    expect(fixture.invoke).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: labels.approveMatter })).not.toBeInTheDocument();
+    expect(button(labels.export)).toBeDisabled();
+  });
+
+  it('keeps results from the story when a long back-cover field cannot take additional vowel marks', async () => {
+    delete stored.pages.p1.approval;
+    stored.matterApproval = null;
+    stored.blurb = 'שלום '.repeat(90).trim();
+    fixture.suggestNikud.mockImplementation(async text => ({
+      'שלום עולם!': 'שָׁלוֹם עוֹלָם!',
+      'ספר המשפחה': 'סֵפֶר הַמִּשְׁפָּחָה',
+      'המשפחה': 'הַמִּשְׁפָּחָה',
+      [stored.blurb]: 'שָׁלוֹם '.repeat(90).trim(),
+    }[text] ?? text));
+    enter();
+    const editor = await screen.findByLabelText(labels.text);
+    const blurb = screen.getByLabelText(labels.blurb);
+    expect(await screen.findByRole('alert')).toHaveTextContent(labels.proofingLength(labels.blurb, 1));
+    expect(editor).toHaveValue('שָׁלוֹם עוֹלָם!');
+    expect(blurb).toHaveValue(stored.blurb);
+    expect(button(labels.export)).toBeDisabled();
+    fireEvent.click(button(labels.proofingOpen));
+    await waitFor(() => expect(blurb).toHaveFocus());
+  });
+
+  it('discards a late check after edit and undo return to the exact same words', async () => {
+    delete stored.pages.p1.approval;
+    let finish;
+    fixture.suggestNikud.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    enter();
+    const editor = await screen.findByLabelText(labels.text);
+    await waitFor(() => expect(fixture.suggestNikud).toHaveBeenCalledOnce());
+    fireEvent.change(editor, { target: { value: 'עריכה' } });
+    fireEvent.click(button(labels.undoLatest));
+    expect(editor).toHaveValue('שלום עולם!');
+    expect(screen.getByText(labels.proofingUndone)).toBeInTheDocument();
+    await act(async () => finish('שָׁלוֹם עוֹלָם!'));
+    expect(editor).toHaveValue('שלום עולם!');
+    expect(fixture.suggestNikud).toHaveBeenCalledOnce();
+    expect(button(labels.export)).toBeDisabled();
+  });
+
+  it('groups story tools by task, persists a bubble, and offers undo beside the current illustration', async () => {
+    enter();
+    const review = await screen.findByRole('region', { name: labels.story });
+    const layout = within(review).getByRole('region', { name: 'פריסה וסגנון הטקסט' });
+    expect(within(review).getByRole('region', { name: 'טקסט הסיפור' })).toContainElement(screen.getByLabelText(labels.text));
+    expect(within(review).getByRole('region', { name: 'איור' })).toBeInTheDocument();
+    expect(within(review).getByRole('region', { name: 'ניקוד' })).toBeInTheDocument();
+    const style = within(layout).getByRole('combobox', { name: labels.panelStyle });
+    fireEvent.change(style, { target: { value: 'bubble' } });
+    expect(style).toHaveValue('bubble');
+    fireEvent.click(within(review).getByRole('button', { name: labels.undoLatest }));
+    expect(style).not.toHaveValue('bubble');
+    fireEvent.change(style, { target: { value: 'bubble' } });
+    fireEvent.click(button(labels.save));
+    await screen.findByText(labels.saved);
+    expect(stored.pages.p1.printSettings.panel).toBe('bubble');
   });
 });

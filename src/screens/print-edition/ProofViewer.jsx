@@ -24,7 +24,7 @@ const COPY = {
     soft: 'ההגהה הראשית משתמשת בתבנית לכריכה רכה שמודפסת מבחוץ.',
     hard: 'כריכה קשה אינה זמינה. ההגהה מוצגת בתבנית לכריכה רכה.',
     stock: { 'white-110gsm': 'נייר לבן 110 גרם', standard: 'נייר לבן 110 גרם', 'chrome-matte-130': 'נייר כרומו מט 130 גרם', 'chrome-matte-170': 'נייר כרומו מט 170 גרם' },
-    draftNikud: 'טיוטה: הניקוד ממתין לאישור.',
+    draftNikud: 'טיוטה: בדיקת הניקוד עדיין לא הושלמה.',
     blankInside: 'הצד הפנימי של הכריכה ריק בהגהה הראשית.',
     inside: 'הצגת צד פנימי מאויר',
     insideHelp: 'הצד המאויר שייך לקובץ כריכה נפרד וממתין לאישור הספק.',
@@ -55,7 +55,7 @@ const COPY = {
     soft: 'The main proof uses a softcover template printed on the outside.',
     hard: 'Hardcover is unavailable. This proof uses a softcover template.',
     stock: { 'white-110gsm': 'White paper, 110 gsm', standard: 'White paper, 110 gsm', 'chrome-matte-130': 'Matte coated paper, 130 gsm', 'chrome-matte-170': 'Matte coated paper, 170 gsm' },
-    draftNikud: 'Draft: Hebrew vowel marks await approval.',
+    draftNikud: 'Draft: the Hebrew vowel check is still incomplete.',
     blankInside: 'The inside cover is blank in the main proof.',
     inside: 'Show illustrated inside cover',
     insideHelp: 'The illustrated inside cover uses a separate cover PDF and needs printer confirmation.',
@@ -187,7 +187,7 @@ function ProofFrame({ spread, coverText, showBleed, paperTone, onEdit, onRetry, 
   );
 }
 
-export function ProofViewer({ proof, status = 'pending', failure = null, progress = null, onRetry, onEdit, onDownload = null, isRTL, cover, paper }) {
+export function ProofViewer({ proof, status = 'pending', failure = null, progress = null, onRetry, onEdit, onDownload = null, fallbackArt = null, isRTL, cover, paper }) {
   const id = useId();
   const navRef = useRef(null);
   const touch = useRef(null);
@@ -275,6 +275,7 @@ export function ProofViewer({ proof, status = 'pending', failure = null, progres
 
       {!spread ? (
         <div className="proof-placeholder">
+          {state === 'loading' && fallbackArt && <img src={fallbackArt} alt="" className="edition-proof-cover" />}
           <p role={state === 'error' ? 'alert' : 'status'}>{(state === 'error' ? failure : state === 'loading' || state === 'updating' ? progress : null) || t[state] || t.pending}</p>
           {canRetry && (
             <button type="button" className="proof-control" onClick={onRetry}>

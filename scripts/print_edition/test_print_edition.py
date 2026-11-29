@@ -13,7 +13,7 @@ from PIL import Image
 from fontTools.ttLib import TTFont
 from pikepdf import ContentStreamInstruction, Name, Pdf, Rectangle, parse_content_stream, unparse_content_stream
 
-from design import BODY, FRIENDLY, Art, DARK_LOGO, NIGHT, balanced_lines, compose_cover, document, floating_style, panel, solid
+from design import BODY, FRIENDLY, Art, ArtworkContrast, DARK_LOGO, NIGHT, balanced_lines, compose_cover, compose_interior, document, floating_style, panel, solid
 from layout import load, normalize_quotes, plan, spine_for
 from render import build, verify_existing
 from weasyprint import HTML
@@ -41,6 +41,114 @@ class EditionTest(unittest.TestCase):
     def parse(self, **options):
         self.manifest.write_text(json.dumps(self.edition, ensure_ascii=False))
         return load(self.manifest, **options)
+
+    def test_cover_and_opening_titles_use_the_blurb_typeface(self):
+        edition = self.parse()
+        cover, _ = compose_cover(edition, 1.8, Art(self.root, 1))
+        opening, _ = compose_interior(edition, plan(edition)[:1], Art(self.root, 1))
+
+        def family(html, text):
+            return next(re.search(r"font-family:([^;]+)", section)[1]
+                        for section in html.split('<section class="layer text"')
+                        if f"<div>{text}</div>" in section)
+
+        blurb_family = family(cover[0], edition.blurb)
+        self.assertEqual(blurb_family, "DavidLibre")
+        self.assertEqual(family(cover[0], edition.title), blurb_family)
+        self.assertEqual(family(opening[0], edition.title), blurb_family)
+
+    def test_unknown_spread_puts_text_and_folios_in_a_shared_strip(self):
+        edition = self.parse()
+        target = self.root / "protected-proof"
+        target.mkdir()
+        build(edition, self.manifest, target, make_previews=False)
+        preflight = json.loads((target / "preflight.json").read_text())
+        self.assertTrue(preflight["structuralPass"])
+        pages = [record for record in preflight["pages"] if record["kind"] == "story"]
+        self.assertEqual(len(pages), 2)
+        for page in pages:
+            placement = page["captionPlacement"]
+            self.assertEqual(placement["mode"], "strip")
+            self.assertIsNone(placement["faceBoxesMm"])
+            image = placement["artBoxMm"]
+            strip = placement["captionBoxMm"]
+            self.assertLessEqual(image[1] + image[3], strip[1] + .001)
+            for item in page["boxes"]:
+                self.assertGreaterEqual(item["boxMm"][1], strip[1])
+        self.assertEqual(pages[0]["captionPlacement"]["artBoxMm"][1:4:2],
+                         pages[1]["captionPlacement"]["artBoxMm"][1:4:2])
+
+    def test_unreviewed_square_does_not_qualify_as_a_spread_source(self):
+        Image.new("RGB", (512, 512), "#cccccc").save(self.root / "square.png")
+        self.spread["art"] = "square.png"
+        edition = self.parse()
+        with self.assertRaisesRegex(ValueError, "spread needs one panoramic asset"):
+            compose_interior(edition, plan(edition), Art(self.root, 1))
+
+    def test_face_regions_move_both_requested_spread_zones(self):
+        edition = self.parse()
+        story = [page for page in plan(edition) if page.kind == "story"]
+        art = Art(self.root, 1)
+        art.face_catalog = {sha256(edition.scenes[0].art.read_bytes()).hexdigest():
+                            ((.80, .06, .16, .16), (.045, .78, .24, .15))}
+        _, records = compose_interior(edition, story, art)
+        for page, record in zip(story, records, strict=True):
+            with self.subTest(side=page.side):
+                placement = record["captionPlacement"]
+                self.assertEqual(placement["mode"], "overlay")
+                self.assertNotEqual(placement["zone"], page.zone)
+                self.assertEqual(len(placement["faceBoxesMm"]), 1)
+                for footprint in (placement["captionBoxMm"], placement["folioBoxMm"]):
+                    x, y, w, h = footprint
+                    for a, b, c, d in placement["faceBoxesMm"]:
+                        self.assertTrue(x + w <= a or a + c <= x or y + h <= b or b + d <= y)
+
+    def test_bubble_is_translucent_and_increases_contrast_on_high_variation_art(self):
+        self.single["panel"] = "bubble"
+        self.edition["scenes"] = [self.single]
+        edition = self.parse()
+        page = next(page for page in plan(edition) if page.kind == "story")
+        art = Art(self.root, 1)
+        art.face_catalog = {sha256(edition.scenes[0].art.read_bytes()).hexdigest(): ()}
+        html, records = compose_interior(edition, [page], art)
+        placement = records[0]["captionPlacement"]
+        self.assertEqual(placement["mode"], "overlay")
+        self.assertEqual(placement["zone"], page.zone)
+        alpha = float(re.search(r"rgba\(18,20,39,([\d.]+)\)", html[0])[1])
+        self.assertGreater(alpha, 0)
+        self.assertLess(alpha, 1)
+        self.assertIn("color:#ffffff", html[0])
+        with Image.open(self.root / f"story-{page.number:02d}.jpg") as staged:
+            contrast = ArtworkContrast(staged, edition.geometry.media)
+            story = tuple(records[0]["boxes"][0]["boxMm"])
+            self.assertIsNone(contrast.natural(story))
+            self.assertGreaterEqual(contrast.limit(story, "#ffffff", "#121427", alpha), 5)
+
+    def test_exif_oriented_face_boxes_follow_the_cropped_pixels(self):
+        image = Image.new("RGB", (1000, 1600), "#eeeeee")
+        image.paste("#181818", (170, 190, 370, 490))
+        exif = image.getexif()
+        exif[274] = 6
+        image.save(self.root / "oriented.jpg", exif=exif)
+        self.single.update(art="oriented.jpg", anchor=[0.85, .5], panel="floating")
+        self.edition["scenes"] = [self.single]
+        edition = self.parse()
+        path = edition.scenes[0].art
+        art = Art(self.root, 1)
+        # Orientation 6 rotates clockwise, placing the source patch on the top right.
+        art.face_catalog = {sha256(path.read_bytes()).hexdigest(): ((1110 / 1600, .17, 300 / 1600, .20),)}
+        page = next(p for p in plan(edition) if p.kind == "story")
+        _, records = compose_interior(edition, [page], art)
+        placement = records[0]["captionPlacement"]
+        self.assertEqual(placement["mode"], "overlay")
+        x, y, w, h = placement["faceBoxesMm"][0]
+        with Image.open(self.root / f"story-{page.number:02d}.jpg") as staged:
+            sx, sy = (pixels / mm for pixels, mm in zip(staged.size, edition.geometry.media, strict=True))
+            self.assertLess(max(staged.getpixel((round((x + w / 2) * sx), round((y + h / 2) * sy)))), 32)
+        # Re-encoded bytes are not annotated, even if the decoded pixels still look the same.
+        replacement = self.root / "replacement.jpg"
+        replacement.write_bytes(path.read_bytes() + b"new-bytes")
+        self.assertIsNone(art.faces(replacement))
 
     def test_integrated_wash_keeps_safe_text_and_legacy_panels(self):
         self.single["panel"] = "integrated"
@@ -378,7 +486,7 @@ class EditionTest(unittest.TestCase):
         preview = output / "previews" / "spread-04-05.png"
         with Image.open(preview) as spread:
             y = spread.height // 2
-            left, right = spread.getpixel((30, y)), spread.getpixel((spread.width - 30, y))
+            left, right = spread.getpixel((spread.width // 4, y)), spread.getpixel((spread.width * 3 // 4, y))
             self.assertLess(left[0], left[2], "physical left must show the cool left half of the source")
             self.assertGreater(right[0], right[2], "physical right must show the warm right half of the source")
 

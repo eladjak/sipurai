@@ -16,7 +16,7 @@ export const STORY_FONTS = ['david-libre', 'rubik', 'fredoka'];
 const OPENING_LAYOUTS = ['legacy', 'compact'];
 export const DEFAULT_OPENING_LAYOUT = 'compact';
 export const DEFAULT_STORY_PANEL = 'floating';
-const supportedPanels = ['cream', 'dark', 'integrated', DEFAULT_STORY_PANEL];
+const supportedPanels = ['cream', 'dark', 'integrated', 'bubble', DEFAULT_STORY_PANEL];
 export const TEXT_ZONES = ['top', 'bottom', 'top-right', 'top-left', 'bottom-right', 'bottom-left'];
 const unsupportedBidi = /[\u202A-\u202E\u2066-\u2069]/;
 export const stripNikud = (text) => String(text || '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/g, '');
@@ -109,7 +109,7 @@ export function pageDraft(edition, page, index) {
     source,
     sourceParagraphs: current.sourceParagraphs,
     ...(typeof current.rewrite === 'string' ? { rewrite: current.rewrite } : {}),
-    text: current.text ?? source,
+    text: current.text ?? String(page.text_content ?? '').trim(),
     approval: current.approval,
     zone: TEXT_ZONES.includes(stored?.zone) ? stored.zone : newZone,
     layout: stored?.layout === 'spread' ? 'spread' : 'single',

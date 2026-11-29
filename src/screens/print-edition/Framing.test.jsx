@@ -2,17 +2,21 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, expect, it } from 'vitest';
-import { Framing } from './EditionPageReview';
+import { EditionPageReview } from './EditionPageReview';
 import { editionLabels } from './labels';
 
 const labels = editionLabels(false);
 afterEach(cleanup);
 
 function Editor() {
-  const [settings, setSettings] = useState({});
-  return <Framing pageId="example" trim={{ widthMm: 165, heightMm: 235 }} leafSide="right" scene={{ printSettings: settings }} isWide={false} isSecond={false} maxWidth={176}
-    draft={{ zone: 'bottom', text: 'שלום' }} defaultPanel="floating" aspectRatio="1"
-    artwork={null} labels={labels} onChange={patch => setSettings(previous => ({ ...previous, ...patch }))} />;
+  const page = { id: 'example', page_number: 1, text_content: 'שלום' };
+  const [edition, setEdition] = useState({ pages: {}, artwork: {}, defaultPanel: 'floating' });
+  return <EditionPageReview book={{ language: 'hebrew' }} pages={[page]} edition={edition}
+    changePage={(id, patch) => setEdition(previous => ({
+      ...previous, pages: { ...previous.pages, [id]: { ...previous.pages[id], ...patch } },
+    }))}
+    labels={labels} isRTL={false} index={0} capabilities={{ advancedLayout: true }} />;
+
 }
 
 it('keeps manual colors and opacity scoped to the explicit mode without changing width', () => {

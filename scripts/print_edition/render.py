@@ -96,13 +96,13 @@ def make_pdf(parts: list[str], size: tuple[float, float], edition: Edition,
         pdf.docinfo["/Author"] = edition.creator
         if edition.unsaved_draft:
             pointing = {
-                "pending": "Hebrew pointing awaits approval",
+                "pending": "Hebrew pointing review is incomplete",
                 "approved": "Hebrew pointing approved",
                 "unpointed": "Unpointed text",
             }[edition.nikud_status]
             pdf.docinfo["/Subject"] = f"Unsaved draft — {pointing}"
         elif edition.nikud_status == "pending":
-            pdf.docinfo["/Subject"] = "Review proof — Hebrew pointing awaits approval"
+            pdf.docinfo["/Subject"] = "Review proof — Hebrew pointing review is incomplete"
         pdf.save(target)
 
 
@@ -325,7 +325,7 @@ def build(edition: Edition, manifest: Path, target: Path, *, make_previews: bool
     if spine_source != "measured-24pp-soft-white110":
         warnings.append("Confirm the full wrap template and spine caliper with the printer.")
     if edition.nikud_status == "pending":
-        warnings.append("Review-only proof: Hebrew pointing awaits the parent's approval.")
+        warnings.append("Review-only proof: Hebrew pointing review is incomplete.")
     if edition.unsaved_draft:
         warnings.append("Review-only proof: unsaved draft.")
     if not edition.character_sheet:
