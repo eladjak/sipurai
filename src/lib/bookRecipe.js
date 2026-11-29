@@ -20,6 +20,39 @@
 import { buildSafetyPromptPrefix, sanitizeAIOutput } from '@/utils/content-moderation';
 import { manuscriptRequest, cleanStoryText, hebrewTitleInstruction, selectHebrewTitle } from "@/lib/storyManuscript";
 import { IMAGE_FAILED_PREFIX } from '@/lib/bookGeneration';
+import { imageProxyUrl } from '@/lib/imageUrl';
+
+function acceptedDrawingUrl(url) {
+  const prefix = '/api/img?p=';
+  if (typeof url !== 'string' || !url.startsWith(prefix)) return;
+
+  let path;
+  try {
+    path = decodeURIComponent(url.slice(prefix.length));
+  } catch {
+    return;
+  }
+  // The image route checks storage ownership. Here we limit the input to the
+  // folder reserved for accepted drawings and canonicalize its proxy URL.
+  const match = /^generated\/photo-characters\/[A-Za-z0-9._-]+\.png$/.exec(path);
+  if (match?.[0] === path && path.length <= 300 && !path.includes('..')) return imageProxyUrl(path);
+}
+
+function selectCoverCharacter(characters, savedReference) {
+  if (savedReference !== undefined) {
+    const url = acceptedDrawingUrl(savedReference?.url);
+    const characterIndex = savedReference?.characterIndex;
+    if (url && Number.isInteger(characterIndex) && characters[characterIndex]) return { url, characterIndex };
+    return;
+  }
+
+  for (const [characterIndex, character] of characters.entries()) {
+    const url = acceptedDrawingUrl(character.primary_image_url) || acceptedDrawingUrl(character.avatar);
+    if (url) return { url, characterIndex };
+  }
+}
+
+const castTextFields = ({ id, name, appearance, description, traits }) => ({ id, name, appearance, description, traits });
 
 /** Planned page count for a book's `length` setting. Cover/title page included. */
 export function pageCountFor(length) {
@@ -32,6 +65,7 @@ export function pageCountFor(length) {
  * @param {Object} input
  * @param {Object} input.bookData        The book's own fields (form state, or the persisted row).
  * @param {Array}  [input.characters]    Selected character records.
+ * @param {{url: string, characterIndex: number}} [input.coverCharacterReference] Private checkpoint reference.
  * @param {Array}  [input.scenes]        Wizard-only scene spine. Enriches image prompts.
  * @param {string} [input.topic]
  * @param {boolean}[input.useRhyming]
@@ -44,6 +78,7 @@ export function pageCountFor(length) {
 export function buildRecipe({
   bookData,
   characters = [],
+  coverCharacterReference,
   scenes = [],
   topic = '',
   useRhyming = false,
@@ -77,6 +112,7 @@ export function buildRecipe({
   let characterAppearances = describeCast(cast);
   const topicDescription = topic || bookData?.genre || bookData?.description || '';
   const artStyle = bookData?.art_style || 'watercolor';
+  const reference = selectCoverCharacter(characters, coverCharacterReference);
 
   const outlinePrompt = `${safetyPrefix}${langInstruction}Create a detailed outline for a children's book:
 - Title: ${bookData?.title || ''}
@@ -108,7 +144,10 @@ preserve the name and all supplied traits (${characterAppearances}); specify rec
   const framingIndex = Array.from(framingSeed).reduce((hash, char) => (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0, 0) % framingOptions.length;
   const getCoverPrompt = () => {
     const opening = scenes[0]?.illustration_prompt || scenes[0]?.description || bookData?.description || topicDescription;
-    return `Children's picture-book cover in ${artStyle} style for ${JSON.stringify(titleRef.current)}. Story premise: ${topicDescription}. Opening: ${opening}. Show one distinctive object or action unique to this story. Use ${framingOptions[framingIndex]} and a silhouette that make that moment unmistakable. Cast: ${characterAppearances || characterNames}. Art must reach all four edges. Keep faces and action clear of trim and leave an uninterrupted pale area in the lower quarter for typesetting. No letters, numbers, watermarks or other writing.`;
+    const identity = reference
+      ? `Use the attached drawing to preserve the identity of ${JSON.stringify(characters[reference.characterIndex].name)}. Keep the face, hair, skin tone and distinctive features recognizable. Redraw the character in the book's art style, in a new pose suited to the scene. `
+      : '';
+    return `Children's picture-book cover in ${artStyle} style for ${JSON.stringify(titleRef.current)}. Story premise: ${topicDescription}. Opening: ${opening}. Show one distinctive object or action unique to this story. Use ${framingOptions[framingIndex]} and a silhouette that make that moment unmistakable. Cast: ${characterAppearances || characterNames}. ${identity}Art must reach all four edges. Keep faces and action clear of trim and leave an uninterrupted pale area in the lower quarter for typesetting. No letters, numbers, watermarks or other writing.`;
   };
 
   const nikudInstruction = isHebrewBook
@@ -125,6 +164,9 @@ preserve the name and all supplied traits (${characterAppearances}); specify rec
   const titleRef = { current: bookData?.title || '' };
 
   const bookFields = { ...bookData };
+  for (const key of ['selectedCharacters', 'selected_characters']) {
+    if (Array.isArray(bookFields[key])) bookFields[key] = bookFields[key].filter(Boolean).map(castTextFields);
+  }
   function applyCastSheet(sheet) {
     if (!Array.isArray(sheet) || !characters.length) return;
     cast = characters.map(character => {
@@ -135,19 +177,19 @@ preserve the name and all supplied traits (${characterAppearances}); specify rec
     });
     characterAppearances = describeCast(cast);
     charById = Object.fromEntries(cast.map(character => [character.id, character]));
-    bookFields.selectedCharacters = cast.map(({id, name, appearance, description, traits}) =>
-      ({id, name, appearance, description, traits})
-    );
+    bookFields.selectedCharacters = cast.map(castTextFields);
   }
 
   return {
     checkpointInputs: () => ({
       bookData: Object.fromEntries(['title', 'description', 'language', 'age_range', 'genre', 'length', 'tone', 'art_style', 'print_size', 'moral']
         .filter(key => bookData[key] != null).map(key => [key, bookData[key]])),
-      characters: cast.map(({id, name, appearance, description, traits}) => ({id, name, appearance, description, traits})),
+      characters: cast.map(castTextFields),
       scenes, topic, useRhyming, rhymeSettings, pageCount: count,
+      ...(reference && { coverCharacterReference: { ...reference } }),
       ...(storyBible && { storyBible }),
     }),
+    coverCharacterReferenceUrl: reference?.url,
     pageCount: count,
     approvedTitle: bookData.title?.trim(),
     selectTitle: (candidate) => isHebrewBook ? selectHebrewTitle(bookData.title?.trim(), candidate) : (bookData.title?.trim() || candidate),

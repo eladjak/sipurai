@@ -15,11 +15,8 @@ const PrintEdition = lazy(() => import('./pages/PrintEdition'));
 const BookWizard = lazy(() => import('./pages/BookWizard'));
 const CharacterEditor = lazy(() => import('./pages/CharacterEditor'));
 const Characters = lazy(() => import('./pages/Characters'));
-const Community = lazy(() => import('./pages/Community'));
-const CommunityPost = lazy(() => import('./pages/CommunityPost'));
 const Feedback = lazy(() => import('./pages/Feedback'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
-const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const Library = lazy(() => import('./pages/Library'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -39,12 +36,9 @@ export const PAGES = {
     "PrintEdition": PrintEdition,
     "CharacterEditor": CharacterEditor,
     "Characters": Characters,
-    "Community": Community,
-    "CommunityPost": CommunityPost,
     "Feedback": Feedback,
     "Home": Home,
     "LandingPage": LandingPage,
-    "Leaderboard": Leaderboard,
     "Library": Library,
     "Profile": Profile,
     "Settings": Settings,

@@ -14,7 +14,7 @@ export default function TabBar() {
         <NavLink
           key={href}
           to={href}
-          end
+          end={href !== "/parents"}
           className={({ isActive }) =>
             `flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[14px] text-xs focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-sp-violet-500 ${isActive ? "font-semibold text-sp-violet-700" : "text-sp-ink-600"}`
           }

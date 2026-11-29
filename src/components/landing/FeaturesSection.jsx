@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Palette, Globe, UserCircle, Trophy, Smartphone, Users } from 'lucide-react';
+import { Palette, Globe, UserCircle, Trophy, Smartphone } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useI18n } from '@/components/i18n/i18nProvider';
 
@@ -10,7 +9,6 @@ const featureImages = [
   '/images/feature-characters.jpg',
   '/images/feature-gamification.jpg',
   '/images/feature-devices.jpg',
-  '/images/feature-community.jpg',
 ];
 
 const FeaturesSection = () => {
@@ -56,14 +54,6 @@ const FeaturesSection = () => {
       color: 'from-purple-500 to-violet-500',
       bgColor: 'bg-purple-50 dark:bg-purple-950/20',
       image: featureImages[4],
-    },
-    {
-      icon: Users,
-      title: t('landing.features.community.title'),
-      description: t('landing.features.community.description'),
-      color: 'from-indigo-500 to-blue-500',
-      bgColor: 'bg-indigo-50 dark:bg-indigo-950/20',
-      image: featureImages[5],
     },
   ];
 

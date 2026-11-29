@@ -1,5 +1,5 @@
 {
-  "total": 178,
+  "total": 171,
   "files": {
     "src/components/ai/SmartAutoSelector.jsx": {
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 1
@@ -235,15 +235,10 @@
     },
     "src/pages/Profile.jsx": {
       "TS2322: Type '{ badgeId: any; size: string; completed: any; inProgress: boolean; }' is not assignable to type 'IntrinsicAttributes & object'.": 1,
-      "TS2322: Type '{ books: any[]; currentLanguage: any; }' is not assignable to type 'IntrinsicAttributes & { books?: any[]; showAll?: boolean; }'.": 1,
-      "TS2322: Type '{ books: any[]; currentLanguage: any; showAll: true; }' is not assignable to type 'IntrinsicAttributes & { books?: any[]; showAll?: boolean; }'.": 1,
-      "TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ [x: string]: any; className: any; }'.": 1,
-      "TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ [x: string]: any; className: any; }'.": 2,
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 1
     },
     "src/pages/Settings.jsx": {
       "TS2322: Type '{ currentLanguage: any; isRTL: any; }' is not assignable to type 'IntrinsicAttributes'.": 1,
-      "TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ [x: string]: any; className: any; }'.": 2,
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 2
     },
     "src/pages/StoryIdeas.jsx": {

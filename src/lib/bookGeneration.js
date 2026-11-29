@@ -63,6 +63,7 @@ export const IMAGE_FAILED_PREFIX = '[Image generation failed] ';
  * @property {(outline: Array, title: string) => Object} [manuscriptRequest]
  * @property {() => Object} [checkpointInputs]
  * @property {boolean} [requireReference]
+ * @property {string} [coverCharacterReferenceUrl] Validated private drawing from the recipe.
  * @property {string} [approvedTitle]
  * @property {(candidate: string | undefined) => string | undefined} [selectTitle]
  * @property {string} coverPrompt
@@ -142,6 +143,8 @@ export async function generateBookIncremental({
   let servicePaused = false;
   let fatalError = null;
   let coverUsable = false;
+  const { coverCharacterReferenceUrl } = recipe;
+  const requireCover = recipe.requireReference || Boolean(coverCharacterReferenceUrl);
 
   function stopOnConflict(error) {
     if (['lease_lost', 'book_conflict', 'page_conflict', 'storage_unavailable', 'book_not_owned'].includes(error?.code)) {
@@ -249,33 +252,38 @@ export async function generateBookIncremental({
       emit('plan-saved', { bookId: book.id, total: entries.length });
     }
 
-    // ── 2. Cover art — started early, never blocking ─────────────────────────
-    // The cover doubles as the character reference passed to every page image,
-    // so pages look better when it lands first. It is still not allowed to hold
-    // page one hostage: if it is slow or fails, pages proceed without it.
+    // ── 2. Cover art — started early alongside the text ─────────────────────
+    // The cover doubles as the character reference for page illustrations.
     let coverWork = Promise.resolve(null);
 
-    const makeCover = () => GenerateImage({ prompt: recipe.coverPrompt, aspectRatio: imageAspectForBook(book) })
-        .then(async (result) => {
-          if (!result?.url) return null;
-          const pixels = recipe.requireReference
-            ? await fetchReference(result.url)
-            : result.base64 || await fetchReference(result.url).catch(() => null);
-          if (recipe.requireReference && !pixels) throw new Error('Cover image could not be read');
-          await Book.update(book.id, { cover_image: result.url });
-          book = { ...book, cover_image: result.url };
-          // The base64 rides along so a caller that later retries a single
-          // illustration can pass the same character reference and keep the
-          // child on page 7 looking like the child on page 1.
-          emit('cover', { url: result.url, base64: result.base64 || null });
-          return pixels;
-        })
-        .catch((err) => {
-          stopOnConflict(err);
-          if (shouldPauseGeneration(err)) servicePaused = true;
-          emit('cover-failed', { message: messageOf(err) });
-          return null;
+    const makeCover = async () => {
+      try {
+        let referenceImageBase64;
+        if (coverCharacterReferenceUrl) {
+          referenceImageBase64 = await fetchReference(coverCharacterReferenceUrl);
+          if (!referenceImageBase64) throw new Error('Character drawing could not be read');
+        }
+        const result = await GenerateImage({
+          prompt: recipe.coverPrompt,
+          aspectRatio: imageAspectForBook(book),
+          ...(referenceImageBase64 && { referenceImageBase64 }),
         });
+        if (!result?.url) return null;
+        const pixels = recipe.requireReference
+          ? await fetchReference(result.url)
+          : result.base64 || await fetchReference(result.url).catch(() => null);
+        if (requireCover && !pixels) throw new Error('Cover image could not be read');
+        await Book.update(book.id, { cover_image: result.url });
+        book = { ...book, cover_image: result.url };
+        emit('cover', { url: result.url, base64: result.base64 || null });
+        return pixels;
+      } catch (err) {
+        stopOnConflict(err);
+        if (shouldPauseGeneration(err)) servicePaused = true;
+        emit('cover-failed', { message: messageOf(err) });
+        return null;
+      }
+    };
     if (book.cover_image && !repairCover) {
       // A failed fetch cannot replace a family's existing cover on its own.
       coverWork = fetchReference(book.cover_image).catch(() => null);
@@ -324,7 +332,7 @@ export async function generateBookIncremental({
     // ── 4. The rest, in a bounded pool ───────────────────────────────────────
     await pool(order.slice(1), concurrency, (index) => buildPage(index, referenceReady), signal);
 
-    if (recipe.requireReference) await referenceReady;
+    if (requireCover) await referenceReady;
     if (fatalError) throw fatalError;
     return await settle();
 
@@ -387,7 +395,7 @@ export async function generateBookIncremental({
       // Only now is the cover worth waiting for: it is the character reference,
       // and it matters to the drawing, not to the words.
       const ref = await refPromise;
-      if (servicePaused || (recipe.requireReference && !ref)) return;
+      if (servicePaused || (requireCover && !ref)) return;
 
       const previousPrompt = pages[index].image_prompt || '';
       const prompt = previousPrompt.startsWith(IMAGE_FAILED_PREFIX)
@@ -454,7 +462,7 @@ export async function generateBookIncremental({
      */
     async function settle() {
       const s = summarizeBook(book, pages);
-      const status = s.isComplete && s.missingImage.length === 0 && (!recipe.requireReference || coverUsable) && !imageFailures.length
+      const status = s.isComplete && s.missingImage.length === 0 && (!requireCover || coverUsable) && !imageFailures.length
         ? BOOK_STATUS.COMPLETE
         : s.isReadable
           ? BOOK_STATUS.PARTIAL

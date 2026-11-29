@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import { updateMeta, resetMeta } from '@/lib/seo';
 import { motion } from 'framer-motion';
-import { Mail, MessageSquare, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Mail, MessageSquare, Send, CheckCircle, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -110,7 +111,11 @@ export default function Contact() {
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       {/* Gradient header */}
-      <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white py-14 px-4 text-center">
+      <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white py-7 sm:py-10 px-4 text-center">
+        <Link to="/" className="mx-auto mb-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-white/15 focus-visible:outline focus-visible:outline-2">
+          <ArrowLeft aria-hidden="true" size={18} className="rtl:rotate-180" />
+          {t("common.returnToHome")}
+        </Link>
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -146,6 +151,7 @@ export default function Contact() {
                 </div>
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
+                  dir="ltr"
                   className="text-purple-600 dark:text-purple-400 font-medium hover:underline break-all text-sm"
                 >
                   {SUPPORT_EMAIL}
@@ -254,6 +260,7 @@ export default function Contact() {
                         {t("contact.subject")}
                       </Label>
                       <Select
+                        dir={isRTL ? "rtl" : "ltr"}
                         value={form.subject}
                         onValueChange={val => handleChange('subject', val)}
                         required
@@ -312,7 +319,7 @@ export default function Contact() {
                           {t("contact.sending")}
                         </span>
                       ) : (
-                        <span className={`flex items-center gap-2 justify-center ${isRTL ? 'flex-row-reverse' : ''}`}>
+                        <span className="flex items-center gap-2 justify-center">
                           <Send className="h-4 w-4" />
                           {t("contact.send")}
                         </span>

@@ -1,8 +1,7 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import {
-  Sparkles, Shield, Globe, Palette, Gamepad2, Heart,
+  Sparkles, Shield, Globe, Palette, Gamepad2,
   Zap, BookOpen, Users
 } from 'lucide-react';
 
@@ -44,13 +43,6 @@ const WhyUsSection = () => {
       bg: 'bg-amber-50 dark:bg-amber-900/20',
       titleKey: 'landing.whyUs.gamification.title',
       descKey: 'landing.whyUs.gamification.description',
-    },
-    {
-      icon: Heart,
-      gradient: 'from-red-500 to-pink-500',
-      bg: 'bg-red-50 dark:bg-red-900/20',
-      titleKey: 'landing.whyUs.community.title',
-      descKey: 'landing.whyUs.community.description',
     },
   ];
 

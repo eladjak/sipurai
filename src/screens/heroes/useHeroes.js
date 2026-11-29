@@ -23,5 +23,6 @@ export function useHeroes() {
     Character.list('-created_date').then(items => { if (active) setHeroes(items.filter(item => item.created_by === user.id)); }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [user?.id, offline, attempt]);
-  return { heroes, loading, error, offline, retry };
+  const addSavedHero = hero => setHeroes(items => [hero, ...items.filter(item => item.id !== hero.id)]);
+  return { heroes, loading, error, offline, retry, ownerId: user?.id, addSavedHero };
 }

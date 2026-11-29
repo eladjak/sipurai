@@ -12,6 +12,7 @@ export default {
     "owner": "זה הספר שלי · כניסה לחשבון"
 },
   common: {
+    returnToHome: "חזרה למסך הראשי",
     brandName: "סיפוראי",
     close: "סגור",
     home: "דף הבית",
@@ -720,6 +721,7 @@ export default {
     goHome: "עבור לדף הבית"
   },
   settings: {
+    upgradePlanPrefix: "שדרוג לתוכנית",
     title: "הגדרות",
     subtitle: "נהל את ההעדפות והגדרות החשבון שלך",
     loading: "טוען הגדרות...",
@@ -1049,6 +1051,7 @@ export default {
     }
   },
   characters: {
+    libraryDescription: "הדמויות ששמרתם לסיפורים שלכם",
     title: "הדמויות שלי",
     subtitle: "צור ונהל את דמויות הסיפור שלך",
     createNew: "צור דמות",
@@ -1226,6 +1229,8 @@ export default {
     }
   },
   advancedEditor: {
+    chooseBook: "בחירת ספר לעריכה",
+    entryDescription: "בחרו ספר כדי לערוך את הטקסט והאיורים שלו, או התחילו סיפור חדש.",
     title: "עורך מתקדם",
     subtitle: "ערוך ושפר את הספר שלך",
     openEditor: "ערוך בעורך המתקדם"
@@ -1526,6 +1531,8 @@ export default {
     edit: "ערוך"
   },
   parentalControls: {
+    publicBookLink: "אפשר שיתוף ספרים בקישור ציבורי",
+    entryDescription: "הגדירו גיל, סינון תוכן והרשאות שיתוף.",
     protected: "בקרת הורים מוגנת",
     enterPin: "הזן קוד PIN כדי לגשת להגדרות",
     pinPlaceholder: "קוד PIN",
@@ -1599,7 +1606,7 @@ export default {
       titleLine2: "מתחיל כאן",
       subtitle: "בחרו דמויות, סגנון איור ושפה — תוך פחות מדקה תקבלו ספר ילדים שלם עם סיפור מקורי ואיורים מרהיבים",
       primaryCta: "צרו ספר עכשיו — חינם!",
-      secondaryCta: "גלו ספרים של הקהילה",
+      secondaryCta: "קראו ספרים לדוגמה",
       socialProof: "התחילו ליצור סיפורים קסומים היום",
       stat1Value: "18",
       stat1Label: "סגנונות איור",
@@ -1625,7 +1632,7 @@ export default {
       },
       gamification: {
         title: "יוצרים ומרוויחים",
-        description: "נקודות XP, תגים, רצף יומי ולוח מובילים — כל ספר שנוצר מרוויח נקודות"
+        description: "נקודות XP, תגים ורצף יומי — כל ספר שנוצר מרוויח נקודות"
       },
       pwa: {
         title: "עובד בכל מכשיר",
@@ -1792,7 +1799,7 @@ export default {
       },
       gamification: {
         title: "למידה דרך משחק",
-        description: "נקודות XP, תגי הישג, רצף יומי ולוח מובילים הופכים קריאה ויצירה לחוויה מרגשת. הילדים נשארים מעורבים ורוצים עוד — זמן מסך שאפשר להרגיש טוב איתו."
+        description: "נקודות XP, תגי הישג ורצף יומי הופכים קריאה ויצירה לחוויה מרגשת. הילדים נשארים מעורבים ורוצים עוד — זמן מסך שאפשר להרגיש טוב איתו."
       },
       community: {
         title: "שתפו והשתדרגו",

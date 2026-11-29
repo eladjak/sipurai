@@ -46,7 +46,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ ...legacyAuth, isLoading
 vi.mock('@/components/privacy/PrivacyGate', () => ({ default: ({children}) => children }));
 vi.mock('@/lib/analytics', () => ({ trackPageView: vi.fn(), identifyUser: vi.fn() }));
 vi.mock('../pages.config', () => {
-  const names = ['Blog','BlogPost','BookCreation','PrivacyPolicy','TermsOfService','BookView','BookWizard','CharacterEditor','Characters','Community','CommunityPost','Feedback','Home','LandingPage','Leaderboard','Library','Profile','Settings','StoryIdeas','Contact','Pricing','Accessibility'];
+  const names = ['Blog','BlogPost','BookCreation','PrivacyPolicy','TermsOfService','BookView','BookWizard','CharacterEditor','Characters','Feedback','Home','LandingPage','Library','Profile','Settings','StoryIdeas','Contact','Pricing','Accessibility'];
   const Pages = Object.fromEntries(names.map(name => [name, () => <div data-testid="page">{name}</div>]));
   return { pagesConfig: { Pages, mainPage: 'Home', Layout: ({children}) => <div data-testid="layout">{children}</div> } };
 });
@@ -55,8 +55,8 @@ import { LegacyAuthenticatedApp } from '../App';
 const registryFixture = {
   Blog: true, BlogPost: true, BookCreation: false, PrivacyPolicy: true,
   TermsOfService: true, BookView: true, BookWizard: false, CharacterEditor: false,
-  Characters: false, Community: false, CommunityPost: false, Feedback: false,
-  Home: false, LandingPage: true, Leaderboard: false, Library: false,
+  Characters: false, Feedback: false,
+  Home: false, LandingPage: true, Library: false,
   Profile: false, Settings: false, StoryIdeas: false, Contact: true, Pricing: true,
   Accessibility: true,
 };
@@ -117,6 +117,7 @@ vi.mock('@/components/i18n/i18nProvider', () => ({ useI18n: () => ({ t: key => k
 vi.mock('@/pages/SignIn', () => ({ default: () => <Where /> }));
 vi.mock('@/pages/SignUp', () => ({ default: () => <div data-testid="page">SignUp</div> }));
 vi.mock('@/screens/tonight/Tonight', () => ({ default: () => <div data-testid="page">Tonight</div> }));
+vi.mock('@/screens/help/HelpCentre', () => ({ default: () => <div data-testid="page">Help</div> }));
 vi.mock('@/shell/AppShell', () => ({ default: ({children}) => <div data-testid="shell">{children}</div> }));
 vi.mock('@/screens/notfound/NotFound', () => ({ default: () => <div data-testid="page">NotFound</div> }));
 vi.mock('@/pages/UiGallery', () => ({ default: () => <div data-testid="page">Gallery</div> }));
@@ -129,7 +130,7 @@ describe('new shell routing behavior', () => {
     ['/privacy','PrivacyPolicy'], ['/PrivacyPolicy','PrivacyPolicy'], ['/terms','TermsOfService'],
     ['/TermsOfService','TermsOfService'], ['/pricing','Pricing'], ['/Pricing','Pricing'],
     ['/contact','Contact'], ['/Contact','Contact'], ['/accessibility','Accessibility'],
-    ['/Accessibility','Accessibility'], ['/BookView?id=1','BookView'], ['/Home','LandingPage'], ['/Dashboard','LandingPage'],
+    ['/Accessibility','Accessibility'], ['/help','Help'], ['/BookView?id=1','BookView'], ['/Home','LandingPage'], ['/Dashboard','LandingPage'],
   ];
   it.each(publicAddresses)('guest can open %s', async (path, page) => {
     legacyAuth.user = null;
@@ -146,11 +147,20 @@ describe('new shell routing behavior', () => {
     render(<MemoryRouter initialEntries={[path]}><NewShellRoutes /></MemoryRouter>);
     expect(await screen.findByTestId(marker)).toBeInTheDocument();
   });
-  it.each(['/shelf','/heroes','/parents','/new','/help','/CharacterEditor','/CommunityPost','/BookCreation','/Feedback','/Leaderboard','/Community'])('guest request %s receives no protected page data', async path => {
+  it.each(['/shelf','/heroes','/parents','/new','/profile','/CharacterEditor','/BookCreation','/Feedback'])('guest request %s receives no protected page data', async path => {
     legacyAuth.user = null;
     render(<MemoryRouter initialEntries={[path]}><NewShellRoutes /></MemoryRouter>);
     expect(await screen.findByTestId('where')).toHaveTextContent(`/sign-in?redirect_url=${encodeURIComponent(path)}`);
     expect(screen.queryByTestId('page')).toBeNull();
+  });
+  it.each(['/Community', '/CommunityPost?id=old', '/Leaderboard'])('redirects the retired %s address to home in both shells', async path => {
+    legacyAuth.user = null;
+    for (const Shell of [LegacyAuthenticatedApp, NewShellRoutes]) {
+      const view = render(<MemoryRouter initialEntries={[path]}><Shell /></MemoryRouter>);
+      expect(await screen.findByTestId('page')).toHaveTextContent('LandingPage');
+      expect(screen.queryByTestId('where')).toBeNull();
+      view.unmount();
+    }
   });
   it.each([['/BookWizard','/new'], ['/Library?tab=drafts#x','/shelf?tab=drafts#x']])('redirects %s through the router', async (path, target) => {
     legacyAuth.user = null;

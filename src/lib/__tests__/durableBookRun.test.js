@@ -359,6 +359,66 @@ describe("durable book generation", () => {
     const second = await run(f, makeAI(), { bookId: id, repairCover: true });
     expect(second.status).toBe("complete");
   });
+  it.each(["missing", "rejected"])("resumes a %s private character reference, then uses the cover for body art", async (failure) => {
+    const f = fixture();
+    const drawing = "/api/img?p=generated%2Fphoto-characters%2Fmaya.png";
+    const cover = "/api/img?p=generated%2Fcover.png";
+    const page = "/api/img?p=generated%2Fpage.png";
+    const recipe = buildRecipe({
+      ...inputs,
+      characters: [{ ...inputs.characters[0], primary_image_url: drawing }],
+    });
+    const firstAI = makeAI();
+    const firstFetch = vi.fn(async () => {
+      if (failure === "rejected") throw Error("Image unavailable");
+      return null;
+    });
+    const onEvent = vi.fn();
+    const first = await run(f, firstAI, { recipe, fetchReference: firstFetch, onEvent });
+    expect(first.status).toBe("partial");
+    expect(firstFetch.mock.calls).toEqual([[drawing]]);
+    expect(firstAI.GenerateImage).not.toHaveBeenCalled();
+    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: "cover-failed" }));
+    expect(f.checkpoint.recipe.coverCharacterReference.url).toBe(drawing);
+    expect(f.book.cover_image).toBe("");
+    const savedText = [...f.rows.values()].map((row) => row.text_content);
+
+    const ai = makeAI();
+    ai.GenerateImage.mockResolvedValue({ url: page });
+    ai.GenerateImage.mockResolvedValueOnce({ url: cover });
+    const fetchReference = vi.fn(async (url) => ({ [drawing]: "drawing", [cover]: "cover", [page]: "page" })[url]);
+    const resumed = await run(f, ai, { bookId: id, fetchReference });
+    expect(resumed.status).toBe("complete");
+    expect(ai.InvokeLLM).not.toHaveBeenCalled();
+    expect([...f.rows.values()].map((row) => row.text_content)).toEqual(savedText);
+    expect(ai.GenerateImage).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      prompt: expect.stringContaining("watercolor style"), referenceImageBase64: "drawing",
+    }));
+    for (const [request] of ai.GenerateImage.mock.calls.slice(1)) {
+      expect(request.referenceImageBase64).toBe("cover");
+    }
+    expect(ai.GenerateImage).toHaveBeenCalledTimes(3);
+
+    f.rows.get("p2").image_url = null;
+    fetchReference.mockClear();
+    ai.GenerateImage.mockClear();
+    await run(f, ai, { bookId: id, fetchReference });
+    expect(fetchReference).toHaveBeenCalledWith(cover);
+    expect(fetchReference).not.toHaveBeenCalledWith(drawing);
+    expect(ai.GenerateImage).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ referenceImageBase64: "cover" }));
+  });
+  it.each([undefined, "https://external.test/api/img?p=generated/photo-characters/maya.png"])("keeps ordinary cover generation for an ineligible or absent drawing (%s)", async (avatar) => {
+    const f = fixture();
+    const ai = makeAI();
+    const recipe = buildRecipe({ ...inputs, characters: [{ ...inputs.characters[0], avatar }] });
+    const fetchReference = vi.fn(async () => "cover");
+    const result = await run(f, ai, { recipe, fetchReference });
+
+    expect(result.status).toBe("complete");
+    expect(f.checkpoint.recipe).not.toHaveProperty("coverCharacterReference");
+    expect(ai.GenerateImage.mock.calls[0][0]).not.toHaveProperty("referenceImageBase64");
+    expect(fetchReference.mock.calls.every(([url]) => url === "https://example.test/image")).toBe(true);
+  });
   it("after interruption resumes the saved words using the same slot key", async () => {
     const f = fixture(),
       controller = new AbortController();

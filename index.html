@@ -246,8 +246,7 @@
       .sp-page-r{transform-origin:left center}   /* its spine edge is on the left  */
       .sp-page-l{transform-origin:right center}  /* its spine edge is on the right */
       .sp-line{stroke-width:2;opacity:.55}
-      .sp-title{font-family:Fredoka,system-ui,sans-serif;font-weight:600;
-        font-size:clamp(1.4rem,5vw,2rem);letter-spacing:.01em;color:#FEF3C7}
+      .sp-title{width:min(55vw,192px);height:auto}
       /* Base states below are the FINAL visible states; the hidden start lives
          only in each keyframe's `from` with `both`. Animations off = finished book. */
       .go .sp-spine{animation:sp-draw .34s ease-out .1s both}
@@ -284,7 +283,7 @@
         <!-- Spine drawn last in source so it sits above the pages; animated first. -->
         <path class="sp-spine" pathLength="100" d="M130 30 L130 138"/>
       </svg>
-      <span class="sp-title">סיפוראי</span>
+      <img class="sp-title" src="/images/brand/sipurai-wordmark-gold.webp" width="192" height="64" alt="">
     </div>
     <!-- External by necessity: CSP `script-src 'self'` blocks inline scripts.
          See public/entry-splash.js for why this must not go back inline. -->
@@ -300,7 +299,7 @@
     <div id="root">
       <main id="sp-startup" data-production="%PROD%" lang="he" dir="rtl"
             style="min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;box-sizing:border-box;text-align:center;background:#f8f1e3;color:#202f3d;font:1rem system-ui,sans-serif">
-        <img src="/favicon.svg" width="64" height="64" alt="">
+        <img src="/images/brand/sipurai-wordmark-gold.webp" width="144" height="48" alt="">
         <p id="sp-startup-message" role="status" style="font-size:1.3rem;font-weight:700">פותחים את סיפוראי…</p>
         <a href="" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:.2em">רענון העמוד</a>
       </main>

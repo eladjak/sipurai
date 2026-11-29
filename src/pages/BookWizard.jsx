@@ -948,6 +948,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             selectedCharacters={selectedCharacters}
             onCharactersChange={setSelectedCharacters}
             ownerId={ownerId}
+            bookStyle={bookData.art_style}
             isRTL={isRTL}
             language={currentLanguage}
           />

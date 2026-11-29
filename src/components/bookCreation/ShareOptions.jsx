@@ -12,7 +12,7 @@ import { Book } from "@/entities/Book";
 import { Community } from "@/entities/Community";
 import { unshareBook } from "@/lib/ownerApi";
 import { createPageUrl } from "@/utils";
-import { getParentalControls, isPinSet, moderateInput, verifyParentalPin } from "@/utils/content-moderation";
+import { getParentalControls, isPinSet, verifyParentalPin } from "@/utils/content-moderation";
 import { publishBookShare, readOwnerSharingState, readOwnerVisibility } from "./bookSharing";
 
 export default function ShareOptions({ book, bookId }) {
@@ -29,17 +29,12 @@ function BookSharing({ book, bookId }) {
   const [checking, setChecking] = useState(true);
   const [listingReadFailed, setListingReadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [shareType, setShareType] = useState("");
+  const [showLinkForm, setShowLinkForm] = useState(false);
   const [publicAck, setPublicAck] = useState(false);
   const [pin, setPin] = useState("");
   const [notice, setNotice] = useState("");
   const [copyFailed, setCopyFailed] = useState(false);
   const [cleanupRequired, setCleanupRequired] = useState(false);
-  const [communityPost, setCommunityPost] = useState({
-    title: book?.title || "",
-    description: "",
-    tags: ["story", "children"]
-  });
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const pending = useRef(false);
@@ -49,7 +44,6 @@ function BookSharing({ book, bookId }) {
   const ownerId = book?.id === bookId ? book?.created_by : null;
   const controls = getParentalControls();
   const isShared = visibility === true;
-  const isCommunity = shareType === "community";
   const url = isShared && !busy && !checking
     ? `${window.location.origin}${createPageUrl("BookView")}?id=${encodeURIComponent(bookId)}`
     : null;
@@ -95,34 +89,11 @@ function BookSharing({ book, bookId }) {
   }, [refreshSharing]);
 
   const handlePublish = async () => {
-    if (pending.current || checking || listingReadFailed || cleanupRequired || visibility === null || !ownerId || !publicAck
-      || !["link", "community"].includes(shareType)) return;
+    if (pending.current || checking || listingReadFailed || cleanupRequired || visibility !== false || !ownerId || !publicAck
+      || !showLinkForm) return;
     if (!getParentalControls().allowCommunitySharing) {
       setNotice("sharing.publicationDisabled");
       return;
-    }
-
-    let post;
-    if (isCommunity) {
-      if (!communityPost.title.trim() || !communityPost.description.trim()) {
-        setNotice("sharing.missingInfoDesc");
-        return;
-      }
-      const title = moderateInput(communityPost.title, 'title');
-      const description = moderateInput(communityPost.description, 'description');
-      if (title.blocked || description.blocked) {
-        setNotice("communityPost.inappropriateDesc");
-        return;
-      }
-      if (!title.sanitized.trim() || !description.sanitized.trim()) {
-        setNotice("sharing.missingInfoDesc");
-        return;
-      }
-      post = {
-        title: title.sanitized,
-        description: description.sanitized,
-        tags: communityPost.tags
-      };
     }
 
     pending.current = true;
@@ -144,7 +115,7 @@ function BookSharing({ book, bookId }) {
       }
 
       const result = await publishBookShare({
-        Book, Community, bookId, ownerId, post,
+        Book, Community, bookId, ownerId, post: undefined,
         isCurrent: () => {
           const latestControls = getParentalControls();
           return mounted.current && latestControls.allowCommunitySharing
@@ -161,9 +132,9 @@ function BookSharing({ book, bookId }) {
         return;
       }
 
-      setNotice(isCommunity ? "sharing.shareSuccessDesc" : "sharing.linkReady");
+      setNotice("sharing.linkReady");
       setPublicAck(false);
-      setShareType("");
+      setShowLinkForm(false);
       setPin("");
     } catch {
       if (mounted.current) setNotice("sharing.shareErrorDesc");
@@ -219,21 +190,17 @@ function BookSharing({ book, bookId }) {
     { label: t("sharing.shareTwitter"), Icon: Twitter, href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(socialText)}&url=${encodeURIComponent(url)}` }
   ] : [];
   const noticeLabel = {
-    "communityPost.inappropriateDesc": t("communityPost.inappropriateDesc"),
     "sharing.cleanupPending": t("sharing.cleanupPending"),
     "sharing.linkReady": t("sharing.linkReady"),
     "sharing.listingCheckFailed": t("sharing.listingCheckFailed"),
-    "sharing.listingIncomplete": t("sharing.listingIncomplete"),
-    "sharing.missingInfoDesc": t("sharing.missingInfoDesc"),
     "sharing.pinRequired": t("sharing.pinRequired"),
     "sharing.publicationDisabled": t("sharing.publicationDisabled"),
     "sharing.shareErrorDesc": t("sharing.shareErrorDesc"),
-    "sharing.shareSuccessDesc": t("sharing.shareSuccessDesc"),
     "sharing.visibilityUnavailable": t("sharing.visibilityUnavailable"),
   }[notice];
 
-  const selectShareType = (type) => {
-    setShareType(type);
+  const toggleLinkForm = (open) => {
+    setShowLinkForm(open);
     setPublicAck(false);
     setPin("");
     setNotice("");
@@ -269,59 +236,18 @@ function BookSharing({ book, bookId }) {
             </Button>
           )}
           {visibility !== null && !controls.allowCommunitySharing && <p>{t("sharing.publicationDisabled")}</p>}
-          {!checking && !listingReadFailed && visibility !== null && controls.allowCommunitySharing && !cleanupRequired && (
-            <div className="flex flex-wrap gap-2">
-              {!isShared && <Button type="button" className="min-h-11" disabled={busy} aria-pressed={shareType === "link"} onClick={() => selectShareType("link")}>
-                {t("sharing.enablePublicLink")}
-              </Button>}
-              <Button type="button" variant="outline" className="min-h-11" disabled={busy} aria-pressed={isCommunity} onClick={() => selectShareType("community")}>
-                {t("sharing.communityTitle")}
-              </Button>
-            </div>
+          {!isShared && !checking && !listingReadFailed && visibility !== null && controls.allowCommunitySharing && !cleanupRequired && (
+            <Button type="button" className="min-h-11 justify-self-start" disabled={busy} aria-expanded={showLinkForm} onClick={() => toggleLinkForm(!showLinkForm)}>
+              {t("sharing.enablePublicLink")}
+            </Button>
           )}
-          {shareType && !checking && !listingReadFailed && visibility !== null && controls.allowCommunitySharing && !cleanupRequired && (
+          {showLinkForm && !checking && !listingReadFailed && visibility === false && controls.allowCommunitySharing && !cleanupRequired && (
             <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void handlePublish(); }}>
               <fieldset className="grid min-w-0 gap-4" disabled={busy}>
-                {isCommunity && <>
-                  <div className="grid gap-2">
-                    <Label htmlFor={`${fieldId}-title`}>{t("sharing.postTitle")}</Label>
-                    <Input id={`${fieldId}-title`} className="min-h-11" required value={communityPost.title}
-                      placeholder={t("sharing.postTitlePlaceholder")}
-                      onChange={(e) => setCommunityPost(prev => ({ ...prev, title: e.target.value }))} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor={`${fieldId}-description`}>{t("sharing.descriptionLabel")}</Label>
-                    <Textarea id={`${fieldId}-description`} className="min-h-24" required value={communityPost.description}
-                      placeholder={t("sharing.descriptionPlaceholder")}
-                      onChange={(e) => setCommunityPost(prev => ({ ...prev, description: e.target.value }))} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor={`${fieldId}-tags`}>{t("sharing.addTag")}</Label>
-                    <Input id={`${fieldId}-tags`} className="min-h-11" onKeyDown={(e) => {
-                      if (e.key !== "Enter") return;
-                      e.preventDefault();
-                      const tag = e.currentTarget.value.trim();
-                      if (tag && !communityPost.tags.includes(tag)) {
-                        setCommunityPost(prev => ({ ...prev, tags: [...prev.tags, tag] }));
-                      }
-                      e.currentTarget.value = "";
-                    }} />
-                    <div className="flex flex-wrap gap-2">
-                      {communityPost.tags.map(tag => (
-                        <Button type="button" key={tag} variant="outline" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
-                          aria-label={`${t("sharing.removeTag")} ${tag}`} onClick={() => setCommunityPost(prev => ({
-                            ...prev, tags: prev.tags.filter(value => value !== tag)
-                          }))}>
-                          {tag} <span aria-hidden="true">×</span>
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </>}
                 <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
                   <input type="checkbox" className="mt-1 size-5 shrink-0 accent-purple-700" checked={publicAck}
                     onChange={(e) => setPublicAck(e.target.checked)} />
-                  <span>{isCommunity ? t("sharing.publicAck") : t("sharing.linkAck")}</span>
+                  <span>{t("sharing.linkAck")}</span>
                 </label>
                 {controls.requireApprovalBeforePublish && (
                   <div className="grid gap-2">
@@ -332,9 +258,9 @@ function BookSharing({ book, bookId }) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   <Button type="submit" className="min-h-11" disabled={!publicAck}>
-                    {busy ? t("sharing.sharing") : isCommunity ? t("sharing.publishListing") : t("sharing.confirmPublicLink")}
+                    {busy ? t("sharing.sharing") : t("sharing.confirmPublicLink")}
                   </Button>
-                  <Button type="button" variant="ghost" className="min-h-11" onClick={() => selectShareType("")}>
+                  <Button type="button" variant="ghost" className="min-h-11" onClick={() => toggleLinkForm(false)}>
                     {t("bookControls.cancel")}
                   </Button>
                 </div>
@@ -351,7 +277,7 @@ function BookSharing({ book, bookId }) {
               setReadFailed(false);
               setListingReadFailed(false);
               setCleanupRequired(false);
-              selectShareType("");
+              toggleLinkForm(false);
               setInviteEmail("");
               setInviteMessage("");
             }} />

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, Home } from "lucide-react";
 import heLegal from '@/components/i18n/locales/he/legal';
 import enLegal from '@/components/i18n/locales/en/legal';
-import { LogoMark } from '@/components/brand/LogoMark';
+import { Wordmark } from '@/components/brand/Wordmark';
 import { captureError } from "@/lib/errorTracking";
 
 export default class ErrorBoundary extends React.Component {
@@ -67,7 +67,7 @@ export default class ErrorBoundary extends React.Component {
           aria-live="assertive"
         >
           <div className="max-w-md w-full text-center space-y-6">
-            <LogoMark className="mx-auto h-24 w-24" />
+            <Wordmark language={isRTL ? 'he' : 'en'} size="lg" />
 
             <div className="space-y-2">
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { Shield, Save, Lock, AlertTriangle, KeyRound, Check, X } from "lucide-react";
+import { Shield, Save, Lock, KeyRound, Check, X } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import {
   getParentalControls,
@@ -140,6 +140,7 @@ export default function ParentalControls() {
 
               <div className="w-full max-w-[200px] space-y-3">
                 <Input
+                  dir="ltr"
                   type="password"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -175,13 +176,15 @@ export default function ParentalControls() {
     );
   }
 
+  const publicSharingLabel = t("parentalControls.publicBookLink");
+
   // --- Main controls (unlocked) ---
   return (
     <div className="space-y-6" dir={isRTL ? "rtl" : "ltr"}>
       {/* Header info */}
       <Card className="border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
         <CardContent className="p-4">
-          <div className={`flex items-start gap-3 ${isRTL ? "flex-row-reverse text-right" : ""}`}>
+          <div className="flex items-start gap-3 text-start">
             <Lock className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" aria-hidden="true" />
             <div>
               <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
@@ -198,11 +201,11 @@ export default function ParentalControls() {
       {/* PIN Management */}
       <Card>
         <CardHeader>
-          <CardTitle className={`flex items-center gap-2 ${isRTL ? "flex-row-reverse text-right" : ""}`}>
+          <CardTitle className="flex items-center gap-2 text-start">
             <KeyRound className="h-5 w-5 text-indigo-600" />
             {t("parentalControls.pinProtection")}
           </CardTitle>
-          <CardDescription className={isRTL ? "text-right" : ""}>
+          <CardDescription className="text-start">
             {hasPinSet
               ? t("parentalControls.pinProtectedDesc")
               : t("parentalControls.pinUnprotectedDesc")
@@ -226,6 +229,7 @@ export default function ParentalControls() {
               <div>
                 <Label>{t("parentalControls.newPin")}</Label>
                 <Input
+                  dir="ltr"
                   type="password"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -240,6 +244,7 @@ export default function ParentalControls() {
               <div>
                 <Label>{t("parentalControls.confirmPin")}</Label>
                 <Input
+                  dir="ltr"
                   type="password"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -296,6 +301,7 @@ export default function ParentalControls() {
             <div className="space-y-3 max-w-xs">
               <Label>{t("parentalControls.enterCurrentPin")}</Label>
               <Input
+                dir="ltr"
                 type="password"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -329,20 +335,21 @@ export default function ParentalControls() {
       {/* Content Filter Level */}
       <Card>
         <CardHeader>
-          <CardTitle className={`flex items-center gap-2 ${isRTL ? "flex-row-reverse text-right" : ""}`}>
+          <CardTitle className="flex items-center gap-2 text-start">
             <Shield className="h-5 w-5 text-purple-600" />
             {t("parentalControls.contentFilter")}
           </CardTitle>
-          <CardDescription className={isRTL ? "text-right" : ""}>
+          <CardDescription className="text-start">
             {t("parentalControls.contentFilterDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Select
+            dir={isRTL ? "rtl" : "ltr"}
             value={controls.contentFilterLevel}
             onValueChange={(value) => updateControl("contentFilterLevel", value)}
           >
-            <SelectTrigger aria-label={t("parentalControls.selectFilter")}>
+            <SelectTrigger className="min-h-11 text-start" aria-label={t("parentalControls.selectFilter")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -363,16 +370,17 @@ export default function ParentalControls() {
       {/* Age Range */}
       <Card>
         <CardHeader>
-          <CardTitle className={`flex items-center gap-2 ${isRTL ? "flex-row-reverse text-right" : ""}`}>
+          <CardTitle className="flex items-center gap-2 text-start">
             {t("parentalControls.ageRange")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Select
+            dir={isRTL ? "rtl" : "ltr"}
             value={controls.ageRange}
             onValueChange={(value) => updateControl("ageRange", value)}
           >
-            <SelectTrigger aria-label={t("parentalControls.selectAge")}>
+            <SelectTrigger className="min-h-11 text-start" aria-label={t("parentalControls.selectAge")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -388,13 +396,13 @@ export default function ParentalControls() {
       {/* Toggles */}
       <Card>
         <CardHeader>
-          <CardTitle className={isRTL ? "text-right" : ""}>
+          <CardTitle className="text-start">
             {t("parentalControls.permissions")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className={`flex items-center justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-            <Label className={isRTL ? "text-right" : ""}>
+          <div className="flex items-center justify-between gap-3">
+            <Label className="text-start">
               {t("parentalControls.allowAI")}
             </Label>
             <Switch
@@ -403,18 +411,18 @@ export default function ParentalControls() {
               aria-label={t("parentalControls.allowAI")}
             />
           </div>
-          <div className={`flex items-center justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-            <Label className={isRTL ? "text-right" : ""}>
-              {t("parentalControls.allowCommunity")}
+          <div className="flex items-center justify-between gap-3">
+            <Label className="text-start">
+              {publicSharingLabel}
             </Label>
             <Switch
               checked={controls.allowCommunitySharing}
               onCheckedChange={(checked) => updateControl("allowCommunitySharing", checked)}
-              aria-label={t("parentalControls.allowCommunity")}
+              aria-label={publicSharingLabel}
             />
           </div>
-          <div className={`flex items-center justify-between ${isRTL ? "flex-row-reverse" : ""}`}>
-            <Label className={isRTL ? "text-right" : ""}>
+          <div className="flex items-center justify-between gap-3">
+            <Label className="text-start">
               {t("parentalControls.requireApproval")}
             </Label>
             <Switch
@@ -429,16 +437,17 @@ export default function ParentalControls() {
       {/* Daily book limit */}
       <Card>
         <CardHeader>
-          <CardTitle className={isRTL ? "text-right" : ""}>
+          <CardTitle className="text-start">
             {t("parentalControls.dailyLimit")}
           </CardTitle>
-          <CardDescription className={isRTL ? "text-right" : ""}>
+          <CardDescription className="text-start">
             {t("parentalControls.dailyLimitDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className={`flex items-center gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
+          <div className="flex items-center gap-3">
             <Input
+              dir="ltr"
               type="number"
               min={1}
               max={20}

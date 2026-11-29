@@ -29,7 +29,7 @@ const FooterSection = () => {
           {/* Logo + Description */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <Wordmark language={isRTL ? "he" : "en"} variant="dark" />
+              <Wordmark language={isRTL ? "he" : "en"} />
             </div>
             <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
               {t('landing.footer.description')}

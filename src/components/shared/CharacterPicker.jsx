@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Trash2, UserPlus, User, BookOpen, Star, Check, Shuffle, Wand2 } from "lucide-react";
+import BookPhotoCharacter from "@/components/characters/BookPhotoCharacter";
 import useCharacterSelector from "@/hooks/useCharacterSelector";
 import { useI18n } from "@/components/i18n/i18nProvider";
 
@@ -127,6 +128,7 @@ export default function CharacterPicker({
   selectedCharacters,
   onCharactersChange,
   ownerId,
+  bookStyle,
   isRTL,
   language
 }) {
@@ -140,7 +142,7 @@ export default function CharacterPicker({
   const formId = useId();
   const addCustomButton = useRef(null);
   const nameInput = useRef(null);
-  const { savedCharacters, isLoading, entityToSelection } = useCharacterSelector(ownerId);
+  const { savedCharacters, isLoading, entityToSelection, reload } = useCharacterSelector(ownerId);
   useEffect(() => {
     if (showCustomInput) nameInput.current?.focus();
   }, [showCustomInput]);
@@ -243,6 +245,14 @@ export default function CharacterPicker({
           </p>
         </motion.div>
       </div>
+
+      <BookPhotoCharacter key={ownerId} ownerId={ownerId} bookStyle={bookStyle} onSaved={entity => {
+        const selection = entityToSelection(entity);
+        if (!selectedRef.current.some(character => character.id === selection.id)) {
+          updateSelection([...selectedRef.current, selection]);
+        }
+        void reload();
+      }} />
 
       {/* Surprise Me! */}
       <div className="flex flex-wrap justify-center gap-3">

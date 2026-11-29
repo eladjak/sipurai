@@ -12,6 +12,7 @@ export default {
     "owner": "My book · Sign in"
 },
   common: {
+    returnToHome: "Back to home",
     brandName: "Sipurai",
     close: "Close",
     home: "Home",
@@ -720,6 +721,7 @@ export default {
     goHome: "Go Home"
   },
   settings: {
+    upgradePlanPrefix: "Upgrade to the",
     title: "Settings",
     subtitle: "Manage your preferences and account settings",
     loading: "Loading settings...",
@@ -1049,6 +1051,7 @@ export default {
     }
   },
   characters: {
+    libraryDescription: "Characters you’ve saved for your stories",
     title: "My Characters",
     subtitle: "Create and manage your story characters",
     createNew: "Create Character",
@@ -1226,6 +1229,8 @@ export default {
     }
   },
   advancedEditor: {
+    chooseBook: "Choose a book to edit",
+    entryDescription: "Choose a book to edit its text and illustrations, or start a new story.",
     title: "Advanced Editor",
     subtitle: "Edit and fine-tune your book",
     openEditor: "Edit in Advanced Editor"
@@ -1526,6 +1531,8 @@ export default {
     edit: "Edit"
   },
   parentalControls: {
+    publicBookLink: "Allow book sharing by public link",
+    entryDescription: "Set the age range, content filters and sharing permissions.",
     protected: "Parental Controls Protected",
     enterPin: "Enter PIN code to access settings",
     pinPlaceholder: "PIN code",
@@ -1625,7 +1632,7 @@ export default {
       },
       gamification: {
         title: "Gamification",
-        description: "XP, badges, daily streaks and leaderboard \u2014 every creation earns points"
+        description: "XP, badges, and daily streaks \u2014 every creation earns points"
       },
       pwa: {
         title: "Works on Every Device!",
@@ -1790,7 +1797,7 @@ export default {
       },
       gamification: {
         title: "Learning Through Play",
-        description: "XP points, achievement badges, daily streaks, and a leaderboard turn reading and creating into an exciting game. Kids stay motivated and engaged \u2014 screen time parents can feel good about."
+        description: "XP points, achievement badges, and daily streaks turn reading and creating into an exciting game. Kids stay motivated and engaged \u2014 screen time parents can feel good about."
       },
       community: {
         title: "Share & Inspire",
