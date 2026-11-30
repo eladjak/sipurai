@@ -1,6 +1,6 @@
 import { Wordmark } from "@/components/brand/Wordmark";
 import { Link } from 'react-router-dom';
-import { Heart, Mail } from 'lucide-react';
+import { Heart, Linkedin, Mail } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18nProvider';
 
 const FooterSection = () => {
@@ -17,7 +17,7 @@ const FooterSection = () => {
     { label: isRTL ? 'קורות חיים' : 'CV', href: isRTL ? '/cv-elad-yaakobovitch-he.pdf' : '/cv-elad-yaakobovitch.pdf', external: true },
   ];
 
-  const socialLinks = [];
+  const socialLinks = [{ label: 'LinkedIn', href: 'https://www.linkedin.com/company/sipurai/', icon: Linkedin }];
 
   return (
     <footer
@@ -96,9 +96,10 @@ const FooterSection = () => {
                     key={social.label}
                     href={social.href}
                     aria-label={social.label}
-                    className="w-10 h-10 rounded-lg bg-gray-800 hover:bg-purple-600 flex items-center justify-center transition-colors duration-200"
+                    className="min-h-[44px] min-w-[44px] px-3 rounded-lg bg-gray-800 hover:bg-purple-600 flex items-center justify-center gap-2 text-sm transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{social.label}</span>
                   </a>
                 );
               })}
