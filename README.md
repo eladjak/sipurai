@@ -2,6 +2,8 @@
 
 **Create, Share & Print Personalized Children's Books with AI**
 
+[Sipurai on LinkedIn](https://www.linkedin.com/company/sipurai/)
+
 ## Overview
 
 Sipurai is an interactive platform where children and parents create personalized storybooks from scratch using AI. The platform guides users through every step - from brainstorming story ideas to generating illustrations, and finally exporting print-ready books.
