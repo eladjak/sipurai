@@ -31,7 +31,7 @@ export default function NotFound() {
   const action = 'inline-flex min-h-12 items-center justify-center rounded-[var(--sp-r-sm)] px-6 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-gold-400 motion-safe:transition-transform motion-safe:duration-150 active:scale-[0.98]';
   return (
     <main dir={isRTL ? 'rtl' : 'ltr'} className="sp-shell flex min-h-screen flex-col items-center justify-center bg-sp-night-900 px-6 py-12 text-center font-sp-body text-sp-on-night">
-      <Wordmark language={isRTL ? 'he' : 'en'} size="lg" />
+      <Wordmark language={isRTL ? 'he' : 'en'} size="lg" tone="dark" />
       <MoonStar aria-hidden="true" className="mt-12 h-16 w-16 text-sp-gold-400" strokeWidth={1.25} />
       <h1 className="mt-6 max-w-md font-sp-display text-sp-2xl font-semibold">{t('notFound.title')}</h1>
       <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">

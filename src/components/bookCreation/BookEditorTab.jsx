@@ -48,7 +48,7 @@ export default function BookEditorTab({
   if (!pages.length) {
     return (
       <div className="rounded-3xl border border-[#d8c7aa] bg-[#fff8eb] p-6 text-center dark:border-slate-600 dark:bg-slate-800">
-        <img src="/icons/moon-book-192.png" alt="" className="mx-auto size-20" />
+        <img src="/icons/storybook-192.png" alt="" className="mx-auto size-20" />
         <p className="my-4">{editorCopy("book.editorNoPages")}</p>
         <Button asChild variant="outline" className="min-h-11">
           <Link to={createPageUrl("Library")}>{editorCopy("book.backToLibrary")}</Link>

@@ -159,5 +159,5 @@ export default function SampleReader() {
 }
 
 function FallbackArt() {
-  return <img src="/icons/moon-book-192.png" alt="" className="sample-fallback" />;
+  return <img src="/icons/storybook-192.png" alt="" className="sample-fallback" />;
 }

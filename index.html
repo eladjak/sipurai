@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/storybook-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="/manifest.json" />
     <title>Sipurai - יצירת ספרי ילדים עם AI</title>
@@ -28,7 +28,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Sipurai" />
-    <link rel="apple-touch-icon" href="/icons/moon-book-apple-180.png" />
+    <link rel="apple-touch-icon" href="/icons/storybook-apple-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="application-name" content="Sipurai" />
 
@@ -46,7 +46,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="סיפוראי — ספרי ילדים מותאמים אישית עם AI" />
     <meta property="og:description" content="הילד בוחר דמויות, סגנון וז׳אנר — וה-AI יוצר ספר ילדים שלם עם סיפור ואיורים מקוריים. בעברית, אנגלית ויידיש." />
-    <meta property="og:image" content="https://www.sipurai.ai/images/hero-banner.jpg" />
+    <meta property="og:image" content="https://www.sipurai.ai/images/brand/sipurai-social.jpg" />
     <meta property="og:locale" content="he_IL" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="Sipurai" />
@@ -56,7 +56,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="סיפוראי — ספרי ילדים מותאמים אישית עם AI" />
     <meta name="twitter:description" content="הילד בוחר דמויות, סגנון וז׳אנר — וה-AI יוצר ספר ילדים שלם עם סיפור ואיורים מקוריים." />
-    <meta name="twitter:image" content="https://www.sipurai.ai/images/hero-banner.jpg" />
+    <meta name="twitter:image" content="https://www.sipurai.ai/images/brand/sipurai-social.jpg" />
 
     <!-- Umami Analytics (cookieless) -->
     <script defer src="https://analytics.sipurai.ai/script.js" data-website-id="3540b3be-4b55-4372-828e-8666009a1ac8"></script>
@@ -71,7 +71,7 @@
           "name": "Sipurai",
           "alternateName": "סיפוראי",
           "url": "https://www.sipurai.ai",
-          "logo": "https://www.sipurai.ai/icons/moon-book-512.png",
+          "logo": "https://www.sipurai.ai/icons/storybook-512.png",
           "description": "פלטפורמה ליצירת ספרי ילדים מותאמים אישית עם בינה מלאכותית — בעברית, אנגלית ויידיש",
           "email": "hello@sipurai.ai",
           "contactPoint": {
@@ -150,7 +150,7 @@
           "dateModified": "2026-05-12",
           "primaryImageOfPage": {
             "@type": "ImageObject",
-            "url": "https://www.sipurai.ai/images/hero-banner.jpg"
+            "url": "https://www.sipurai.ai/images/brand/sipurai-social.jpg"
           }
         },
         {
@@ -226,7 +226,7 @@
         removes itself from the DOM on animationend (+ a timeout backup).
       - No-JS safe: ships `hidden` with opacity:0; only the gate reveals it. With
         JS blocked nothing flashes and the <noscript> article below renders.
-      - Motion diet: transform + opacity + stroke-dashoffset only. ~2.0s, then gone.
+      - Motion diet: transform and opacity only. ~2.0s, then gone.
     -->
     <style>
       /* Base state is display:none, not merely opacity:0 — so with JS off, on
@@ -235,56 +235,17 @@
          held back by a single property. */
       #sp-entry{display:none;position:fixed;inset:0;z-index:9999;flex-direction:column;
         align-items:center;justify-content:center;gap:1.5rem;
-        background:#3B0764;pointer-events:none}
+        background:#151a39;pointer-events:none}
       #sp-entry.go{display:flex;animation:sp-fade 2s ease both}
-      .sp-book{width:min(78vw,300px);height:auto;overflow:visible}
-      .sp-book path,.sp-book line{fill:none;stroke:#FCD34D;stroke-width:2.4;
-        stroke-linecap:round;stroke-linejoin:round}
-      /* transform-box:fill-box is NOT optional — without it an SVG transform-origin
-         resolves against the whole viewBox, so scaleX would swing each page a full
-         viewBox-width across the screen instead of unfolding it at the spine. */
-      .sp-page{transform-box:fill-box}
-      .sp-page-r{transform-origin:left center}   /* its spine edge is on the left  */
-      .sp-page-l{transform-origin:right center}  /* its spine edge is on the right */
-      .sp-line{stroke-width:2;opacity:.55}
       .sp-title{width:min(55vw,192px);height:auto}
-      /* Base states below are the FINAL visible states; the hidden start lives
-         only in each keyframe's `from` with `both`. Animations off = finished book. */
-      .go .sp-spine{animation:sp-draw .34s ease-out .1s both}
-      .go .sp-page-r{animation:sp-open .5s cubic-bezier(.22,1,.36,1) .34s both}
-      .go .sp-page-l{animation:sp-open .5s cubic-bezier(.22,1,.36,1) .5s both}
-      .go .sp-line{animation:sp-line-in .3s ease-out both}
-      .go .sp-title{animation:sp-title-in .5s ease-out 1.16s both}
-      /* Belt 2 over the script gate: if reduced-motion is (or becomes) active,
-         the splash simply does not exist. */
+      .go .sp-title{animation:sp-title-in .65s cubic-bezier(.22,1,.36,1) .18s both}
       @media (prefers-reduced-motion:reduce){#sp-entry{display:none!important}}
       @keyframes sp-fade{0%,82%{opacity:1}100%{opacity:0}}
-      @keyframes sp-draw{from{stroke-dasharray:100 100;stroke-dashoffset:100}
-        to{stroke-dasharray:100 100;stroke-dashoffset:0}}
-      @keyframes sp-open{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-      @keyframes sp-line-in{from{opacity:0;transform:translateY(3px)}
-        to{opacity:.55;transform:translateY(0)}}
-      @keyframes sp-title-in{from{opacity:0;transform:translateY(8px)}
-        to{opacity:1;transform:translateY(0)}}
+      @keyframes sp-title-in{from{opacity:0;transform:translateY(8px) scale(.96)}
+        to{opacity:1;transform:translateY(0) scale(1)}}
     </style>
     <div id="sp-entry" hidden aria-hidden="true">
-      <svg class="sp-book" viewBox="0 0 260 176" focusable="false" aria-hidden="true">
-        <!-- The right page unfolds first: a Hebrew book opens from the right. -->
-        <path class="sp-page sp-page-r"
-              d="M130 30 C158 22 194 24 214 33 L214 141 C194 132 158 130 130 138 Z"/>
-        <path class="sp-page sp-page-l"
-              d="M130 30 C102 22 66 24 46 33 L46 141 C66 132 102 130 130 138 Z"/>
-        <!-- Story lines, right-hand page reading right-to-left. -->
-        <line class="sp-line" x1="203" y1="58"  x2="150" y2="55"  style="animation-delay:.92s"/>
-        <line class="sp-line" x1="203" y1="76"  x2="141" y2="74"  style="animation-delay:.98s"/>
-        <line class="sp-line" x1="203" y1="94"  x2="158" y2="93"  style="animation-delay:1.04s"/>
-        <line class="sp-line" x1="110" y1="55"  x2="57"  y2="58"  style="animation-delay:1.00s"/>
-        <line class="sp-line" x1="119" y1="74"  x2="57"  y2="76"  style="animation-delay:1.06s"/>
-        <line class="sp-line" x1="102" y1="93"  x2="57"  y2="94"  style="animation-delay:1.12s"/>
-        <!-- Spine drawn last in source so it sits above the pages; animated first. -->
-        <path class="sp-spine" pathLength="100" d="M130 30 L130 138"/>
-      </svg>
-      <img class="sp-title" src="/images/brand/sipurai-wordmark-gold.webp" width="192" height="64" alt="">
+      <img class="sp-title" src="/images/brand/sipurai-stacked-dark.webp" width="192" height="160" alt="">
     </div>
     <!-- External by necessity: CSP `script-src 'self'` blocks inline scripts.
          See public/entry-splash.js for why this must not go back inline. -->
@@ -300,7 +261,7 @@
     <div id="root">
       <main id="sp-startup" data-production="%PROD%" lang="he" dir="rtl"
             style="min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1.5rem;box-sizing:border-box;text-align:center;background:#f8f1e3;color:#202f3d;font:1rem system-ui,sans-serif">
-        <img src="/images/brand/sipurai-wordmark-gold.webp" width="144" height="48" alt="">
+        <img src="/images/brand/sipurai-stacked-light.webp" width="132" height="110" alt="" style="height:auto">
         <p id="sp-startup-message" role="status" style="font-size:1.3rem;font-weight:700">פותחים את סיפוראי…</p>
         <a href="" style="display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:.2em">רענון העמוד</a>
       </main>

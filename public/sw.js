@@ -5,7 +5,7 @@
  * Offline navigations get a standalone page with no bundle dependencies.
  */
 
-const CACHE_VERSION = 'sipurai-v4';
+const CACHE_VERSION = 'sipurai-v5';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 
@@ -15,7 +15,8 @@ const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.json',
-  '/favicon.svg',
+  '/icons/storybook-favicon.svg',
+  '/images/brand/sipurai-stacked-light.webp',
 ];
 
 // ─── Install ─────────────────────────────────────────────────────────────────

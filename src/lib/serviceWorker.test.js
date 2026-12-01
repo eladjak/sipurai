@@ -150,6 +150,7 @@ describe('service worker privacy contract', () => {
     const sw = loadWorker({ fetchImpl: net(() => new Response('', { status: 200 })) });
     await sw.fire('install');
     expect(sw.allCachedUrls()).toContain(ORIGIN + '/offline.html');
+    expect(sw.allCachedUrls()).toContain(ORIGIN + '/images/brand/sipurai-stacked-light.webp');
     expect(sw.allCachedUrls()).not.toContain(ORIGIN + '/');
     online = false;
     const r = await sw.fire('fetch', { request: navRequest('/library') });
@@ -170,7 +171,7 @@ describe('service worker privacy contract', () => {
 
   it.each([
     '/assets/index-D74aj6bk.js', '/assets/style-abc.css', '/fonts/Heebo-Regular.ttf', '/icons/icon-192x192.jpg',
-    '/images/hero-banner.jpg', '/demo/demo-brave-fox/cover.webp', '/favicon.svg', '/manifest.json',
+    '/images/hero-banner.jpg', '/demo/demo-brave-fox/cover.webp', '/icons/storybook-favicon.svg', '/manifest.json',
   ])('allowlisted static file is cached and replayed offline: %s', async (p) => {
     const sw = loadWorker({ fetchImpl: net(() => new Response('STATIC', { status: 200 })) });
     await sw.doFetch(p);

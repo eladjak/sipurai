@@ -1,5 +1,5 @@
 /**
- * App-entry choreography — the gate that reveals the book-opening splash.
+ * App-entry choreography — the gate that reveals the illustrated brand splash.
  *
  * THIS LIVES IN ITS OWN FILE FOR ONE REASON: production serves
  *   Content-Security-Policy: script-src 'self' ...

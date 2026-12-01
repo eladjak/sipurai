@@ -211,7 +211,7 @@ function BookSharing({ book, bookId }) {
       <Card className="min-w-0">
         <CardHeader className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 space-y-0 rounded-t-xl border-b border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-amber-50">
           <img
-            src={book?.cover_image && !coverFailed ? book.cover_image : "/icons/moon-book-192.png"}
+            src={book?.cover_image && !coverFailed ? book.cover_image : "/icons/storybook-192.png"}
             onError={book?.cover_image && !coverFailed ? () => setCoverFailed(true) : undefined}
             alt=""
             className="size-16 rounded-xl border border-white bg-indigo-950 object-cover shadow-sm sm:size-20"

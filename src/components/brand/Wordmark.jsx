@@ -1,26 +1,23 @@
 import he from "@/components/i18n/locales/he";
 import en from "@/components/i18n/locales/en";
+import { LogoMark } from "./LogoMark";
+import "./wordmark.css";
 
-const sizes = {
-  sm: 'w-28',
-  md: 'w-36',
-  lg: 'w-48',
-};
-
-export function Wordmark({ language = 'he', size = 'md' }) {
+export function Wordmark({ language = "he", size = "md", layout = "horizontal", tone = "auto" }) {
+  const english = language === "en";
   return (
-    <span role="img" aria-label={language === 'en' ? en.common.brandName : he.common.brandName} className="inline-flex max-w-full items-center">
-      <picture>
-        <source type="image/webp" srcSet="/images/brand/sipurai-wordmark-gold.webp" />
-        <img
-          alt=""
-          aria-hidden="true"
-          width={600}
-          height={200}
-          src="/images/brand/sipurai-wordmark-gold.png"
-          className={`h-auto max-w-full object-contain motion-safe:animate-[logo-enter_150ms_cubic-bezier(0.22,1,0.36,1)_backwards] ${sizes[size] || sizes.md}`}
-        />
-      </picture>
+    <span
+      role="img"
+      aria-label={english ? en.common.brandName : he.common.brandName}
+      lang={english ? "en" : "he"}
+      dir={english ? "ltr" : "rtl"}
+      data-tone={tone}
+      className={`sp-wordmark sp-wordmark--${layout} sp-wordmark--${size}`}
+    >
+      <span className="sp-wordmark__pair motion-safe:animate-[logo-enter_150ms_cubic-bezier(0.22,1,0.36,1)_backwards]" aria-hidden="true">
+        <LogoMark className="sp-wordmark__emblem" />
+        <span className="sp-wordmark__name" />
+      </span>
     </span>
   );
 }

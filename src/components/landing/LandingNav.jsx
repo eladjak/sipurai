@@ -146,7 +146,7 @@ export default function LandingNav() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link ref={homeLink} to="/" className={`${hitArea} shrink-0`}>
-          <Wordmark language={language === 'english' || language === 'en' ? 'en' : 'he'} size="sm" />
+          <Wordmark language={language === 'english' || language === 'en' ? 'en' : 'he'} size="sm" layout="responsive" />
         </Link>
         <div ref={desktopLinks} className="hidden items-center gap-3 lg:flex xl:gap-6">{renderLinks()}</div>
         <div ref={desktopActions} className="hidden shrink-0 items-center gap-2 lg:flex">
