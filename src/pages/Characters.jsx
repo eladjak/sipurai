@@ -1,3 +1,4 @@
+import StorybookArt from '@/components/storybook/StorybookArt';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/components/i18n/i18nProvider';
@@ -161,22 +162,16 @@ export default function Characters() {
 
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-6" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="storybook-banner storybook-banner--characters mb-8 rounded-2xl p-6 md:p-8">
-        <div className={"relative flex flex-col sm:flex-row sm:items-center justify-between gap-4"}>
-          <div className={isRTL ? 'text-right' : ''}>
-            <h1 className="text-3xl font-bold text-white drop-shadow-sm">{t("characters.title")}</h1>
-            <p className="text-purple-100 mt-1">
-              {t("characters.subtitle")}
-            </p>
-          </div>
-          <Link to={createPageUrl("CharacterEditor")}>
-            <Button className="min-h-11 gap-2 bg-white text-purple-700 shadow-md hover:bg-purple-50">
-              <Plus className="size-4" aria-hidden="true" />
-              {t("characters.createNew")}
-            </Button>
+      <header className="storybook-surface mb-5">
+        <div className="storybook-surface__copy">
+          <h1 className="font-sp-display text-2xl font-semibold sm:text-3xl">{t("characters.title")}</h1>
+          <p className="mt-1 text-sm text-[#fff0d5] sm:text-base">{t("characters.subtitle")}</p>
+          <Link className="storybook-surface__action" to={createPageUrl("CharacterEditor")}>
+            <Plus size={18} className="shrink-0" aria-hidden="true" />{t("characters.createNew")}
           </Link>
         </div>
-      </div>
+        <StorybookArt scene="characters" />
+      </header>
 
       {/* Search and Filters */}
       <div className="mb-6 space-y-4">
