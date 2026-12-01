@@ -150,7 +150,7 @@ describe('service worker privacy contract', () => {
     const sw = loadWorker({ fetchImpl: net(() => new Response('', { status: 200 })) });
     await sw.fire('install');
     expect(sw.allCachedUrls()).toContain(ORIGIN + '/offline.html');
-    expect(sw.allCachedUrls()).toContain(ORIGIN + '/images/brand/sipurai-stacked-light.webp');
+    expect(sw.allCachedUrls()).toContain(ORIGIN + '/images/brand/sipurai-painterly-stacked-light.webp');
     expect(sw.allCachedUrls()).not.toContain(ORIGIN + '/');
     online = false;
     const r = await sw.fire('fetch', { request: navRequest('/library') });

@@ -1,23 +1,16 @@
 .sp-wordmark {
   --brand-art: 2.45rem;
-  --brand-name-width: 6rem;
+  --brand-name-width: 6.7rem;
   --brand-gap: 0.48rem;
-  --brand-ink: linear-gradient(#4a2541, #291e3d);
-  --brand-outline: url('/images/brand/sipurai-he-light.svg');
-  --brand-ratio: 4.81;
+  --brand-shadow: drop-shadow(0 1px 1px #3623288f);
   display: inline-flex;
   max-inline-size: 100%;
   vertical-align: middle;
 }
 
-.sp-wordmark:lang(en) {
-  --brand-outline: url('/images/brand/sipurai-en-light.svg');
-  --brand-ratio: 3.20;
-}
-
 .sp-wordmark--sm {
   --brand-art: 2.05rem;
-  --brand-name-width: 5.2rem;
+  --brand-name-width: 5.65rem;
 }
 
 .sp-wordmark--lg {
@@ -28,27 +21,27 @@
 .sp-wordmark--compact,
 .sp-wordmark--responsive {
   --brand-art: 1.9rem;
-  --brand-name-width: 5.85rem;
+  --brand-name-width: 6.35rem;
   --brand-gap: 0.36rem;
 }
 
 .sp-wordmark--stacked {
   --brand-art: 2.65rem;
-  --brand-name-width: 5.85rem;
+  --brand-name-width: 6.9rem;
   --brand-gap: 0.32rem;
 }
 
 @media (min-width: 48rem) {
   .sp-wordmark--stacked {
     --brand-art: 4.05rem;
-    --brand-name-width: 7.6rem;
+    --brand-name-width: 9.3rem;
     --brand-gap: 0.46rem;
   }
 }
 
 .sp-wordmark[data-tone="dark"],
 .dark .sp-wordmark[data-tone="auto"] {
-  --brand-ink: linear-gradient(#fff0c7, #efbe76);
+  --brand-shadow: none;
 }
 
 .sp-wordmark__pair {
@@ -73,16 +66,14 @@
   display: block;
   inline-size: var(--brand-name-width);
   max-inline-size: 100%;
-  aspect-ratio: var(--brand-ratio);
-  background: var(--brand-ink);
-  mask: var(--brand-outline) center / contain no-repeat;
+  min-inline-size: 0;
 }
 
-@media (forced-colors: active) {
-  .sp-wordmark__name {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
+.sp-wordmark__name img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  filter: var(--brand-shadow);
 }
 
 @media (min-width: 64rem) {

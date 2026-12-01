@@ -17,7 +17,7 @@
 import { useEffect } from 'react';
 
 const BASE_URL = 'https://www.sipurai.ai';
-const DEFAULT_IMAGE = `${BASE_URL}/images/brand/sipurai-social.jpg`;
+const DEFAULT_IMAGE = `${BASE_URL}/images/brand/sipurai-painterly-social.jpg`;
 
 /** Per-route SEO metadata (Hebrew-first). */
 export const PAGE_META = {
