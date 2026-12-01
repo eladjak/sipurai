@@ -257,7 +257,7 @@ export default function Layout({ children }) {
             <div className="px-4 h-full flex items-center justify-between" dir={isRTL ? "rtl" : "ltr"}>
               <NavigationMenu signedIn legacy />
 
-              <Link to="/" className="inline-flex min-h-12 items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" /></Link>
+              <Link to="/" className="inline-flex min-h-12 items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"><Wordmark language={currentLanguage === 'english' ? 'en' : 'he'} size="sm" layout="compact" /></Link>
 
               <div className="flex items-center gap-1">
                 <NotificationBell />

@@ -12,7 +12,7 @@ export default function SideRail() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1.5 border-e border-sp-line px-4 py-6 min-[960px]:flex">
       <Link to="/" className={`mb-4 rounded-xl px-2 py-1 ${focus}`}>
-        <Wordmark language={language === "english" ? "en" : "he"} />
+        <Wordmark language={language === "english" ? "en" : "he"} tone="light" />
       </Link>
       <Link
         to="/new"

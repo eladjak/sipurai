@@ -100,7 +100,7 @@ export default function PagePreview({
             />
           ) : (
             <div className="w-full h-full min-h-40 flex flex-col items-center justify-center gap-2 p-4">
-              <img src="/icons/moon-book-192.png" alt="" className="size-16" />
+              <img src="/icons/storybook-192.png" alt="" className="size-16" />
               <p className="text-gray-600 dark:text-gray-300">{t("book.noImage")}</p>
             </div>
           )}

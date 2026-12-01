@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Shield, BookOpen, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Shield, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18nProvider';
+import { Wordmark } from '@/components/brand/Wordmark';
 import { updateMeta, resetMeta } from '@/lib/seo';
 import { policyContent as content, POLICY_VERSION, LAST_UPDATED } from '@/data/privacyPolicyContent';
 
@@ -34,10 +35,7 @@ const PrivacyPolicy = () => {
             <div className="p-2.5 bg-white/20 rounded-xl">
               <Shield className="h-6 w-6" />
             </div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-purple-300" />
-              <span className="text-purple-200 font-medium">Sipurai</span>
-            </div>
+            <Wordmark language={lang} layout="compact" tone="dark" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-2">{c.title}</h1>
           <p className="text-purple-200 text-sm flex flex-wrap gap-x-2">

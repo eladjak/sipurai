@@ -13,7 +13,7 @@ export function AuthFrame({ children }) {
         <div className="storybook-auth__cover">
           <div className="storybook-surface__copy">
             <Link to="/" className="inline-flex min-h-12 items-center rounded-[var(--sp-r-sm)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5d5a2]">
-              <Wordmark language={language === "english" || language === "en" ? "en" : "he"} />
+              <Wordmark language={language === "english" || language === "en" ? "en" : "he"} layout="stacked" tone="dark" />
             </Link>
             <p className="mt-1 text-sm leading-snug text-[#fff0d5] sm:text-base">{t("auth.reassurance")}</p>
           </div>

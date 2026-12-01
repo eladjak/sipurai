@@ -27,6 +27,7 @@ import TopBar from '@/shell/TopBar';
 import '@/styles/sp-tokens.css';
 import '@/styles/sp-fonts.css';
 import PageNotFound from './lib/PageNotFound';
+import { Wordmark } from '@/components/brand/Wordmark';
 import RedirectHome, { LEGACY_HOME_PATHS } from './lib/RedirectHome';
 import { AuthProvider, FallbackAuthProvider, useAuth } from '@/lib/AuthContext';
 import ClerkLocaleProvider from '@/components/ClerkLocaleProvider';
@@ -77,10 +78,10 @@ const pageTransition = {
 };
 
 function RouteLoading() {
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
   return (
     <div className="grid min-h-dvh place-content-center justify-items-center gap-3 bg-[#f8f1e3] px-4 text-center text-[#26394b] dark:bg-[#171e2b] dark:text-[#fff1d8]" role="status">
-      <img src="/images/brand/sipurai-wordmark-gold.webp" width="144" height="48" alt="" />
+      <Wordmark language={isRTL ? "he" : "en"} layout="stacked" />
       <span className="font-semibold">{t('common.loading')}</span>
     </div>
   );

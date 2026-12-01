@@ -4,45 +4,53 @@ import { readFileSync } from 'node:fs';
 import { LogoMark } from './LogoMark';
 import { Wordmark } from './Wordmark';
 
-describe('moon and book identity', () => {
-  it.each(['light', 'dark'])('renders the approved %s symbol as decorative artwork', variant => {
-    const { container } = render(<LogoMark variant={variant} />);
-    const svg = container.querySelector('svg');
-    const approved = readFileSync(`scripts/print_edition/brand/moon-book-${variant}-symbol.svg`, 'utf8');
-    expect(svg.getAttribute('aria-hidden')).toBe('true');
-    for (const path of svg.querySelectorAll('path')) {
-      expect(approved).toContain(`d="${path.getAttribute('d')}"`);
-      expect(approved).toContain(`"${path.getAttribute('fill')}"`);
-    }
+const readPublic = (url) => readFileSync(`public${url}`);
+
+describe('illustrated Sipurai identity', () => {
+  it('uses the storybook emblem as decorative art', () => {
+    const { container } = render(<LogoMark />);
+    const art = container.querySelector('img');
+    expect(art.getAttribute('alt')).toBe('');
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    const image = readPublic(art.getAttribute('src'));
+    expect(image.subarray(8, 12).toString()).toBe('WEBP');
   });
-  it('uses the transparent wordmark in navigation', () => {
-    render(<Wordmark />);
-    const asset = screen.getByRole('img').querySelector('img');
-    expect(asset.getAttribute('src')).toBe('/images/brand/sipurai-wordmark-gold.png');
-    const png = readFileSync(`public${asset.getAttribute('src')}`);
-    expect(png[25]).toBe(6); // PNG RGBA
+
+  it.each([
+    ['he', 'סיפוראי', 'rtl', 'compact', 'light'],
+    ['en', 'Sipurai', 'ltr', 'stacked', 'dark'],
+  ])('pairs the emblem and outlined lettering with one accessible name (%s)', (language, name, dir, layout, tone) => {
+    render(<Wordmark language={language} layout={layout} tone={tone} />);
+    const lockup = screen.getByRole('img', { name });
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(lockup).toHaveAttribute('dir', dir);
+    expect(lockup).toHaveAttribute('data-tone', tone);
+    expect(lockup).toHaveClass(`sp-wordmark--${layout}`);
+    expect(lockup.querySelector('img')).toHaveAttribute('src', '/images/brand/storybook-emblem.webp');
+    expect(lockup.querySelector('.sp-wordmark__name')).toBeInTheDocument();
+    const outline = readPublic(`/images/brand/sipurai-${language}-${tone}.svg`).toString();
+    expect(outline).toContain(`<title>${name}</title>`);
+    expect(outline.match(/<path /g)).toHaveLength(name.length);
   });
-  it('gives the favicon a light backing for dark browser tabs', () => {
-    const svg = readFileSync('public/favicon.svg', 'utf8');
-    expect(svg).toContain('<rect x="-2" y="-2" width="20" height="20" rx="4" fill="#fff7eb"/>');
-    expect(svg).toContain('fill="#602046"');
-  });
-  it('keeps a single accessible name on the wordmark', () => {
-    render(<Wordmark language="he" />);
-    expect(screen.getByRole('img', { name: 'סיפוראי' })).toBeTruthy();
-  });
-  it('references the approved PWA assets and updates the offline cache version', () => {
-    const manifest = JSON.parse(readFileSync('public/manifest.json', 'utf8'));
-    for (const icon of manifest.icons) expect(readFileSync(`public${icon.src}`).length).toBeGreaterThan(100);
-    expect(manifest.icons.map(icon => icon.src)).toContain('/icons/moon-book-512.png');
-    expect(manifest.icons.find(icon => icon.purpose === 'maskable')?.src).toBe('/icons/moon-book-maskable-512.png');
-    for (const shortcut of manifest.shortcuts) expect(shortcut.icons[0].src).toBe('/favicon.svg');
+
+  it('serves consistent icons and social art in the HTML and install manifest', () => {
+    const manifest = JSON.parse(readPublic('/manifest.json'));
+    const favicon = '/icons/storybook-favicon.svg';
     const index = readFileSync('index.html', 'utf8');
-    expect(index).toContain('/icons/moon-book-apple-180.png');
-    for (const [file, size] of [['moon-book-apple-180.png', 180], ['moon-book-192.png', 192], ['moon-book-512.png', 512], ['moon-book-maskable-512.png', 512]]) {
-      const png = readFileSync(`public/icons/${file}`);
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+    const worker = readPublic('/sw.js').toString();
+    for (const shortcut of manifest.shortcuts) expect(shortcut.icons[0].src).toBe(favicon);
+    expect(manifest.icons.some(icon => icon.src === favicon)).toBe(true);
+    expect(index).toContain(`href="${favicon}"`);
+    for (const icon of manifest.icons.filter(icon => icon.type === 'image/png')) {
+      const png = readPublic(icon.src);
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes);
     }
-    expect(readFileSync('public/sw.js', 'utf8')).toContain("const CACHE_VERSION = 'sipurai-v4'");
+    expect(manifest.icons.find(icon => icon.purpose === 'maskable')?.src).toBe('/icons/storybook-maskable-512.png');
+    expect(index).toContain('/icons/storybook-apple-180.png');
+    expect(index).toContain('/images/brand/sipurai-social.jpg');
+    expect(index).toContain('/images/brand/sipurai-stacked-dark.webp');
+    expect(worker).toContain("const CACHE_VERSION = 'sipurai-v5'");
+    expect(worker).toContain('/images/brand/sipurai-stacked-light.webp');
+    expect(readPublic('/offline.html').toString()).toContain('/images/brand/sipurai-stacked-light.webp');
   });
 });

@@ -162,7 +162,7 @@ describe("primitives B", () => {
   });
   it("shows a decorative book logo", () => {
     const { container } = render(<LogoMark />);
-    expect(container.querySelector("svg").getAttribute("aria-hidden")).toBe(
+    expect(container.querySelector("img").getAttribute("aria-hidden")).toBe(
       "true",
     );
   });
