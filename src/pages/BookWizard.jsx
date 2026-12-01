@@ -1,3 +1,4 @@
+import StorybookArt from '@/components/storybook/StorybookArt';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Book } from "@/entities/Book";
@@ -1044,13 +1045,13 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
         <div className="mt-3 flex flex-wrap gap-2"><Button type="button" onClick={restorePendingDraft} className="min-h-11">{t("wizard.draft.restore")}</Button><Button type="button" variant="outline" onClick={() => setPendingDraft(null)} className="min-h-11">{hasIncomingIdea ? t("spxWizard.topic.keepIncoming") : t("spxWizard.fresh")}</Button></div>
       </section>}
 
-      <header className="mb-4 flex min-h-24 items-center gap-4 overflow-hidden rounded-2xl border border-amber-100 bg-[#fffaf0] p-3 text-[#231942] shadow-sm sm:mb-6 sm:p-4">
-        <img src="/images/spx/topics/adventure.webp" alt="" aria-hidden="true" className="h-20 w-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-24" />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-purple-700">{t("wizard.title")}</p>
-          <h1 ref={focusAfterRecovery} tabIndex={-1} className="mt-1 text-xl font-bold leading-tight sm:text-2xl">{steps[currentStep]?.title}</h1>
-          <p className="mt-1 text-sm text-[#5b5478]" aria-live="polite">{t("spxWizard.step", { current: currentStep + 1, total: steps.length })}</p>
+      <header className="storybook-surface mb-4 sm:mb-6">
+        <div className="storybook-surface__copy">
+          <p className="text-sm font-semibold text-[#f5d5a2]">{t("wizard.title")}</p>
+          <h1 ref={focusAfterRecovery} tabIndex={-1} className="mt-1 font-sp-display text-2xl font-semibold leading-tight sm:text-3xl">{steps[currentStep]?.title}</h1>
+          <p className="mt-1 text-sm text-[#fff0d5]" aria-live="polite">{t("spxWizard.step", { current: currentStep + 1, total: steps.length })}</p>
         </div>
+        <StorybookArt scene="wizard" />
       </header>
 
       <div className="hidden sm:block">

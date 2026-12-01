@@ -16,7 +16,7 @@ describe("matching authentication entrances", () => {
       state.language = language;
       const { unmount, container } = render(<MemoryRouter><Page /></MemoryRouter>);
       expect(screen.getByRole("img", { name: language !== "hebrew" ? "Sipurai" : "סיפוראי" })).toBeInTheDocument();
-      expect(container.querySelector("img[src=\"/images/spx/hearth.webp\"]")).toBeInTheDocument();
+      expect(container.querySelector("img[src=\"/images/spx/storybook/arrival.webp\"]")).toBeInTheDocument();
       expect(screen.getByText("reassurance")).toBeInTheDocument();
       expect(container.querySelector("main")).toHaveAttribute("dir", language === "hebrew" ? "rtl" : "ltr");
       unmount();
