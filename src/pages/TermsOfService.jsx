@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ScrollText, BookOpen, ArrowLeft, ArrowRight } from 'lucide-react';
+import { ScrollText, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18nProvider';
+import { Wordmark } from '@/components/brand/Wordmark';
 import { updateMeta, resetMeta } from '@/lib/seo';
 
 import englishLegal from '@/components/i18n/locales/en/legal';
@@ -34,10 +35,7 @@ const TermsOfService = () => {
             <div className="p-2.5 bg-white/20 rounded-xl">
               <ScrollText className="h-6 w-6" />
             </div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-indigo-300" />
-              <span className="text-indigo-200 font-medium">Sipurai</span>
-            </div>
+            <Wordmark language={isRTL ? "he" : "en"} layout="compact" tone="dark" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-2">{t('legal.termsTitle')}</h1>
           <p className="text-indigo-200 text-sm">{t('legal.termsUpdated')}</p>
