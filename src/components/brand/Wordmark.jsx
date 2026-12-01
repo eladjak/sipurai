@@ -16,7 +16,10 @@ export function Wordmark({ language = "he", size = "md", layout = "horizontal", 
     >
       <span className="sp-wordmark__pair motion-safe:animate-[logo-enter_150ms_cubic-bezier(0.22,1,0.36,1)_backwards]" aria-hidden="true">
         <LogoMark className="sp-wordmark__emblem" />
-        <span className="sp-wordmark__name" />
+        <picture className="sp-wordmark__name">
+          <source type="image/webp" srcSet="/images/brand/sipurai-wordmark-gold.webp" />
+          <img alt="" width={600} height={200} src="/images/brand/sipurai-wordmark-gold.png" />
+        </picture>
       </span>
     </span>
   );

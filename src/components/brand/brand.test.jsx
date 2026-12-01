@@ -19,7 +19,7 @@ describe('illustrated Sipurai identity', () => {
   it.each([
     ['he', 'סיפוראי', 'rtl', 'compact', 'light'],
     ['en', 'Sipurai', 'ltr', 'stacked', 'dark'],
-  ])('pairs the emblem and outlined lettering with one accessible name (%s)', (language, name, dir, layout, tone) => {
+  ])('pairs the emblem and the original painterly lettering with one accessible name (%s)', (language, name, dir, layout, tone) => {
     render(<Wordmark language={language} layout={layout} tone={tone} />);
     const lockup = screen.getByRole('img', { name });
     expect(screen.getAllByRole('img')).toHaveLength(1);
@@ -27,10 +27,10 @@ describe('illustrated Sipurai identity', () => {
     expect(lockup).toHaveAttribute('data-tone', tone);
     expect(lockup).toHaveClass(`sp-wordmark--${layout}`);
     expect(lockup.querySelector('img')).toHaveAttribute('src', '/images/brand/storybook-emblem.webp');
-    expect(lockup.querySelector('.sp-wordmark__name')).toBeInTheDocument();
-    const outline = readPublic(`/images/brand/sipurai-${language}-${tone}.svg`).toString();
-    expect(outline).toContain(`<title>${name}</title>`);
-    expect(outline.match(/<path /g)).toHaveLength(name.length);
+    const picture = lockup.querySelector('.sp-wordmark__name');
+    expect(picture.querySelector('source')).toHaveAttribute('srcset', '/images/brand/sipurai-wordmark-gold.webp');
+    expect(picture.querySelector('img')).toHaveAttribute('src', '/images/brand/sipurai-wordmark-gold.png');
+    expect(picture.querySelector('img')).toHaveAttribute('alt', '');
   });
 
   it('serves consistent icons and social art in the HTML and install manifest', () => {
@@ -47,10 +47,10 @@ describe('illustrated Sipurai identity', () => {
     }
     expect(manifest.icons.find(icon => icon.purpose === 'maskable')?.src).toBe('/icons/storybook-maskable-512.png');
     expect(index).toContain('/icons/storybook-apple-180.png');
-    expect(index).toContain('/images/brand/sipurai-social.jpg');
-    expect(index).toContain('/images/brand/sipurai-stacked-dark.webp');
-    expect(worker).toContain("const CACHE_VERSION = 'sipurai-v5'");
-    expect(worker).toContain('/images/brand/sipurai-stacked-light.webp');
-    expect(readPublic('/offline.html').toString()).toContain('/images/brand/sipurai-stacked-light.webp');
+    expect(index).toContain('/images/brand/sipurai-painterly-social.jpg');
+    expect(index).toContain('/images/brand/sipurai-painterly-stacked-dark.webp');
+    expect(worker).toContain("const CACHE_VERSION = 'sipurai-v6'");
+    expect(worker).toContain('/images/brand/sipurai-painterly-stacked-light.webp');
+    expect(readPublic('/offline.html').toString()).toContain('/images/brand/sipurai-painterly-stacked-light.webp');
   });
 });
