@@ -137,7 +137,7 @@ describe('service worker privacy contract', () => {
   });
 
   it('still caches static assets and serves them offline', async () => {
-    const sw = loadWorker({ fetchImpl: net(() => new Response('js', { status: 200, headers: { 'Cache-Control': 'public, max-age=31536000' } })) });
+    const sw = loadWorker({ fetchImpl: net(() => new Response('js', { status: 200, headers: { 'Cache-Control': 'public, max-age=31536000', 'Content-Type': 'application/javascript' } })) });
     const first = await sw.doFetch('/assets/app.js');
     expect(first.responded).toBe(true);
     expect(sw.allCachedUrls()).toContain(ORIGIN + '/assets/app.js');
@@ -173,7 +173,7 @@ describe('service worker privacy contract', () => {
     '/assets/index-D74aj6bk.js', '/assets/style-abc.css', '/fonts/Heebo-Regular.ttf', '/icons/icon-192x192.jpg',
     '/images/hero-banner.jpg', '/demo/demo-brave-fox/cover.webp', '/icons/storybook-favicon.svg', '/manifest.json',
   ])('allowlisted static file is cached and replayed offline: %s', async (p) => {
-    const sw = loadWorker({ fetchImpl: net(() => new Response('STATIC', { status: 200 })) });
+    const sw = loadWorker({ fetchImpl: net(() => new Response('STATIC', { status: 200, headers: { 'Content-Type': p.endsWith('.css') ? 'text/css' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } })) });
     await sw.doFetch(p);
     expect(sw.allCachedUrls()).toContain(ORIGIN + p);
     online = false;
