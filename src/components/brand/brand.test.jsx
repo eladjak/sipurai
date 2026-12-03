@@ -49,7 +49,7 @@ describe('illustrated Sipurai identity', () => {
     expect(index).toContain('/icons/storybook-apple-180.png');
     expect(index).toContain('/images/brand/sipurai-painterly-social.jpg');
     expect(index).toContain('/images/brand/sipurai-painterly-stacked-dark.webp');
-    expect(worker).toContain("const CACHE_VERSION = 'sipurai-v6'");
+    expect(worker).toContain("const CACHE_VERSION = 'sipurai-v7'");
     expect(worker).toContain('/images/brand/sipurai-painterly-stacked-light.webp');
     expect(readPublic('/offline.html').toString()).toContain('/images/brand/sipurai-painterly-stacked-light.webp');
   });
