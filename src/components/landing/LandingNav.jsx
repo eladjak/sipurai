@@ -83,7 +83,7 @@ export default function LandingNav() {
   };
 
   const renderLinks = (mobile = false) => navLinks.map(({ href, label, isRoute }) => {
-    const classes = `${hitArea} gap-1.5 text-gray-800 hover:text-purple-700 dark:text-gray-200 ${mobile ? 'w-full px-3 text-base font-semibold hover:bg-[#f4ead9]' : 'text-sm font-medium'}`;
+    const classes = `${hitArea} gap-1.5 text-gray-800 hover:text-purple-700 dark:text-gray-200 ${mobile ? 'w-full px-3 text-base font-semibold hover:bg-[#f4ead9] dark:hover:bg-gray-800 dark:hover:text-white' : 'text-sm font-medium'}`;
     return isRoute ? (
       <Link key={href} to={href} onClick={closeMobile} className={classes}>
         <Newspaper className="h-4 w-4" aria-hidden="true" />

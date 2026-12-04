@@ -72,6 +72,14 @@ describe('public sample catalogue', () => {
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'יוצרים סיפור משלכם' }));
     view.unmount();
   });
+  it('restores focus to the open button when the reader returns to the cover', () => {
+    const view = open('/samples/' + books[0].id + '?page=1');
+    const previous = screen.getByRole('button', { name: 'הקודם' });
+    previous.focus();
+    fireEvent.click(previous);
+    expect(screen.getByRole('button', { name: 'פותחים את הספר' })).toHaveFocus();
+    view.unmount();
+  });
   it('shows illustrated fallback when an image fails', () => {
     const view = open(`/samples/${books[0].id}`);
     fireEvent.error(view.container.querySelector('img'));

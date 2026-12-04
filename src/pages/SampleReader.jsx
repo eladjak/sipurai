@@ -25,6 +25,7 @@ export default function SampleReader() {
   const [enteredName, setEnteredName] = useState(null);
   const nameInput = useRef(null);
   const forwardRef = useRef(null);
+  const previousRef = useRef(null);
   const restoreForwardFocus = useRef(false);
   const touchStart = useRef(null);
   const bindForward = useCallback((control) => {
@@ -52,7 +53,8 @@ export default function SampleReader() {
   }, [id, page]);
 
   function go(next) {
-    restoreForwardFocus.current = document.activeElement === forwardRef.current;
+    restoreForwardFocus.current = document.activeElement === forwardRef.current ||
+      (next === 0 && document.activeElement === previousRef.current);
     setDirection(next > page ? 'forward' : 'back');
     setParams(next ? { page: String(next) } : {});
   }
@@ -146,7 +148,7 @@ export default function SampleReader() {
               </div>
             </article>
             {page > 0 && <nav aria-label={t('spxLibrary.pageNav')} className="sample-controls sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-between gap-2 py-3">
-              <button type="button" onClick={() => go(page - 1)} className={`${button} border border-[#73818a] bg-[#f8f1e3]`}>{t('spxLibrary.previous')}</button>
+              <button ref={previousRef} type="button" onClick={() => go(page - 1)} className={`${button} border border-[#73818a] bg-[#f8f1e3]`}>{t('spxLibrary.previous')}</button>
               {page < book.pages.length ? (
                 <button ref={bindForward} type="button" onClick={() => go(page + 1)} className={`${button} bg-[#263c4c] text-white`}>{t('spxLibrary.next')}</button>
               ) : <Link ref={bindForward} to={isNewShell() ? '/new' : '/BookWizard'} className={`${button} bg-[#263c4c] text-white`}>{t('spxLibrary.create')}</Link>}

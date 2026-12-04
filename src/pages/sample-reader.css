@@ -2,7 +2,6 @@
   background-image: linear-gradient(#f8f1e3dc, #f8f1e3ef), url('/images/spx/storybook/arrival.webp');
   background-position: center top;
   background-size: cover;
-  background-attachment: fixed;
 }
 .sample-reader-shell { padding-bottom: 2rem; }
 .sample-reader-shell header { color: #344b50; }
@@ -48,13 +47,14 @@
 .sample-open:hover { background: #385566; transform: translateY(-2px); }
 .sample-personalize { width: min(100%, 24rem); margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #d9c6a7; color: #51493f; font-size: .9rem; }
 .sample-story { max-width: 38ch; margin-inline: auto; color: #26333b; font-size: clamp(1.125rem, 1.5vw, 1.35rem); line-height: 1.9; }
-.sample-controls { background: #f8f1e3f2; border-top: 1px solid #d8cdbb; }
+.sample-controls { background: #f8f1e3; border-top: 1px solid #d8cdbb; }
 .sample-fallback { width: min(55%, 220px); min-width: 140px; margin: auto; }
 @media (min-width: 48rem) {
   .sample-page { display: grid; grid-template-columns: 1fr 1fr; min-height: 32rem; }
   .sample-page--cover { margin-top: 2rem; }
   .sample-art { padding: 1.25rem; border-block-end: 0; border-inline-end: 1px solid #c9beab; }
   .sample-art-image, .sample-page--cover .sample-art-image { max-height: 70vh; }
+  .sample-page:not(.sample-page--cover) .sample-art-image { width: 100%; }
   .sample-copy { padding: clamp(2.5rem, 5vw, 4.5rem); box-shadow: inset 7px 0 10px -9px #5d4633; }
   [dir='rtl'] .sample-copy { box-shadow: inset -7px 0 10px -9px #5d4633; }
 }
