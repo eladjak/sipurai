@@ -83,7 +83,7 @@ export default function LandingNav() {
   };
 
   const renderLinks = (mobile = false) => navLinks.map(({ href, label, isRoute }) => {
-    const classes = `${hitArea} gap-1.5 text-gray-800 hover:text-purple-700 dark:text-gray-200 ${mobile ? 'w-full' : 'text-sm font-medium'}`;
+    const classes = `${hitArea} gap-1.5 text-gray-800 hover:text-purple-700 dark:text-gray-200 ${mobile ? 'w-full px-3 text-base font-semibold hover:bg-[#f4ead9]' : 'text-sm font-medium'}`;
     return isRoute ? (
       <Link key={href} to={href} onClick={closeMobile} className={classes}>
         <Newspaper className="h-4 w-4" aria-hidden="true" />
@@ -191,10 +191,13 @@ export default function LandingNav() {
         ref={mobilePanel}
         id="mobile-menu"
         hidden={!mobileMenuOpen}
-        className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t bg-white px-4 py-4 shadow-lg dark:bg-gray-900 lg:hidden"
+        className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[#e7d8bd] bg-[#fffaf0] px-4 pb-5 pt-4 shadow-lg dark:border-gray-700 dark:bg-gray-900 lg:hidden"
       >
+        <div className="mb-3 h-24 overflow-hidden rounded-xl border border-[#e8d6b8] bg-[#eadbc2] sm:h-32" aria-hidden="true">
+          <img src="/images/spx/storybook/arrival.webp" alt="" className="h-full w-full object-cover object-center" />
+        </div>
         <div className="space-y-1">{renderLinks(true)}</div>
-        <hr className="my-3 border-gray-200 dark:border-gray-700" />
+        <hr className="my-3 border-[#e7d8bd] dark:border-gray-700" />
         <div className="flex flex-wrap gap-2">{renderLanguages(true)}</div>
         <div className="mt-3 grid gap-2">{renderActions(true)}</div>
       </div>
