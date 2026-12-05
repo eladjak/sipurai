@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import demoBooks from '@/data/demoBooks';
+import './ShowcaseSection.css';
 
 export default function ShowcaseSection() {
   const { language, isRTL, t } = useI18n();
@@ -22,15 +23,15 @@ export default function ShowcaseSection() {
           </div>
         </div>
 
-        <div className="relative mt-5 rounded-t-[2rem] sm:mt-7 border border-[#d9c6a9] bg-[#eee2cd] px-3 pb-4 pt-3 shadow-[inset_0_2px_12px_rgba(87,58,37,0.08)] sm:px-8 sm:pt-5">
-          <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-3 sm:gap-8">
+        <div className="showcase-shelf relative mt-5 rounded-t-[2rem] sm:mt-7 border border-[#d9c6a9] bg-[#eee2cd] px-3 pb-4 pt-3 shadow-[inset_0_2px_12px_rgba(87,58,37,0.08)] sm:px-8 sm:pt-5">
+          <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-3 sm:gap-8">
             {demoBooks.map(book => (
               <Link key={book.id} to={`/samples/${book.id}`} className="group relative z-10 block min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6244]">
-                <article className="flex h-full items-center gap-4 sm:flex-col sm:items-stretch sm:gap-0">
-                  <div className="w-16 shrink-0 overflow-hidden rounded-s-md rounded-e-lg bg-[#d7c6ad] sm:w-full shadow-[3px_6px_12px_rgba(64,43,30,0.25)] ring-1 ring-[#72543d]/20 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 motion-safe:group-focus-visible:-translate-y-1">
+                <article className="flex h-full flex-col items-stretch gap-0">
+                  <div className="w-full shrink-0 overflow-hidden rounded-s-md rounded-e-lg bg-[#d7c6ad] shadow-[3px_6px_12px_rgba(64,43,30,0.25)] ring-1 ring-[#72543d]/20 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 motion-safe:group-focus-visible:-translate-y-1">
                     <img src={book.cover_image} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col py-1 sm:px-1 sm:py-4">
+                  <div className="flex min-w-0 flex-1 flex-col px-1 py-4">
                     <h3 className="text-base font-bold leading-snug sm:text-xl">{en ? book.title.en : book.title.he}</h3>
                     <span className="mt-auto inline-flex min-h-11 items-center whitespace-nowrap pt-1 text-sm font-semibold underline decoration-[#a57043] underline-offset-4 sm:text-base">{t('spxLibrary.shelfRead')}</span>
                   </div>
