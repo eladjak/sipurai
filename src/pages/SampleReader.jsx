@@ -25,6 +25,7 @@ export default function SampleReader() {
   const [enteredName, setEnteredName] = useState(null);
   const nameInput = useRef(null);
   const forwardRef = useRef(null);
+  const previousRef = useRef(null);
   const restoreForwardFocus = useRef(false);
   const touchStart = useRef(null);
   const bindForward = useCallback((control) => {
@@ -52,7 +53,8 @@ export default function SampleReader() {
   }, [id, page]);
 
   function go(next) {
-    restoreForwardFocus.current = document.activeElement === forwardRef.current;
+    restoreForwardFocus.current = document.activeElement === forwardRef.current ||
+      (next === 0 && document.activeElement === previousRef.current);
     setDirection(next > page ? 'forward' : 'back');
     setParams(next ? { page: String(next) } : {});
   }
@@ -93,8 +95,8 @@ export default function SampleReader() {
   }, [book, page, isRTL]);
 
   return (
-    <main dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen overflow-x-clip bg-[#f8f1e3] text-[#202b3c]">
-      <div className="mx-auto max-w-6xl px-5 pt-5 sm:px-8">
+    <main dir={isRTL ? 'rtl' : 'ltr'} className="sample-reader min-h-screen overflow-x-clip bg-[#f8f1e3] text-[#202b3c]">
+      <div className="sample-reader-shell mx-auto max-w-6xl px-5 pt-5 sm:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link to="/" className="inline-flex min-h-12 items-center"><Wordmark language={english ? 'en' : 'he'} /></Link>
           <Link to="/welcome#showcase" className="min-h-12 content-center underline underline-offset-4">{t('spxLibrary.allSamples')}</Link>
@@ -107,28 +109,28 @@ export default function SampleReader() {
           </section>
         ) : (
           <>
-            <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2">
-              <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-              <p role="status" aria-atomic="true" className="text-sm">{page === 0 ? t('spxLibrary.cover') : t('spxLibrary.pagePosition', { page, total: book.pages.length })}</p>
+            <div className="sample-heading">
+              {page > 0 && <h1>{title}</h1>}
+              <p role="status" aria-atomic="true" className={page === 0 ? 'sr-only' : 'sample-position'}>{page === 0 ? t('spxLibrary.cover') : t('spxLibrary.pagePosition', { page, total: book.pages.length })}</p>
             </div>
-            <article key={`${id}-${page}`} className={`sample-page sample-page--${direction} mt-5 overflow-hidden rounded-3xl bg-white shadow-xl md:grid md:grid-cols-2 ${page === 0 ? 'sample-page--cover' : ''}`}>
+            <article key={`${id}-${page}`} className={`sample-page sample-page--${direction} ${page === 0 ? 'sample-page--cover' : ''}`}>
               <div
-                className="flex min-h-72 items-center justify-center bg-[#d8e1da]"
+                className="sample-art"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
                 onTouchCancel={() => { touchStart.current = null; }}
               >
-                {brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="max-h-[65vh] w-full object-contain" />}
+                {brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="sample-art-image" />}
               </div>
-              <div className="flex min-h-64 flex-col justify-center p-6 sm:p-10">
-                <p className="text-xs font-bold tracking-widest text-[#846445]">{t('spxLibrary.story')}</p>
+              <div className="sample-copy">
                 {page === 0 ? (
                   <>
-                    <h2 className="mt-4 break-words text-3xl font-bold leading-tight">{title}</h2>
-                    <p className="mt-5 text-lg leading-relaxed">{t('spxLibrary.coverBody')}</p>
+                    <h1 className="sample-cover-title">{title}</h1>
+                    <p className="sample-cover-intro">{t('spxLibrary.coverBody')}</p>
+                    <button ref={bindForward} type="button" onClick={() => go(1)} className={`${button} sample-open`}>{t('spxLibrary.open')} <span aria-hidden="true">{isRTL ? '←' : '→'}</span></button>
                     {lead && (
-                      <div className="mt-5 grid gap-2">
+                      <div className="sample-personalize grid gap-2">
                         <label className="grid gap-2 font-semibold">
                           {t('spxLibrary.sampleName')}
                           <input ref={nameInput} dir="auto" className="min-h-12 min-w-0 rounded-xl border border-[#73818a] bg-[#fffaf0] px-3 focus-visible:outline-2 focus-visible:outline-amber-500"
@@ -142,15 +144,15 @@ export default function SampleReader() {
                       </div>
                     )}
                   </>
-                ) : <p className="mt-4 whitespace-pre-line break-words text-lg leading-loose">{personalize(english ? text.textEn : text.text)}</p>}
+                ) : <p className="sample-story whitespace-pre-line break-words">{personalize(english ? text.textEn : text.text)}</p>}
               </div>
             </article>
-            <nav aria-label={t('spxLibrary.pageNav')} className="sample-controls sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-between gap-2 py-3">
-              <button type="button" onClick={() => go(page - 1)} disabled={page === 0} className={`${button} border border-[#73818a] bg-[#f8f1e3] disabled:opacity-40`}>{t('spxLibrary.previous')}</button>
+            {page > 0 && <nav aria-label={t('spxLibrary.pageNav')} className="sample-controls sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-between gap-2 py-3">
+              <button ref={previousRef} type="button" onClick={() => go(page - 1)} className={`${button} border border-[#73818a] bg-[#f8f1e3]`}>{t('spxLibrary.previous')}</button>
               {page < book.pages.length ? (
-                <button ref={bindForward} type="button" onClick={() => go(page + 1)} className={`${button} bg-[#263c4c] text-white`}>{page === 0 ? t('spxLibrary.open') : t('spxLibrary.next')}</button>
+                <button ref={bindForward} type="button" onClick={() => go(page + 1)} className={`${button} bg-[#263c4c] text-white`}>{t('spxLibrary.next')}</button>
               ) : <Link ref={bindForward} to={isNewShell() ? '/new' : '/BookWizard'} className={`${button} bg-[#263c4c] text-white`}>{t('spxLibrary.create')}</Link>}
-            </nav>
+            </nav>}
           </>
         )}
       </div>
