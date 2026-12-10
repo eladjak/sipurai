@@ -5,7 +5,8 @@
  * Offline navigations get a standalone page with no bundle dependencies.
  */
 
-const CACHE_VERSION = 'sipurai-v6';
+// v7: drops any cache that could hold text/html answered for a JS/CSS URL during a deploy window.
+const CACHE_VERSION = 'sipurai-v7';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 
@@ -117,14 +118,25 @@ function safePut(event, cacheName, key, response) {
 }
 
 async function cacheFirst(event, request, cacheName) {
+  const kind = assetKind(new URL(request.url));
   const cached = await safeMatch(cacheName, request);
-  if (cached) return cached;
+  if (cached) {
+    if (matchesKind(cached, kind)) return cached;
+    // Poisoned entry (e.g. the HTML fallback stored for a JS URL): evict it and go to the network.
+    try {
+      const cache = await caches.open(cacheName);
+      await cache.delete(request);
+    } catch {
+      // ignore: we still go to the network below
+    }
+  }
 
   try {
     const response = await fetch(request);
     // A missing bundle can be rewritten to index.html with HTTP 200.
     const isHtml = /^text\/html\b/i.test(response.headers.get('Content-Type') || '');
-    if (isCacheable(response) && (!isHtml || new URL(request.url).pathname === OFFLINE_URL)) {
+    const okType = matchesKind(response, kind);
+    if (isCacheable(response) && okType && (!isHtml || new URL(request.url).pathname === OFFLINE_URL)) {
       safePut(event, cacheName, request, response.clone());
     }
     return response;
@@ -146,6 +158,22 @@ async function navigationHandler(request) {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+// 'js' | 'css' for bundles, null for everything else (images, fonts, shell files).
+function assetKind(url) {
+  if (/\.js$/i.test(url.pathname)) return 'js';
+  if (/\.css$/i.test(url.pathname)) return 'css';
+  return null;
+}
+
+// A JS URL must answer JavaScript, a CSS URL must answer text/css, and no asset
+// request may ever be text/html (that is the server's fallback page).
+function matchesKind(response, kind) {
+  const type = (response.headers.get('Content-Type') || '').toLowerCase();
+  if (kind === 'js') return /javascript|ecmascript/.test(type);
+  if (kind === 'css') return /^text\/css\b/.test(type);
+  return true;
+}
 
 // Only complete (200) responses that did not ask to stay out of persistent caches.
 function isCacheable(response) {
