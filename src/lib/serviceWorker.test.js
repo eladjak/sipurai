@@ -107,7 +107,7 @@ describe('service worker privacy contract', () => {
   });
 
   it.each(['no-store', 'private, max-age=60', 'No-Store'])('does not cache a response with Cache-Control: %s', async (cc) => {
-    const sw = loadWorker({ fetchImpl: net(() => new Response('x', { status: 200, headers: { 'Cache-Control': cc } })) });
+    const sw = loadWorker({ fetchImpl: net(() => new Response('x', { status: 200, headers: { 'Cache-Control': cc, 'Content-Type': 'application/javascript' } })) });
     await sw.doFetch('/assets/app.js');
     await sw.doFetch('/images/cover.png');
     await sw.fire('fetch', { request: navRequest('/some/page') });
@@ -137,7 +137,7 @@ describe('service worker privacy contract', () => {
   });
 
   it('still caches static assets and serves them offline', async () => {
-    const sw = loadWorker({ fetchImpl: net(() => new Response('js', { status: 200, headers: { 'Cache-Control': 'public, max-age=31536000' } })) });
+    const sw = loadWorker({ fetchImpl: net(() => new Response('js', { status: 200, headers: { 'Cache-Control': 'public, max-age=31536000', 'Content-Type': 'application/javascript' } })) });
     const first = await sw.doFetch('/assets/app.js');
     expect(first.responded).toBe(true);
     expect(sw.allCachedUrls()).toContain(ORIGIN + '/assets/app.js');
@@ -173,7 +173,7 @@ describe('service worker privacy contract', () => {
     '/assets/index-D74aj6bk.js', '/assets/style-abc.css', '/fonts/Heebo-Regular.ttf', '/icons/icon-192x192.jpg',
     '/images/hero-banner.jpg', '/demo/demo-brave-fox/cover.webp', '/icons/storybook-favicon.svg', '/manifest.json',
   ])('allowlisted static file is cached and replayed offline: %s', async (p) => {
-    const sw = loadWorker({ fetchImpl: net(() => new Response('STATIC', { status: 200 })) });
+    const sw = loadWorker({ fetchImpl: net(() => new Response('STATIC', { status: 200, headers: { 'Content-Type': p.endsWith('.css') ? 'text/css' : p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } })) });
     await sw.doFetch(p);
     expect(sw.allCachedUrls()).toContain(ORIGIN + p);
     online = false;
@@ -208,12 +208,13 @@ describe('service worker privacy contract', () => {
     expect((await sw.nav(url)).responded).toBe(false);
   });
 
-  it('does not store an HTML rewrite under a missing bundle URL', async () => {
+  it.each(['js', 'css'])('never returns or stores HTML for missing .%s bundles', async (ext) => {
     const sw = loadWorker({ fetchImpl: net(() => new Response('<html>app</html>', {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     })) });
-    const asset = await sw.doFetch('/assets/missing-bundle.js');
-    expect(await asset.value.text()).toBe('<html>app</html>');
+    const asset = await sw.doFetch(`/assets/missing-bundle.${ext}`);
+    expect(asset.value.status).toBe(502);
+    expect(await asset.value.text()).not.toContain('<html>');
     expect(sw.allCachedUrls()).toEqual([]);
   });
 
@@ -226,7 +227,7 @@ describe('service worker privacy contract', () => {
   });
 
   it('a broken cache never breaks a request the network can serve', async () => {
-    const sw = loadWorker({ failOpen: true, fetchImpl: net(() => new Response('live', { status: 200 })) });
+    const sw = loadWorker({ failOpen: true, fetchImpl: net(() => new Response('live', { status: 200, headers: { 'Content-Type': 'application/javascript' } })) });
     const asset = await sw.doFetch('/assets/app.js');
     expect(await asset.value.text()).toBe('live');
     const page = await sw.nav('/library');
