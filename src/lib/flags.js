@@ -10,3 +10,4 @@ export const isNewShell = () => NEW_SHELL;
 
 // The owner workspace is on by default. Set exactly "false" to roll back.
 export const isUnifiedBookEditor = () => import.meta.env.VITE_UNIFIED_BOOK_EDITOR !== "false";
+export const isStoryCrossing = () => import.meta.env.VITE_STORY_CROSSING === true;

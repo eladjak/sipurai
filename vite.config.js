@@ -5,6 +5,11 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig({
   logLevel: 'error', // Suppress warnings, only show errors
+  define: {
+    'import.meta.env.VITE_STORY_CROSSING': JSON.stringify(
+      process.env.VERCEL_ENV === 'preview' && process.env.VITE_STORY_CROSSING !== 'false'
+    ),
+  },
   plugins: [
     react(),
   ],

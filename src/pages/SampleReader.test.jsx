@@ -1,3 +1,4 @@
+import { isStoryCrossing } from '@/lib/flags';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
@@ -13,7 +14,7 @@ vi.mock('@/components/i18n/i18nProvider', async () => {
   }) };
 });
 vi.mock('@/components/brand/Wordmark', () => ({ Wordmark: () => <span>Sipurai</span> }));
-vi.mock('@/lib/flags', () => ({ isNewShell: () => false }));
+vi.mock('@/lib/flags', () => ({ isNewShell: () => false, isStoryCrossing: vi.fn(() => false) }));
 function Location() { const location = useLocation(); return <output data-testid="url">{location.search}</output>; }
 function open(path) { return render(<MemoryRouter initialEntries={[path]}><Location /><Routes><Route path="/samples/:id" element={<SampleReader />} /></Routes></MemoryRouter>); }
 describe('public sample catalogue', () => {
@@ -113,4 +114,41 @@ describe('public sample catalogue', () => {
     }
   });
 
+});
+
+describe('optional fox crossing', () => {
+  const fox = '/samples/demo-brave-fox';
+  it('keeps the plain cover when disabled', () => {
+    open(fox);
+    expect(document.querySelector('.crossing')).toBeNull();
+    expect(document.querySelector('.sample-open')).toBeTruthy();
+  });
+  it('returns to each path and keeps the original story accessible', () => {
+    vi.mocked(isStoryCrossing).mockReturnValue(true);
+    try {
+      open(fox);
+      for (const path of ['lake', 'dance']) {
+        const choice = document.querySelectorAll('.crossing-paths button')[path === 'lake' ? 0 : 1];
+        fireEvent.click(choice);
+        expect(document.querySelector('.crossing-forest img').getAttribute('src')).toContain(path + '.webp');
+        expect(document.activeElement).toBe(document.querySelector('.crossing-paths button'));
+        fireEvent.click(document.activeElement);
+        expect(document.querySelector('[data-scene="fork"]')).toBeTruthy();
+        expect(document.activeElement.textContent).toBe(choice.textContent);
+      }
+      fireEvent.click(document.querySelector('.sample-open'));
+      expect(screen.getByText(books.find(book => book.id === 'demo-brave-fox').pages[0].text)).toBeTruthy();
+      expect(document.querySelector('.crossing')).toBeNull();
+    } finally { vi.mocked(isStoryCrossing).mockReturnValue(false); }
+  });
+  it('drops the crossing when the picture cannot load', () => {
+    vi.mocked(isStoryCrossing).mockReturnValue(true);
+    try {
+      open(fox);
+      fireEvent.error(document.querySelector('.crossing-forest img'));
+      expect(document.querySelector('.crossing')).toBeNull();
+      fireEvent.click(document.querySelector('.sample-open'));
+      expect(screen.getByTestId('url').textContent).toBe('?page=1');
+    } finally { vi.mocked(isStoryCrossing).mockReturnValue(false); }
+  });
 });

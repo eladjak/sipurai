@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import { Wordmark } from '@/components/brand/Wordmark';
-import { isNewShell } from '@/lib/flags';
+import { isNewShell, isStoryCrossing } from '@/lib/flags';
 import books from '@/data/demoBooks';
 import './sample-reader.css';
+import './story-crossing.css';
+import { Moon, Sparkles, Undo2 } from 'lucide-react';
 
 const button = 'inline-flex min-h-12 items-center justify-center rounded-full px-5 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500';
 const leadNames = {
@@ -36,6 +38,25 @@ export default function SampleReader() {
   }, []);
   const raw = Number(params.get('page') || 0);
   const page = Number.isInteger(raw) ? Math.max(0, Math.min(book?.pages.length || 0, raw)) : 0;
+  const [path, setPath] = useState('fork');
+  const crossing = isStoryCrossing() &&
+    page === 0 && isRTL && !english && !brokenImage && book?.crossing;
+  const scene = crossing?.[path];
+  const choiceRef = useRef(null);
+  const lastPath = useRef('lake');
+  const restoreChoice = useRef(false);
+
+  function choose(next) {
+    if (next !== 'fork') lastPath.current = next;
+    restoreChoice.current = true;
+    setPath(next);
+  }
+
+  useEffect(() => {
+    if (restoreChoice.current) choiceRef.current?.focus({ preventScroll: true });
+    restoreChoice.current = false;
+  }, [path]);
+
   const text = book?.pages[page - 1];
   const name = enteredName?.bookId === id ? enteredName.value : '';
   const lead = leadNames[id]?.[english ? 'en' : 'he'];
@@ -46,6 +67,7 @@ export default function SampleReader() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
     setBrokenImage(false);
+    setPath('fork');
     if (restoreForwardFocus.current) {
       forwardRef.current?.focus();
       restoreForwardFocus.current = false;
@@ -113,7 +135,7 @@ export default function SampleReader() {
               {page > 0 && <h1>{title}</h1>}
               <p role="status" aria-atomic="true" className={page === 0 ? 'sr-only' : 'sample-position'}>{page === 0 ? t('spxLibrary.cover') : t('spxLibrary.pagePosition', { page, total: book.pages.length })}</p>
             </div>
-            <article key={`${id}-${page}`} className={`sample-page sample-page--${direction} ${page === 0 ? 'sample-page--cover' : ''}`}>
+            <article key={`${id}-${page}`} className={`sample-page ${scene ? 'crossing' : ''} sample-page--${direction} ${page === 0 ? 'sample-page--cover' : ''}`}>
               <div
                 className="sample-art"
                 onTouchStart={handleTouchStart}
@@ -121,13 +143,39 @@ export default function SampleReader() {
                 onTouchEnd={handleTouchEnd}
                 onTouchCancel={() => { touchStart.current = null; }}
               >
-                {brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="sample-art-image" />}
+                {scene ? (
+                  <div className="crossing-forest" key={path} data-scene={path}>
+                    <img src={`/demo/${id}/${path}.webp`} alt={personalize(scene.alt)}
+                      width="720" height="538" onError={() => setBrokenImage(true)} />
+                    <span className="crossing-lights" aria-hidden="true" />
+                  </div>
+                ) : brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="sample-art-image" />}
               </div>
               <div className="sample-copy">
                 {page === 0 ? (
                   <>
                     <h1 className="sample-cover-title">{title}</h1>
-                    <p className="sample-cover-intro">{t('spxLibrary.coverBody')}</p>
+                    {scene ? (
+                      <div className="crossing-story">
+                        <div aria-live="polite" aria-atomic="true">
+                          <h2>{scene.title}</h2>
+                          <p>{personalize(scene.text)}</p>
+                        </div>
+                        <div className="crossing-paths">
+                          {path === 'fork' ? ['lake', 'dance'].map(key => {
+                            const Icon = key === 'lake' ? Moon : Sparkles;
+                            return <button key={key} type="button" ref={lastPath.current === key ? choiceRef : null}
+                              onClick={() => choose(key)}>
+                              <Icon size={19} aria-hidden="true" />{crossing[key].label}
+                            </button>;
+                          }) : (
+                            <button type="button" ref={choiceRef} onClick={() => choose('fork')}>
+                              <Undo2 size={19} aria-hidden="true" />{crossing.back}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : <p className="sample-cover-intro">{t('spxLibrary.coverBody')}</p>}
                     <button ref={bindForward} type="button" onClick={() => go(1)} className={`${button} sample-open`}>{t('spxLibrary.open')} <span aria-hidden="true">{isRTL ? '←' : '→'}</span></button>
                     {lead && (
                       <div className="sample-personalize grid gap-2">

@@ -1,3 +1,5 @@
+import { foxCrossing } from './foxCrossing';
+
 /**
  * Demo books for Sipurai's Showcase section.
  * These are complete sample stories that visitors can browse through
@@ -110,6 +112,7 @@ const demoBooks = [
   },
   {
     id: 'demo-brave-fox',
+    crossing: foxCrossing,
     title: {
       he: 'השועל האמיץ הקטן',
       en: 'The Brave Little Fox',
