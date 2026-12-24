@@ -33,8 +33,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .crossing-forest img { animation: forest-reveal .6s ease-out both; }
+  .crossing-forest[data-scene=lake] img { animation-name: moonlight; }
+  .crossing-forest[data-scene=dance] img { animation-name: fireflies; }
+  @keyframes moonlight { from { filter: brightness(1.22); transform: scale(1.03); } }
+  @keyframes fireflies { from { filter: brightness(1.16); transform: scale(1.04); } }
   .crossing-lights { animation: light-rise 2.3s ease-in-out alternate 2; }
   .crossing-lights::before { animation: light-rise 1.7s ease-in-out alternate 2; }
-  @keyframes forest-reveal { from { opacity: .35; transform: scale(1.045); } }
+  @keyframes forest-reveal { from { opacity: .8; transform: scale(1.045); } }
   @keyframes light-rise { from { opacity: .12; translate: 0 12px; } to { opacity: 1; translate: -5px -5px; } }
 }

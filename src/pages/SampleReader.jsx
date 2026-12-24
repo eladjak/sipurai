@@ -144,10 +144,10 @@ export default function SampleReader() {
                 onTouchCancel={() => { touchStart.current = null; }}
               >
                 {scene ? (
-                  <div className="crossing-forest" key={path} data-scene={path}>
+                  <div className="crossing-forest" data-scene={path}>
                     <img src={`/demo/${id}/${path}.webp`} alt={personalize(scene.alt)}
                       width="720" height="538" onError={() => setBrokenImage(true)} />
-                    <span className="crossing-lights" aria-hidden="true" />
+                    <span key={path} className="crossing-lights" aria-hidden="true" />
                   </div>
                 ) : brokenImage ? <FallbackArt /> : <img src={page ? text.image : book.cover_image} onError={() => setBrokenImage(true)} alt="" className="sample-art-image" />}
               </div>

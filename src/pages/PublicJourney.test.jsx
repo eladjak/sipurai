@@ -6,7 +6,7 @@ import SampleReader from './SampleReader';
 import SignIn from './SignIn';
 import SignUp from './SignUp';
 const state = vi.hoisted(() => ({ user: false, shell: false }));
-vi.mock('@/lib/flags', () => ({ isNewShell: () => state.shell }));
+vi.mock('@/lib/flags', () => ({ isNewShell: () => state.shell, isStoryCrossing: () => false }));
 vi.mock('@/components/i18n/i18nProvider', async () => { const locale = (await import('@/components/i18n/locales/he/spxLibrary')).default; return { useI18n: () => ({ language:'hebrew', isRTL:true, t: key => key.split('.').reduce((v,p)=>v?.[p],locale) || key }) }; });
 vi.mock('@clerk/clerk-react', async () => {
  const React = await import('react'); const { Link, useNavigate, useLocation } = await import('react-router-dom');
