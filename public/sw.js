@@ -136,7 +136,13 @@ async function cacheFirst(event, request, cacheName) {
     // A missing bundle can be rewritten to index.html with HTTP 200.
     const isHtml = /^text\/html\b/i.test(response.headers.get('Content-Type') || '');
     const okType = matchesKind(response, kind);
-    if (isCacheable(response) && okType && (!isHtml || new URL(request.url).pathname === OFFLINE_URL)) {
+    if (!okType) {
+      return new Response('Unexpected asset type', {
+        status: 502,
+        headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
+      });
+    }
+    if (isCacheable(response) && (!isHtml || new URL(request.url).pathname === OFFLINE_URL)) {
       safePut(event, cacheName, request, response.clone());
     }
     return response;
@@ -170,8 +176,8 @@ function assetKind(url) {
 // request may ever be text/html (that is the server's fallback page).
 function matchesKind(response, kind) {
   const type = (response.headers.get('Content-Type') || '').toLowerCase();
-  if (kind === 'js') return /javascript|ecmascript/.test(type);
-  if (kind === 'css') return /^text\/css\b/.test(type);
+  if (kind === 'js') return /^(?:application|text)\/(?:x-)?(?:javascript|ecmascript)\s*(?:;|$)/.test(type);
+  if (kind === 'css') return /^text\/css\s*(?:;|$)/.test(type);
   return true;
 }
 
