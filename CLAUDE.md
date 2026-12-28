@@ -1,5 +1,7 @@
 # Sipurai - Project Instructions
 
+@AGENTS.md
+
 ## Project Overview
 **Sipurai** (formerly EY.AI Kids Playground) - פלטפורמה מקיפה ליצירה, שיתוף והדפסת ספרי ילדים מותאמים אישית עם AI.
 **Domain:** https://sipurai.ai | **Analytics:** https://analytics.sipurai.ai

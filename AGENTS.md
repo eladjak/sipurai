@@ -1,0 +1,30 @@
+# Sipurai contributor workflow
+
+## Before editing
+
+- Record a measurable user outcome, the acceptance check, and who will verify it.
+- Identify the base revision, affected files, and the smallest reversible change.
+- Define the rollback target and how to confirm recovery without undoing unrelated work.
+
+## Local verification
+
+- Run `npm run lint`, `npm test`, `npm run typecheck:gate`, and `npm run build`.
+- For browser flows, use `npm run test:e2e` with [playwright.config.js](playwright.config.js).
+- See [.github/workflows](.github/workflows) for the automated gates.
+- For docs-only changes, validate links and diff scope and run the applicable automated checks.
+- Record each check and its result. Flag anything blocked and the reason.
+
+## Review and release
+
+- Require green automated checks for the candidate and one review by someone who did not build it.
+- For sensitive changes, require that reviewer's explicit approval of the final revision and a restorable backup where data changes.
+- For an authorized release, use the deployment guidance in [CLAUDE.md](CLAUDE.md) and [vercel.json](vercel.json).
+- The authorized releaser verifies the acceptance journey on phone and desktop in preview or live and records the revision and observations.
+- After deployment, verify the live result. If it fails, use the scoped rollback and verify recovery.
+
+## Authority and privacy
+
+- Keep sign-in, contact data, keys, deployment, messages, live databases, and payments within the existing authorization.
+- Use approved test environments and synthetic data for verification.
+- Keep secrets, personal details, and private infrastructure out of changes and evidence.
+- Escalate when the next step requires authority outside the task.
