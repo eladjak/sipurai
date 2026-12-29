@@ -325,18 +325,19 @@ export default function FeedbackPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white/80 hover:text-white hover:bg-white/15 rounded-xl"
+                className="min-h-11 min-w-11 text-white/80 hover:text-white hover:bg-white/15 rounded-xl"
                 onClick={() => navigate(createPageUrl("Library"))}
+                aria-label={t("common.back")}
               >
                 {isRTL ? (
-                  <ArrowRight className="h-5 w-5" />
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 ) : (
-                  <ArrowLeft className="h-5 w-5" />
+                  <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 )}
               </Button>
               <div>
                 <h1 className="text-2xl font-bold text-white font-heading flex items-center gap-2">
-                  <MessageSquare className="h-6 w-6" />
+                  <MessageSquare className="h-6 w-6" aria-hidden="true" />
                   {t("feedback.title").replace("{{bookTitle}}", book?.title || "")}
                   <Badge variant="outline" className="ms-2 text-xs border-white/30 text-white/90 bg-white/10">
                     {allFeedback.length} {t("feedback.total")}

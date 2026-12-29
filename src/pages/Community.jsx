@@ -467,14 +467,14 @@ export default function CommunityPage() {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className={`${isRTL ? 'pr-9' : 'pl-9'} rounded-2xl border-purple-100 dark:border-purple-900/30
+              className={`${isRTL ? 'pr-9 pl-12' : 'pl-9 pr-12'} rounded-2xl border-purple-100 dark:border-purple-900/30
                 focus:ring-2 focus:ring-purple-400/40 focus:border-purple-400 dark:focus:border-purple-500 h-11`}
             />
             {searchQuery && (
               <Button
                 variant="ghost"
                 size="icon"
-                className={`absolute ${isRTL ? 'left-1' : 'right-1'} top-1/2 -translate-y-1/2 h-7 w-7`}
+                className={`absolute ${isRTL ? 'left-0' : 'right-0'} top-1/2 -translate-y-1/2 min-h-11 min-w-11`}
                 onClick={() => setSearchQuery("")}
                 aria-label={t("community.clearFilters")}
               >

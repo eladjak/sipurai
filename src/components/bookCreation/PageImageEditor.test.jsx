@@ -1,0 +1,26 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import PageImageEditor from './PageImageEditor';
+
+describe('PageImageEditor', () => {
+  it('renders Hebrew prompt tags in RTL mode with accessible touch targets', () => {
+    const onPromptChange = vi.fn();
+    render(
+      <PageImageEditor
+        currentPageImagePrompt=""
+        onPromptChange={onPromptChange}
+        onRegenerateImage={vi.fn()}
+        isGenerating={false}
+        isRTL
+        t={(key) => key}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /book\.editPageImage/i }));
+
+    const characterBtn = screen.getByRole('button', { name: '+דמות' });
+    expect(characterBtn.className).toContain('min-h-11');
+    fireEvent.click(characterBtn);
+    expect(onPromptChange).toHaveBeenCalledWith('דמות: ');
+  });
+});

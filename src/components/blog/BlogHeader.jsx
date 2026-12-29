@@ -49,7 +49,7 @@ function BlogHeader({
           {t("blog.subtitle")}
         </p>
         {totalPosts > 0 && (
-          <p className="text-sm text-gray-400 dark:text-gray-500">
+          <p className="text-sm text-gray-600 dark:text-gray-300">
             {totalPosts} {t("blog.postsCount")}
           </p>
         )}
@@ -85,7 +85,7 @@ function BlogHeader({
           {/* "All" pill */}
           <button
             onClick={() => onCategoryChange?.("")}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+            className={`px-4 py-2.5 min-h-11 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
               !selectedCategory
                 ? "bg-purple-600 text-white shadow-md shadow-purple-200 dark:shadow-purple-900/30"
                 : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-300"
@@ -104,7 +104,7 @@ function BlogHeader({
               <button
                 key={slug}
                 onClick={() => handleCategoryClick(slug)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
+                className={`px-4 py-2.5 min-h-11 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 ${
                   isActive
                     ? "bg-purple-600 text-white shadow-md shadow-purple-200 dark:shadow-purple-900/30"
                     : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-300"

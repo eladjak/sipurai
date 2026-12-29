@@ -41,7 +41,7 @@ export default function WizardProgress({ steps, currentStep, onStepClick, isRTL 
                       ? "bg-gradient-to-br from-green-400 to-emerald-500 text-white shadow-lg shadow-green-200/60 cursor-pointer"
                       : isActive
                         ? "bg-gradient-to-br from-purple-500 via-indigo-500 to-violet-600 text-white shadow-xl shadow-purple-300/60 ring-4 ring-purple-200 dark:ring-purple-800"
-                        : "bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-default"
+                        : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 cursor-default"
                     }
                   `}
                   whileHover={isClickable ? { scale: 1.1, rotate: 3 } : {}}
@@ -68,7 +68,7 @@ export default function WizardProgress({ steps, currentStep, onStepClick, isRTL 
                       ? "text-purple-700 dark:text-purple-300"
                       : isCompleted
                         ? "text-green-600 dark:text-green-400"
-                        : "text-gray-400 dark:text-gray-500"
+                        : "text-gray-600 dark:text-gray-300"
                     }
                   `}
                   initial={{ opacity: 0 }}

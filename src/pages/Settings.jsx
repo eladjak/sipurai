@@ -551,7 +551,7 @@ export default function Settings() {
                 <div className="flex items-center justify-between gap-4">
                   <div className="text-start">
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{t("settings.darkMode")}</p>
-                    <p className="text-xs text-gray-400">{tempSettings.dark_mode ? t("settings.appearance.darkModeOn") : t("settings.appearance.darkModeOff")}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300">{tempSettings.dark_mode ? t("settings.appearance.darkModeOn") : t("settings.appearance.darkModeOff")}</p>
                   </div>
                   <button
                     onClick={() => updateTempSetting("dark_mode", !tempSettings.dark_mode)}
