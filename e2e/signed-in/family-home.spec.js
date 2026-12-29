@@ -138,8 +138,8 @@ for (const width of [375, 1280]) {
     await expect(reader.locator('.reader-leaf')).toHaveAttribute('dir', 'rtl');
     for (const target of [
       picker,
-      reader.getByRole('button', { name: 'הקודם', exact: true }),
-      reader.getByRole('button', { name: 'הבא', exact: true }),
+      reader.locator('button.reader-turn').and(page.getByRole('button', { name: 'הקודם', exact: true })),
+      reader.locator('button.reader-turn').and(page.getByRole('button', { name: 'הבא', exact: true })),
     ]) {
       await expect(target).toBeVisible();
       const box = await target.boundingBox();
@@ -162,7 +162,7 @@ for (const width of [375, 1280]) {
     const ideaBody = (await page.locator('#home-idea-title + p').textContent()).trim();
     await page.getByRole('link', { name: 'מתחילים עם הרעיון הזה' }).click();
     await expect(page).toHaveURL(/\/BookWizard$/);
-    await expect(page.locator('textarea').first()).toHaveValue(`${ideaTitle} — ${ideaBody}`);
+    await expect(page.locator('textarea').first()).toHaveValue(`${ideaTitle}: ${ideaBody}`);
     await snapshot(page, testInfo, `home-idea-in-wizard-${width}`);
 
     await page.goto('/BookCreation?id=fixture-foreign');
@@ -183,7 +183,7 @@ for (const width of [375, 1280]) {
 
     const customTopic = page.getByRole('radio', { name: 'רעיון משלי', exact: true });
     await customTopic.locator('..').click();
-    const idea = page.getByRole('textbox', { name: 'ספר לנו על הרעיון שלך:' });
+    const idea = page.getByRole('textbox', { name: 'ספרו לנו על הרעיון שלכם:' });
     const typedIdea = 'שועלה מוצאת מפה בדרך לירח';
     await idea.fill(typedIdea);
     const animals = page.getByRole('radio', { name: 'חיות', exact: true });
@@ -192,7 +192,7 @@ for (const width of [375, 1280]) {
     await customTopic.locator('..').click();
     await expect(idea).toHaveValue(typedIdea);
 
-    const savedIdeas = page.getByRole('button', { name: 'השתמש ברעיון שמור' });
+    const savedIdeas = page.getByRole('button', { name: 'רעיון ששמרתם' });
     data.ideasFail = true;
     await savedIdeas.click();
     const savedError = page.getByRole('alert').filter({ hasText: 'לא הצלחנו לפתוח את הרעיונות ששמרתם.' });

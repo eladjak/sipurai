@@ -36,11 +36,11 @@ export default function WizardProgress({ steps, currentStep, onStepClick, isRTL 
                   disabled={!isClickable}
                   className={`
                     relative w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center
-                    font-bold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500
+                    font-bold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b88635]
                     ${isCompleted
                       ? "bg-gradient-to-br from-green-400 to-emerald-500 text-white shadow-lg shadow-green-200/60 cursor-pointer"
                       : isActive
-                        ? "bg-gradient-to-br from-purple-500 via-indigo-500 to-violet-600 text-white shadow-xl shadow-purple-300/60 ring-4 ring-purple-200 dark:ring-purple-800"
+                        ? "bg-[#151a39] text-[#f5d5a2] shadow-lg ring-4 ring-[#f5d5a2] dark:ring-[#784b0f]"
                         : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 cursor-default"
                     }
                   `}
@@ -65,7 +65,7 @@ export default function WizardProgress({ steps, currentStep, onStepClick, isRTL 
                   className={`
                     text-xs md:text-sm font-semibold text-center max-w-[72px] md:max-w-[90px] leading-tight
                     ${isActive
-                      ? "text-purple-700 dark:text-purple-300"
+                      ? "text-[#784b0f] dark:text-[#f5d5a2]"
                       : isCompleted
                         ? "text-green-600 dark:text-green-400"
                         : "text-gray-600 dark:text-gray-300"

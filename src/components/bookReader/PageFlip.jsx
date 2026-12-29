@@ -98,10 +98,10 @@ function PageFlip({
             className={[
               "reader-turn reader-turn-left absolute -translate-y-1/2",
               "flex items-center justify-center",
-              "rounded-full bg-[#2b1b43] shadow-md text-[#fff4df]",
-              "motion-safe:transition-colors hover:bg-[#4b2f73]",
+              "rounded-full bg-[#151a39] shadow-md text-[#fff7e6]",
+              "motion-safe:transition-colors hover:bg-[#1f2752]",
               "aria-disabled:opacity-30",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a56c36]",
               "z-10"
             ].join(" ")}
           >
@@ -118,10 +118,10 @@ function PageFlip({
             className={[
               "reader-turn reader-turn-right absolute -translate-y-1/2",
               "flex items-center justify-center",
-              "rounded-full bg-[#2b1b43] shadow-md text-[#fff4df]",
-              "motion-safe:transition-colors hover:bg-[#4b2f73]",
+              "rounded-full bg-[#151a39] shadow-md text-[#fff7e6]",
+              "motion-safe:transition-colors hover:bg-[#1f2752]",
               "aria-disabled:opacity-30",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a56c36]",
               "z-10"
             ].join(" ")}
           >

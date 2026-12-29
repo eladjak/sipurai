@@ -61,13 +61,13 @@ function CharacterChip({ characterId, allCharacters, language, onRemove }) {
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.8 }}
       transition={{ duration: 0.18 }}
-      className="inline-flex items-center gap-1.5 bg-white dark:bg-gray-800 rounded-full pl-1 pr-2.5 py-1 border border-purple-200 dark:border-purple-800 shadow-sm"
+      className="inline-flex items-center gap-1.5 bg-white dark:bg-gray-800 rounded-full pl-1 pr-2.5 py-1 border border-[#e6dac4] dark:border-white/15 shadow-sm"
     >
-      <Avatar className="h-6 w-6 ring-1 ring-purple-300">
+      <Avatar className="h-6 w-6 ring-1 ring-[#b88635]">
         {char.avatar ? (
           <AvatarImage src={char.avatar} alt="" />
         ) : (
-          <AvatarFallback className="text-xs bg-purple-100 dark:bg-purple-900">
+          <AvatarFallback className="text-xs bg-[#fff3d6] dark:bg-[#3a2e16]">
             {char.emoji || char.name?.[0] || "?"}
           </AvatarFallback>
         )}
@@ -210,7 +210,7 @@ export default function SceneCard({
             className="mb-2 flex items-center gap-2"
           >
             <Users
-              className="h-4 w-4 text-purple-600"
+              className="h-4 w-4 text-[#784b0f]"
               aria-hidden="true"
             />
             <Label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
@@ -250,7 +250,7 @@ export default function SceneCard({
                 key={`add-${c.id}`}
                 onClick={() => handleAddChar(c.id)}
                 aria-label={`${labels.addChar}: ${c.name}`}
-                className="inline-flex min-h-11 items-center gap-1.5 px-2.5 py-1 rounded-full border border-dashed border-gray-300 dark:border-gray-600 text-xs font-medium text-gray-500 dark:text-gray-400 hover:border-purple-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2.5 py-1 rounded-full border border-dashed border-gray-300 dark:border-gray-600 text-xs font-medium text-gray-500 dark:text-gray-400 hover:border-[#e6dac4] hover:text-[#784b0f] dark:hover:text-[#f5d5a2] hover:bg-[#fff3d6] dark:hover:bg-[#3a2e16] transition-colors"
               >
                 <span className="text-base leading-none" aria-hidden="true">
                   {c.emoji || "+"}
@@ -335,7 +335,7 @@ export default function SceneCard({
               size="sm"
               onClick={onRegenerate}
               disabled={isRegenerating}
-              className="min-h-11 gap-1.5 text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-950/30"
+              className="min-h-11 gap-1.5 text-[#784b0f] hover:text-[#784b0f] hover:bg-[#fff3d6] dark:hover:bg-[#3a2e16]"
               aria-label={labels.regenerate}
             >
               {isRegenerating ? (

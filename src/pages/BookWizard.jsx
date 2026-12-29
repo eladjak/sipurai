@@ -141,6 +141,10 @@ function BookWizardSession() {
   // Step 2.5: Story Structure (scene-by-scene spine)
   // Each scene: { id, role, title, description, characters: string[], illustration_prompt }
   const [scenes, setScenes] = useState([]);
+  // Which topic the outline and the scenes were written for, to notice a later change of topic.
+  const [outlineTopic, setOutlineTopic] = useState(null);
+  const [scenesTopic, setScenesTopic] = useState(null);
+  const topicText = selectedTopic === "custom" && customIdea ? customIdea : selectedTopic;
 
   // Creation progress
   const [creationProgress, setCreationProgress] = useState(null);
@@ -218,6 +222,8 @@ function BookWizardSession() {
       scenes,
       bookData,
       generatedOutline,
+      outlineTopic,
+      scenesTopic,
       useRhyming,
       rhymeSettings,
       _attemptId: attemptId || null,
@@ -233,7 +239,7 @@ function BookWizardSession() {
     } catch {
       return false;
     }
-  }, [currentStep, selectedTopic, customIdea, importedIdeaFields, selectedCharacters, scenes, bookData, generatedOutline, useRhyming, rhymeSettings, isCreating, activeDraftKey, ownerId]);
+  }, [currentStep, selectedTopic, customIdea, importedIdeaFields, selectedCharacters, scenes, bookData, generatedOutline, outlineTopic, scenesTopic, useRhyming, rhymeSettings, isCreating, activeDraftKey, ownerId]);
 
   // Import only once the account is known. Keep the handoff until the new draft is saved.
   useEffect(() => {
@@ -249,7 +255,7 @@ function BookWizardSession() {
       const pending = JSON.parse(raw);
       if (pending?.ownerId !== ownerId) return;
       const { title, description, moral } = pending;
-      const ideaText = [title, description].filter(value => typeof value === "string" && value.trim()).join(" — ");
+      const ideaText = [title, description].filter(value => typeof value === "string" && value.trim()).join(": ");
       if (!ideaText) return;
 
       pendingIdeaRef.current = raw;
@@ -265,7 +271,7 @@ function BookWizardSession() {
       setBookData(prev => ({ ...prev, ...metadata }));
       toast({
         title: t("wizard.idea.prefilled"),
-        className: "bg-purple-100 text-purple-900 dark:bg-purple-900/50 dark:text-purple-100",
+        className: "bg-[#fef3c7] text-[#151a39] dark:bg-[#3a2e16] dark:text-[#fff7e6]",
       });
     } catch {
       // A blocked or malformed handoff does not prevent opening the wizard.
@@ -302,6 +308,10 @@ function BookWizardSession() {
     setScenes(Array.isArray(draft.scenes) ? draft.scenes : []);
     setBookData({ ...initialBookData, language: currentLanguage, ...draft.bookData });
     setGeneratedOutline(draft.generatedOutline ?? null);
+    // Drafts from before this field: the outline was written for the topic kept in "interests".
+    const draftInterest = draft.bookData?.interests;
+    setOutlineTopic(draft.outlineTopic ?? (draft.generatedOutline ? (draftInterest === "custom" ? draft.customIdea : draftInterest) : null) ?? null);
+    setScenesTopic(draft.scenesTopic ?? null);
     setUseRhyming(draft.useRhyming === true);
     if (draft.rhymeSettings) setRhymeSettings((prev) => ({ ...prev, ...draft.rhymeSettings }));
     quotaKeyRef.current = draft._attemptId || null;
@@ -373,6 +383,19 @@ function BookWizardSession() {
     }
   };
 
+  // A new topic makes the old outline wrong. Words the family wrote themselves stay.
+  const dropOutline = () => {
+    if (!generatedOutline) return;
+    setBookData((prev) => ({
+      ...prev,
+      title: prev.title === generatedOutline.title ? "" : prev.title,
+      description: prev.description === generatedOutline.description ? "" : prev.description,
+      moral: prev.moral === generatedOutline.moral_lesson ? "" : prev.moral,
+    }));
+    setGeneratedOutline(null);
+    setOutlineTopic(null);
+  };
+
   const goToStep = (stepIndex) => {
     if (stepIndex < currentStep) {
       setCurrentStep(stepIndex);
@@ -381,6 +404,8 @@ function BookWizardSession() {
 
   const nextStep = async () => {
     if (currentStep >= steps.length - 1) return;
+
+    if (currentStep === 0 && outlineTopic && outlineTopic !== topicText) dropOutline();
 
     // When moving from structure (2) to preview (3), generate the
     // book-level outline (title/description/moral) if not already done.
@@ -501,6 +526,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
 
         const sanitizedResult = { ...result, title: sanitizedTitle, description: sanitizedDescription, moral_lesson: sanitizedMoral };
         setGeneratedOutline(sanitizedResult);
+        setOutlineTopic(topicText);
         setBookData((prev) => ({
           ...prev,
           ...fillEmptyOutlineFields(prev, { title: sanitizedTitle, description: sanitizedDescription, moral: sanitizedMoral }),
@@ -877,7 +903,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
   const updateCustomIdea = (idea) => {
     setCustomIdea(idea);
     if (idea.trim() === customIdea.trim()) return;
-    setGeneratedOutline(null);
+    dropOutline();
     if (!importedIdeaFields.length) return;
     setBookData(previous => {
       const next = { ...previous };
@@ -891,7 +917,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
   if (isLoading) {
     return (
       <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-live="polite" dir={isRTL ? "rtl" : "ltr"}>
-        <p className="rounded-2xl bg-purple-50 px-8 py-6 text-lg font-semibold text-purple-900">{t("wizard.loading")}</p>
+        <p className="rounded-2xl bg-[#fff8e9] px-8 py-6 text-lg font-semibold text-[#151a39]">{t("wizard.loading")}</p>
       </div>
     );
   }
@@ -955,10 +981,19 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
           />
         );
       case 2:
-        return (
+        return (<>
+          {scenes.length > 0 && scenesTopic && scenesTopic !== topicText && (
+            <div role="status" className="mb-4 rounded-sp-sm border border-[#d9b46c] bg-[#fef3c7] p-3.5 text-[#151a39]">
+              <p className="text-sm font-semibold">{t("spxWizard.scenesOldTopic")}</p>
+            </div>
+          )}
           <StoryStructure
             scenes={scenes}
-            onScenesChange={setScenes}
+            onScenesChange={(next) => {
+              // First scenes, or a whole new set: they belong to the topic of now.
+              if (!next.some((scene) => scenes.some((old) => old.id === scene.id))) setScenesTopic(topicText);
+              setScenes(next);
+            }}
             topic={selectedTopic}
             customIdea={customIdea}
             selectedCharacters={selectedCharacters}
@@ -966,17 +1001,14 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             ageRange={bookData.age_range || currentUserData?.preferred_age_range || "5-7"}
             isRTL={isRTL}
           />
-        );
+        </>);
       case 3:
         return (
           <PreviewEditStep
             bookData={bookData}
             onBookDataChange={updateBookField}
-            generatedOutline={generatedOutline}
             isGeneratingOutline={isGeneratingOutline}
-            onRegenerateOutline={generateOutline}
             isRTL={isRTL}
-            language={currentLanguage}
             useRhyming={useRhyming}
             onUseRhymingChange={setUseRhyming}
             rhymeSettings={rhymeSettings}
@@ -996,9 +1028,9 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             selectedTopic={selectedTopic}
             isCreating={isCreating}
             onCreateBook={createBook}
+            onGoToStep={goToStep}
             creationProgress={creationProgress}
             isRTL={isRTL}
-            language={currentLanguage}
           />
         );
       default:
@@ -1082,11 +1114,11 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             >
               <div className="flex flex-col items-center gap-4 text-center px-6">
                 <div
-                  className="w-12 h-12 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin"
+                  className="w-12 h-12 border-4 border-[#e6dac4] border-t-[#b88635] rounded-full animate-spin"
                   aria-hidden="true"
                 />
                 <div>
-                  <p className="text-lg font-semibold text-purple-700 dark:text-purple-300">
+                  <p className="text-lg font-semibold text-[#784b0f] dark:text-[#f5d5a2]">
                     {t("wizard.generatingOutline")}
                   </p>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -1147,7 +1179,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             <Button
               onClick={nextStep}
               disabled={!canGoNext() || isGeneratingOutline}
-              className="relative overflow-hidden bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 flex items-center gap-2 rounded-xl h-11 px-6 font-bold shadow-md shadow-purple-200/50 border-0 disabled:opacity-50"
+              className="relative overflow-hidden bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] flex items-center gap-2 rounded-xl h-11 px-6 font-bold shadow-md border-0 disabled:opacity-50"
               aria-label={t("wizard.nav.next")}
             >
               {isGeneratingOutline ? (

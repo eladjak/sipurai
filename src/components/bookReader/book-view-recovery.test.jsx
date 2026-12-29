@@ -75,7 +75,7 @@ describe("owner workspace navigation", () => {
     const view = open();
     const edit = await screen.findByRole("link", { name: "bookView.editAdvanced" });
     expect(edit).toHaveAttribute("href", "/BookCreation?id=demo");
-    expect(edit.querySelector("button")).toHaveClass("flex", "min-h-11");
+    expect(edit).toHaveClass("inline-flex", "min-h-11");
     expect(screen.getByRole("link", { name: /print/i })).toHaveAttribute("href", "/BookCreation?id=demo&tab=print");
     view.unmount();
     vi.stubEnv("VITE_UNIFIED_BOOK_EDITOR", "false");
