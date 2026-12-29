@@ -566,10 +566,41 @@ function BookReader({ bookId, user }) {
     <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-3 text-center text-sm" dir={isRTL ? "rtl" : "ltr"}>
       <p role="status">{t("bookView.loadError")}</p>
       <Button variant="outline" className="min-h-11" onClick={refresh}>{t("common.retry")}</Button>
-      {pages.length === 0 && backLink}
     </div>
   );
-  if (loadError && pages.length === 0) return readerError;
+  const wordmarkLang = interfaceLanguage === "english" || interfaceLanguage === "en" ? "en" : "he";
+  const actionBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-sp-sm px-6 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-gold-400 motion-safe:transition-colors";
+  if (loadError && pages.length === 0) {
+    return (
+      <main
+        className="sp-shell flex min-h-dvh flex-col items-center justify-center bg-[#151a39] px-6 py-12 text-center font-sp-body text-[#fff7e6]"
+        dir={isRTL ? "rtl" : "ltr"}
+      >
+        <Wordmark language={wordmarkLang} size="lg" tone="dark" />
+        <div
+          aria-hidden="true"
+          className="mt-10 flex h-24 w-24 items-center justify-center rounded-full border border-[#f5d5a2]/30 bg-[#f5d5a2]/10"
+        >
+          <BookOpen className="h-12 w-12 text-[#f5d5a2]" strokeWidth={1.4} />
+        </div>
+        <p role="status" className="mt-6 max-w-md font-sp-display text-sp-xl font-semibold text-[#fff7e6]">
+          {t("bookView.loadError")}
+        </p>
+        <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
+          <button type="button" onClick={refresh} className={`${actionBase} bg-[#f5d5a2] text-[#151a39] hover:bg-[#ffebc6]`}>
+            {t("common.retry")}
+          </button>
+          <Link
+            to={createPageUrl(isGuest ? "Home" : "Library")}
+            className={`${actionBase} border border-[#f5d5a2]/60 text-[#fff7e6] hover:bg-white/10`}
+          >
+            <BackIcon className="h-4 w-4" aria-hidden="true" />
+            {isGuest ? t("pageNotFound.goHome") : t("bookView.backToLibrary")}
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   // A book that exists but has no readable page yet is NOT "not found". Creation
   // writes the book row, then its outline, then each page — so there is a real
@@ -618,8 +649,6 @@ function BookReader({ bookId, user }) {
 
   // No book found after loading — genuinely missing or not visible to this user
   if (!book) {
-    const wordmarkLang = interfaceLanguage === "english" || interfaceLanguage === "en" ? "en" : "he";
-    const actionBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-sp-sm px-6 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-gold-400 motion-safe:transition-colors";
     return (
       <main
         className="sp-shell flex min-h-dvh flex-col items-center justify-center bg-[#151a39] px-6 py-12 text-center font-sp-body text-[#fff7e6]"
