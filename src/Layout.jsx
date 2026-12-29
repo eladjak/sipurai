@@ -222,8 +222,8 @@ export default function Layout({ children }) {
                   <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
                     {user?.full_name || t("common.guest")}
                   </p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-                    {t("common.myProfile")}
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                    {user?.email ? <bdi dir="ltr">{user.email}</bdi> : t("common.myProfile")}
                   </p>
                 </div>
               </div>

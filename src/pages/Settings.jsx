@@ -41,7 +41,6 @@ import {
   Type,
   AlignJustify,
 } from 'lucide-react';
-import AIStudio from '../components/ai/AIStudio';
 import AIProvidersPanel from '../components/ai/AIProvidersPanel';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ParentalControls from '../components/settings/ParentalControls';
@@ -639,14 +638,6 @@ export default function Settings() {
         <TabsContent value="ai">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
             <AIProvidersPanel isRTL={isRTL} />
-            <div className="h-4" />
-            <AIStudio
-              currentModel={null}
-              onModelChange={() => {}}
-              userTier={user?.tier || user?.subscription_tier || "free"}
-              credits={{ used: user?.credits_used ?? 0, total: user?.credits_total ?? 100 }}
-              currentLanguage={language}
-            />
           </motion.div>
         </TabsContent>
 
