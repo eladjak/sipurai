@@ -59,7 +59,7 @@ function BlogSidebar({ categories = [], recentPosts = [], selectedCategory = "",
               <li>
                 <button
                   onClick={() => onCategoryChange?.("")}
-                  className={`w-full text-start px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`w-full text-start px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors ${
                     !selectedCategory
                       ? "bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
                       : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -79,7 +79,7 @@ function BlogSidebar({ categories = [], recentPosts = [], selectedCategory = "",
                   <li key={slug}>
                     <button
                       onClick={() => onCategoryChange?.(isActive ? "" : slug)}
-                      className={`w-full text-start px-3 py-2 rounded-lg text-sm transition-colors ${
+                      className={`w-full text-start px-3 py-2.5 min-h-11 rounded-lg text-sm transition-colors ${
                         isActive
                           ? "bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
                           : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -137,7 +137,7 @@ function BlogSidebar({ categories = [], recentPosts = [], selectedCategory = "",
                           {post.title}
                         </p>
                         {post.publishedAt && (
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 flex items-center gap-1">
+                          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 flex items-center gap-1">
                             <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
                             {formatDate(post.publishedAt)}
                           </p>
@@ -164,7 +164,7 @@ function BlogSidebar({ categories = [], recentPosts = [], selectedCategory = "",
           </p>
           <a
             href="mailto:hello@sipurai.ai?subject=%D7%91%D7%A7%D7%A9%D7%94%20%D7%9C%D7%94%D7%A6%D7%98%D7%A8%D7%A3%20%D7%9C%D7%93%D7%99%D7%95%D7%95%D7%A8%20%D7%A1%D7%99%D7%A4%D7%95%D7%A8%D7%90%D7%99"
-            className="inline-block w-full text-center py-2 px-4 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center justify-center w-full text-center py-2.5 min-h-11 px-4 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium transition-colors"
           >
             {t("blog.subscribeBtn")}
           </a>

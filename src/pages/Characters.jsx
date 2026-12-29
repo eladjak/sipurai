@@ -216,7 +216,7 @@ export default function Characters() {
 
         {/* Results count and view toggle */}
         <div className="flex justify-between items-center">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-600 dark:text-gray-300">
             {filteredCharacters.length} {filteredCharacters.length === 1 ? t("characters.characterFound") : t("characters.charactersFound")}
           </p>
           <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-md p-1">
@@ -224,19 +224,19 @@ export default function Characters() {
               variant={viewMode === "grid" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("grid")}
-              className="h-8 w-8 p-0"
+              className="min-h-11 min-w-11 p-0"
               aria-label={t("libraryLegacy.gridView")}
             >
-              <Grid3x3 className="h-4 w-4" />
+              <Grid3x3 className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Button
               variant={viewMode === "list" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("list")}
-              className="h-8 w-8 p-0"
+              className="min-h-11 min-w-11 p-0"
               aria-label={t("libraryLegacy.listView")}
             >
-              <List className="h-4 w-4" />
+              <List className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>

@@ -20,7 +20,7 @@ export default function DailyPrompt({
         {/* Title row with refresh button — positioned at the logical end (right in LTR, left in RTL) */}
         <div className="flex items-center justify-between" dir={isRTL ? "rtl" : "ltr"}>
           <CardTitle className="text-amber-800 dark:text-amber-300 flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-amber-500" />
+            <Lightbulb className="h-5 w-5 text-amber-500" aria-hidden="true" />
             {t("dailyPrompt.title")}
           </CardTitle>
           {onRefresh && (
@@ -28,10 +28,10 @@ export default function DailyPrompt({
               variant="ghost"
               size="icon"
               onClick={onRefresh}
-              className="h-8 w-8 text-amber-600 hover:text-amber-800 hover:bg-amber-100"
+              className="min-h-11 min-w-11 text-amber-700 hover:text-amber-900 hover:bg-amber-100"
               aria-label={t("dailyPrompt.refreshAriaLabel")}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
         </div>

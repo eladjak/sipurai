@@ -1131,7 +1131,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
               variant="ghost"
               size="sm"
               onClick={handleClearDraft}
-              className="text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 rounded-xl h-11 w-11 p-0"
+              className="text-gray-600 hover:text-red-600 dark:text-gray-300 dark:hover:text-red-400 rounded-xl h-11 w-11 p-0"
               aria-label={t("wizard.draft.clear")}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />

@@ -15,6 +15,13 @@ import {
  * Accordion-based editor for page image prompt and regeneration.
  * Includes simple mode (input) and advanced mode (textarea).
  */
+const IMAGE_PROMPT_TAGS = [
+  { key: "character", en: "Character", he: "דמות" },
+  { key: "setting", en: "Setting", he: "רקע" },
+  { key: "action", en: "Action", he: "פעולה" },
+  { key: "emotion", en: "Emotion", he: "רגש" },
+];
+
 export default function PageImageEditor({
   currentPageImagePrompt,
   onPromptChange,
@@ -32,20 +39,20 @@ export default function PageImageEditor({
       className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700"
     >
       <AccordionItem value="image">
-        <AccordionTrigger className="px-4">
-          <div className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-            <Image className={`h-5 w-5 text-purple-500 me-2`} />
+        <AccordionTrigger className="px-4" dir={isRTL ? "rtl" : "ltr"}>
+          <div className="flex items-center">
+            <Image className="h-5 w-5 text-purple-500 me-2" aria-hidden="true" />
             <span>{t("book.editPageImage")}</span>
           </div>
         </AccordionTrigger>
-        <AccordionContent className="px-4 pb-4">
+        <AccordionContent className="px-4 pb-4" dir={isRTL ? "rtl" : "ltr"}>
           <div className="space-y-4">
-            <div className={`flex items-center justify-between mb-2 ${isRTL ? "flex-row-reverse" : ""}`}>
+            <div className="flex items-center justify-between mb-2">
               <Label htmlFor="imagePrompt">{t("book.imagePrompt")}</Label>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2 text-xs"
+                className="min-h-11 px-3 text-xs"
                 onClick={() => setIsEditingPrompt(!isEditingPrompt)}
               >
                 {isEditingPrompt ? t("book.simpleMode") : t("book.editFullPrompt")}
@@ -69,25 +76,28 @@ export default function PageImageEditor({
                   placeholder={t("book.imageSimplePlaceholder")}
                   dir={isRTL ? "rtl" : "ltr"}
                 />
-                <div className={`flex flex-wrap gap-1 ${isRTL ? "flex-row-reverse" : ""}`}>
-                  {["Character", "Setting", "Action", "Emotion"].map((tag) => (
-                    <Button
-                      key={tag}
-                      variant="outline"
-                      size="sm"
-                      className="text-xs h-7"
-                      onClick={() =>
-                        onPromptChange(
-                          currentPageImagePrompt +
-                            (currentPageImagePrompt ? ", " : "") +
-                            tag.toLowerCase() +
-                            ": "
-                        )
-                      }
-                    >
-                      +{tag}
-                    </Button>
-                  ))}
+                <div className="flex flex-wrap gap-2">
+                  {IMAGE_PROMPT_TAGS.map((tag) => {
+                    const label = isRTL ? tag.he : tag.en;
+                    return (
+                      <Button
+                        key={tag.key}
+                        variant="outline"
+                        size="sm"
+                        className="text-xs min-h-11 px-3"
+                        onClick={() =>
+                          onPromptChange(
+                            currentPageImagePrompt +
+                              (currentPageImagePrompt ? ", " : "") +
+                              label +
+                              ": "
+                          )
+                        }
+                      >
+                        +{label}
+                      </Button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -99,12 +109,12 @@ export default function PageImageEditor({
             >
               {isGenerating ? (
                 <>
-                  <RotateCw className={`h-4 w-4 animate-spin me-2`} />
+                  <RotateCw className="h-4 w-4 motion-safe:animate-spin me-2" aria-hidden="true" />
                   {t("book.generating")}
                 </>
               ) : (
                 <>
-                  <RefreshCw className={`h-4 w-4 me-2`} />
+                  <RefreshCw className="h-4 w-4 me-2" aria-hidden="true" />
                   {t("book.regenerateImage")}
                 </>
               )}

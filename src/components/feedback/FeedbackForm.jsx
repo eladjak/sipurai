@@ -55,14 +55,19 @@ export default function FeedbackForm({ onSubmit, onCancel }) {
           <Label htmlFor="content">{t("feedback.form.yourFeedback")}</Label>
           <HoverCard>
             <HoverCardTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-6 p-0">
-                <HelpCircle className="h-4 w-4 text-gray-400" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="min-h-11 min-w-11"
+                aria-label={t("feedback.form.guidelines.title")}
+              >
+                <HelpCircle className="h-4 w-4 text-gray-600 dark:text-gray-300" aria-hidden="true" />
               </Button>
             </HoverCardTrigger>
             <HoverCardContent className="w-80">
               <div className="space-y-2">
                 <h4 className="font-medium">{t("feedback.form.guidelines.title")}</h4>
-                <ul className="text-sm text-gray-500 dark:text-gray-400 space-y-1 list-disc pl-4">
+                <ul className="text-sm text-gray-600 dark:text-gray-300 space-y-1 list-disc ps-4">
                   {(t("feedback.form.guidelines.tips") || []).map((tip, i) => (
                     <li key={i}>{tip}</li>
                   ))}
