@@ -36,7 +36,10 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Loader2, Sparkles, Wand2, User, Save, ArrowLeft, Trash2, Camera, Eye, Palette, Star } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import '@/styles/sp-tokens.css';
+import '@/styles/sp-fonts.css';
+import '@/styles/storybook-banner.css';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 18 },
@@ -52,6 +55,7 @@ export default function CharacterEditor() {
     const [searchParams] = useSearchParams();
     const { toast } = useToast();
     const { t, isRTL } = useI18n();
+    const prefersReduced = useReducedMotion();
     const { user } = useCurrentUser();
     const [photoOpen, setPhotoOpen] = useState(false);
     const gamification = useGamification();
@@ -242,341 +246,338 @@ export default function CharacterEditor() {
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center h-dvh">
-                <Loader2 className="h-10 w-10 animate-spin text-purple-600" />
+            <div className="sp-shell flex justify-center items-center h-dvh bg-[#f8f1e3]/55 dark:bg-sp-night-900" role="status">
+                <Loader2 className="h-10 w-10 animate-spin text-[#151a39] dark:text-[#f5d5a2]" aria-hidden="true" />
+                <span className="sr-only">{t("characters.loadingAria")}</span>
             </div>
         );
     }
 
+    const fieldClass = "min-h-11 rounded-sp-sm bg-sp-paper dark:bg-sp-night-900/60 border-[#d9c6a7] dark:border-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36]";
+    const cardClass = "rounded-sp-md shadow-sp-1 border border-[#e6dac4] dark:border-white/10 bg-sp-card dark:bg-sp-night-800";
+    const iconBadgeClass = "flex items-center justify-center w-8 h-8 rounded-lg bg-[#f8f1e3] dark:bg-[#f5d5a2]/15 text-[#151a39] dark:text-[#f5d5a2] border border-[#e6dac4] dark:border-[#f5d5a2]/25 shrink-0";
+
     return (
-        <div className="max-w-5xl mx-auto" dir={isRTL ? "rtl" : "ltr"}>
+        <div className="sp-shell min-h-dvh bg-[#f8f1e3]/55 dark:bg-sp-night-900 font-sp-body text-sp-ink-900 dark:text-sp-on-night" dir={isRTL ? "rtl" : "ltr"}>
+            <div className="max-w-5xl mx-auto py-4 md:py-6">
 
-            {/* Gradient header banner */}
-            <motion.div
-                initial={{ opacity: 0, y: -12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="storybook-banner storybook-banner--characters mb-6 rounded-2xl px-5 py-6 md:mb-8 md:px-8"
-            >
-                <div className={"relative flex flex-col sm:flex-row sm:items-center justify-between gap-4"}>
-                    <div className={"flex items-center gap-3"}>
-                        <button
-                            onClick={() => navigate(createPageUrl('Characters'))}
-                            className="flex items-center justify-center size-11 shrink-0 rounded-xl bg-white/20 hover:bg-white/30 transition-colors text-white"
-                            aria-label={t("characterEditor.back")}
-                        >
-                            <ArrowLeft className={`h-5 w-5 ${isRTL ? 'rotate-180' : ''}`} />
-                        </button>
-                        <div className={isRTL ? 'text-right' : ''}>
-                            <h1 className="text-2xl md:text-3xl font-bold text-white drop-shadow-sm">
-                                {isNew ? t("characterEditor.createNew") : t("characterEditor.editCharacter")}
-                            </h1>
-                            {!isNew && character.name && (
-                                <p className="text-purple-100 mt-0.5 text-sm">{character.name}</p>
-                            )}
+                <motion.div
+                    initial={prefersReduced ? false : { opacity: 0, y: -12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: prefersReduced ? 0 : 0.35 }}
+                    className="storybook-banner storybook-banner--characters mx-4 md:mx-6 mb-6 rounded-sp-lg px-5 py-6 md:mb-8 md:px-8 border border-[#f5d5a2]/20 shadow-sp-1"
+                >
+                    <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => navigate(createPageUrl('Characters'))}
+                                className="flex items-center justify-center size-11 shrink-0 rounded-sp-sm bg-white/15 hover:bg-white/25 text-[#fff7e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-gold-400 motion-safe:transition-colors"
+                                aria-label={t("characterEditor.back")}
+                            >
+                                <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+                            </button>
+                            <div className="text-start">
+                                <h1 className="font-sp-display text-2xl md:text-3xl font-bold text-[#fff7e6]">
+                                    {isNew ? t("characterEditor.createNew") : t("characterEditor.editCharacter")}
+                                </h1>
+                                {!isNew && character.name && (
+                                    <p className="text-[#fff0d5] mt-0.5 text-sm">{character.name}</p>
+                                )}
+                            </div>
                         </div>
+
+                        <Button
+                            type="button"
+                            onClick={generateCharacterDetails}
+                            disabled={isGeneratingDetails || photoOpen}
+                            className="min-h-11 bg-[#f5d5a2] hover:bg-[#ffebc6] text-[#151a39] shadow-sp-1 rounded-sp-sm font-semibold gap-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-gold-400"
+                        >
+                            {isGeneratingDetails
+                                ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                : <Sparkles className="h-4 w-4" aria-hidden="true" />
+                            }
+                            {t("characterEditor.generateDetails")}
+                        </Button>
                     </div>
+                </motion.div>
 
-                    {/* AI generate details CTA in header */}
-                    <Button
-                        onClick={generateCharacterDetails}
-                        disabled={isGeneratingDetails || photoOpen}
-                        className="bg-white text-purple-700 hover:bg-purple-50 shadow-md rounded-xl gap-2 shrink-0"
-                    >
-                        {isGeneratingDetails
-                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                            : <Sparkles className="h-4 w-4" />
-                        }
-                        {t("characterEditor.generateDetails")}
-                    </Button>
+                <div className="px-4 md:px-6 mb-5">
+                    <BookPhotoCharacter key={user?.id} ownerId={user?.id} draft={character} onOpenChange={setPhotoOpen}
+                        disabled={isSaving || isDeleting || isGeneratingImage || isGeneratingDetails}
+                        onSaved={saved => setCharacter(previous => ({ ...previous, ...saved }))} />
                 </div>
-            </motion.div>
 
-            <div className="px-4 md:px-6">
-                <BookPhotoCharacter key={user?.id} ownerId={user?.id} draft={character} onOpenChange={setPhotoOpen}
-                    disabled={isSaving || isDeleting || isGeneratingImage || isGeneratingDetails}
-                    onSaved={saved => setCharacter(previous => ({ ...previous, ...saved }))} />
-            </div>
+                <div hidden={photoOpen}>
+                <div className="px-4 md:px-6 pb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
 
-            {/* Main content grid */}
-            <div hidden={photoOpen}>
-            <div className="px-4 md:px-6 pb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                {/* Left column: form */}
-                <div className="md:col-span-2 space-y-5">
-
-                    {/* Basic info card */}
-                    <motion.div custom={0} variants={fadeUp} initial="hidden" animate="visible">
-                        <Card className="rounded-2xl shadow-sm border-0 ring-1 ring-black/5 dark:ring-white/10">
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-base flex items-center gap-2">
-                                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400">
-                                        <User className="h-4 w-4" />
-                                    </span>
-                                    {t("characterEditor.basicInfo")}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div>
-                                    <Label htmlFor="name" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                        {t("characterEditor.name")}
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        value={character.name}
-                                        onChange={(e) => handleInputChange('name', e.target.value)}
-                                        className="rounded-xl"
-                                        dir={isRTL ? "rtl" : "ltr"}
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
+                    <div className="md:col-span-2 space-y-5">
+                        <motion.div custom={0} variants={fadeUp} initial={prefersReduced ? false : "hidden"} animate="visible">
+                            <Card className={cardClass}>
+                                <CardHeader className="pb-3 text-start">
+                                    <CardTitle className="font-sp-display text-base flex items-center gap-2.5 text-sp-ink-900 dark:text-[#fff7e6]">
+                                        <span className={iconBadgeClass}>
+                                            <User className="h-4 w-4" aria-hidden="true" />
+                                        </span>
+                                        {t("characterEditor.basicInfo")}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4 text-start">
                                     <div>
-                                        <Label htmlFor="age" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                            {t("characterEditor.age")}
+                                        <Label htmlFor="name" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                            {t("characterEditor.name")}
                                         </Label>
                                         <Input
-                                            id="age"
-                                            type="number"
-                                            value={character.age}
-                                            onChange={(e) => handleInputChange('age', e.target.valueAsNumber || '')}
-                                            className="rounded-xl"
+                                            id="name"
+                                            value={character.name}
+                                            onChange={(e) => handleInputChange('name', e.target.value)}
+                                            className={fieldClass}
+                                            dir={isRTL ? "rtl" : "ltr"}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <Label htmlFor="age" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                                {t("characterEditor.age")}
+                                            </Label>
+                                            <Input
+                                                id="age"
+                                                type="number"
+                                                inputMode="numeric"
+                                                dir="ltr"
+                                                value={character.age}
+                                                onChange={(e) => handleInputChange('age', e.target.valueAsNumber || '')}
+                                                className={fieldClass}
+                                            />
+                                        </div>
+                                        <div>
+                                            <Label htmlFor="gender" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                                {t("characterEditor.gender")}
+                                            </Label>
+                                            <Select dir={isRTL ? "rtl" : "ltr"} value={character.gender} onValueChange={(val) => handleInputChange('gender', val)}>
+                                                <SelectTrigger id="gender" className={fieldClass}><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="boy">{t("characterEditor.boy")}</SelectItem>
+                                                    <SelectItem value="girl">{t("characterEditor.girl")}</SelectItem>
+                                                    <SelectItem value="neutral">{t("characterEditor.neutral")}</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </motion.div>
+
+                        <motion.div custom={1} variants={fadeUp} initial={prefersReduced ? false : "hidden"} animate="visible">
+                            <Card className={cardClass}>
+                                <CardHeader className="pb-3 text-start">
+                                    <CardTitle className="font-sp-display text-base flex items-center gap-2.5 text-sp-ink-900 dark:text-[#fff7e6]">
+                                        <span className={iconBadgeClass}>
+                                            <Star className="h-4 w-4" aria-hidden="true" />
+                                        </span>
+                                        {t("characterEditor.personalityAppearance")}
+                                    </CardTitle>
+                                    <CardDescription className="text-start text-sp-ink-600 dark:text-sp-on-night-muted">
+                                        {t("characterEditor.personalityDesc")}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4 text-start">
+                                    <div>
+                                        <Label htmlFor="personality" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                            {t("characterEditor.personality")}
+                                        </Label>
+                                        <Textarea
+                                            id="personality"
+                                            placeholder={t("characterEditor.personalityPlaceholder")}
+                                            value={character.personality}
+                                            onChange={(e) => handleInputChange('personality', e.target.value)}
+                                            rows={4}
+                                            className="rounded-sp-sm resize-none bg-sp-paper dark:bg-sp-night-900/60 border-[#d9c6a7] dark:border-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36]"
+                                            dir={isRTL ? "rtl" : "ltr"}
                                         />
                                     </div>
                                     <div>
-                                        <Label htmlFor="gender" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                            {t("characterEditor.gender")}
+                                        <Label htmlFor="appearance" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                            {t("characterEditor.appearance")}
                                         </Label>
-                                        <Select value={character.gender} onValueChange={(val) => handleInputChange('gender', val)}>
-                                            <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                                        <Textarea
+                                            id="appearance"
+                                            placeholder={t("characterEditor.appearancePlaceholder")}
+                                            value={character.appearance}
+                                            onChange={(e) => handleInputChange('appearance', e.target.value)}
+                                            rows={4}
+                                            className="rounded-sp-sm resize-none bg-sp-paper dark:bg-sp-night-900/60 border-[#d9c6a7] dark:border-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36]"
+                                            dir={isRTL ? "rtl" : "ltr"}
+                                        />
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </motion.div>
+                    </div>
+
+                    <div className="space-y-5">
+                        <motion.div custom={2} variants={fadeUp} initial={prefersReduced ? false : "hidden"} animate="visible">
+                            <Card className={`${cardClass} overflow-hidden`}>
+                                <CardHeader className="pb-3 text-start">
+                                    <CardTitle className="font-sp-display text-base flex items-center gap-2.5 text-sp-ink-900 dark:text-[#fff7e6]">
+                                        <span className={iconBadgeClass}>
+                                            <Palette className="h-4 w-4" aria-hidden="true" />
+                                        </span>
+                                        {t("characterEditor.visuals")}
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="text-start">
+                                        <Label htmlFor="art_style" className="text-sm font-medium mb-1.5 block text-start text-sp-ink-900 dark:text-[#fff0d5]">
+                                            {t("characterEditor.artStyle")}
+                                        </Label>
+                                        <Select dir={isRTL ? "rtl" : "ltr"} value={character.art_style} onValueChange={(val) => handleInputChange('art_style', val)}>
+                                            <SelectTrigger id="art_style" className={fieldClass}><SelectValue /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="boy">{t("characterEditor.boy")}</SelectItem>
-                                                <SelectItem value="girl">{t("characterEditor.girl")}</SelectItem>
-                                                <SelectItem value="neutral">{t("characterEditor.neutral")}</SelectItem>
+                                                <SelectItem value="cartoon">{t("characterEditor.styleCartoon")}</SelectItem>
+                                                <SelectItem value="disney">{t("characterEditor.styleDisney")}</SelectItem>
+                                                <SelectItem value="pixar">{t("characterEditor.stylePixar")}</SelectItem>
+                                                <SelectItem value="watercolor">{t("characterEditor.styleWatercolor")}</SelectItem>
+                                                <SelectItem value="sketch">{t("characterEditor.styleSketch")}</SelectItem>
+                                                <SelectItem value="realistic">{t("characterEditor.styleRealistic")}</SelectItem>
+                                                <SelectItem value="anime">{t("characterEditor.styleAnime")}</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
 
-                    {/* Personality & appearance card */}
-                    <motion.div custom={1} variants={fadeUp} initial="hidden" animate="visible">
-                        <Card className="rounded-2xl shadow-sm border-0 ring-1 ring-black/5 dark:ring-white/10">
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-base flex items-center gap-2">
-                                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">
-                                        <Star className="h-4 w-4" />
-                                    </span>
-                                    {t("characterEditor.personalityAppearance")}
-                                </CardTitle>
-                                <CardDescription className={isRTL ? 'text-right' : ''}>
-                                    {t("characterEditor.personalityDesc")}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div>
-                                    <Label htmlFor="personality" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                        {t("characterEditor.personality")}
-                                    </Label>
-                                    <Textarea
-                                        id="personality"
-                                        placeholder={t("characterEditor.personalityPlaceholder")}
-                                        value={character.personality}
-                                        onChange={(e) => handleInputChange('personality', e.target.value)}
-                                        rows={4}
-                                        className="rounded-xl resize-none"
-                                        dir={isRTL ? "rtl" : "ltr"}
-                                    />
-                                </div>
-                                <div>
-                                    <Label htmlFor="appearance" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                        {t("characterEditor.appearance")}
-                                    </Label>
-                                    <Textarea
-                                        id="appearance"
-                                        placeholder={t("characterEditor.appearancePlaceholder")}
-                                        value={character.appearance}
-                                        onChange={(e) => handleInputChange('appearance', e.target.value)}
-                                        rows={4}
-                                        className="rounded-xl resize-none"
-                                        dir={isRTL ? "rtl" : "ltr"}
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
-                </div>
-
-                {/* Right column: visuals + actions */}
-                <div className="space-y-5">
-
-                    {/* Character preview card */}
-                    <motion.div custom={2} variants={fadeUp} initial="hidden" animate="visible">
-                        <Card className="rounded-2xl shadow-sm border-0 ring-1 ring-black/5 dark:ring-white/10 overflow-hidden">
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-base flex items-center gap-2">
-                                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400">
-                                        <Palette className="h-4 w-4" />
-                                    </span>
-                                    {t("characterEditor.visuals")}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                {/* Art style picker */}
-                                <div>
-                                    <Label htmlFor="art_style" className={`text-sm font-medium mb-1.5 block ${isRTL ? 'text-right' : ''}`}>
-                                        {t("characterEditor.artStyle")}
-                                    </Label>
-                                    <Select value={character.art_style} onValueChange={(val) => handleInputChange('art_style', val)}>
-                                        <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="cartoon">{t("characterEditor.styleCartoon")}</SelectItem>
-                                            <SelectItem value="disney">{t("characterEditor.styleDisney")}</SelectItem>
-                                            <SelectItem value="pixar">{t("characterEditor.stylePixar")}</SelectItem>
-                                            <SelectItem value="watercolor">{t("characterEditor.styleWatercolor")}</SelectItem>
-                                            <SelectItem value="sketch">{t("characterEditor.styleSketch")}</SelectItem>
-                                            <SelectItem value="realistic">{t("characterEditor.styleRealistic")}</SelectItem>
-                                            <SelectItem value="anime">{t("characterEditor.styleAnime")}</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                {/* Character preview area */}
-                                <div className="flex flex-col items-center gap-3">
-                                    <div className="relative group">
-                                        {/* Gradient ring around avatar */}
-                                        <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-purple-400 via-violet-500 to-indigo-500 opacity-70 blur-sm group-hover:opacity-100 transition-opacity duration-300" />
-                                        <div className="relative rounded-full overflow-hidden h-40 w-40 ring-2 ring-white dark:ring-gray-800 shadow-xl">
+                                    <div className="flex flex-col items-center gap-3">
+                                        <div className="relative w-full aspect-square max-w-[260px] rounded-sp-md overflow-hidden border-2 border-[#e6dac4] dark:border-[#f5d5a2]/30 shadow-sp-1 bg-[#151a39]">
                                             {character.primary_image_url ? (
                                                 <img
                                                     src={character.primary_image_url}
                                                     alt={character.name || t("characterEditor.preview")}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-cover object-top"
                                                 />
                                             ) : (
-                                                <div className="w-full h-full bg-gradient-to-br from-purple-100 to-indigo-100 dark:from-purple-900/40 dark:to-indigo-900/40 flex items-center justify-center">
-                                                    <User className="h-20 w-20 text-purple-300 dark:text-purple-600" />
+                                                <div className="relative w-full h-full">
+                                                    <img
+                                                        src="/images/character-workshop.jpg"
+                                                        alt=""
+                                                        aria-hidden="true"
+                                                        className="w-full h-full object-cover opacity-35"
+                                                    />
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-[#151a39]/40">
+                                                        <User className="h-16 w-16 text-[#f5d5a2]/80" aria-hidden="true" />
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {isGeneratingImage && (
+                                                <div className="absolute inset-0 bg-[#151a39]/45 flex items-center justify-center">
+                                                    <Loader2 className="h-8 w-8 animate-spin text-[#f5d5a2]" aria-hidden="true" />
                                                 </div>
                                             )}
                                         </div>
-                                        {/* Shimmer overlay when generating */}
-                                        {isGeneratingImage && (
-                                            <div className="absolute inset-0 rounded-full overflow-hidden">
-                                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-[shimmer_1.5s_infinite] -translate-x-full" />
+
+                                        {character.name && (
+                                            <div className="text-center">
+                                                <p className="font-sp-display font-semibold text-sp-ink-900 dark:text-[#fff7e6]">{character.name}</p>
+                                                {character.age > 0 && (
+                                                    <p className="text-xs text-sp-ink-600 dark:text-sp-on-night-muted">
+                                                        {character.age} · {character.gender && t(`characterEditor.${character.gender}`)}
+                                                    </p>
+                                                )}
                                             </div>
                                         )}
-                                    </div>
 
-                                    {character.name && (
-                                        <div className={`text-center ${isRTL ? 'text-right' : ''}`}>
-                                            <p className="font-semibold text-gray-900 dark:text-white">{character.name}</p>
-                                            {character.age > 0 && (
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                    {character.age} · {character.gender && t(`characterEditor.${character.gender}`)}
-                                                </p>
-                                            )}
-                                        </div>
-                                    )}
+                                        <Input
+                                            aria-label={t("characterEditor.imageUrlPlaceholder")}
+                                            placeholder={t("characterEditor.imageUrlPlaceholder")}
+                                            value={character.primary_image_url}
+                                            onChange={(e) => handleInputChange('primary_image_url', e.target.value)}
+                                            className={`${fieldClass} text-xs`}
+                                            dir="ltr"
+                                        />
 
-                                    {/* Image URL input */}
-                                    <Input
-                                        placeholder={t("characterEditor.imageUrlPlaceholder")}
-                                        value={character.primary_image_url}
-                                        onChange={(e) => handleInputChange('primary_image_url', e.target.value)}
-                                        className="rounded-xl text-xs"
-                                        dir="ltr"
-                                    />
-
-                                    {/* Generate image button — shimmer / gradient CTA */}
-                                    <Button
-                                        onClick={generateCharacterImage}
-                                        disabled={isGeneratingImage || !character.name || !character.appearance}
-                                        className="w-full relative overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md gap-2 group"
-                                    >
-                                        {/* Shimmer sweep */}
-                                        {!isGeneratingImage && (
-                                            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
-                                        )}
-                                        {isGeneratingImage
-                                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                                            : <Wand2 className="h-4 w-4" />
-                                        }
-                                        {isGeneratingImage
-                                            ? t("characterEditor.generating")
-                                            : t("characterEditor.generateImage")
-                                        }
-                                    </Button>
-
-                                    {/* View image button */}
-                                    {character.primary_image_url && (
                                         <Button
-                                            variant="outline"
-                                            className="w-full rounded-xl gap-2"
-                                            onClick={() => window.open(character.primary_image_url, '_blank', 'noopener,noreferrer')}
+                                            type="button"
+                                            onClick={generateCharacterImage}
+                                            disabled={isGeneratingImage || !character.name || !character.appearance}
+                                            className="w-full min-h-11 rounded-sp-sm bg-[#f5d5a2] hover:bg-[#ffebc6] text-[#151a39] font-semibold shadow-sp-1 gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] motion-safe:transition-colors"
                                         >
-                                            <Eye className="h-4 w-4" />
-                                            {t("characterEditor.viewImage")}
+                                            {isGeneratingImage
+                                                ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                                : <Wand2 className="h-4 w-4" aria-hidden="true" />
+                                            }
+                                            {isGeneratingImage
+                                                ? t("characterEditor.generating")
+                                                : t("characterEditor.generateImage")
+                                            }
                                         </Button>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
 
-                    {/* Save / Delete actions */}
-                    <motion.div custom={3} variants={fadeUp} initial="hidden" animate="visible" className="space-y-3">
-                        {/* Save CTA — gradient */}
-                        <Button
-                            onClick={handleSave}
-                            disabled={isSaving}
-                            className="w-full rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-md gap-2 h-11"
-                        >
-                            {isSaving
-                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                : <Save className="h-4 w-4" />
-                            }
-                            {isNew ? t("characterEditor.createCharacter") : t("characterEditor.saveChanges")}
-                        </Button>
+                                        {character.primary_image_url && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full min-h-11 rounded-sp-sm border-[#d9c6a7] text-sp-ink-900 hover:bg-[#f8f1e3] dark:border-white/20 dark:text-[#fff7e6] dark:hover:bg-sp-night-700 gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36]"
+                                                onClick={() => window.open(character.primary_image_url, '_blank', 'noopener,noreferrer')}
+                                            >
+                                                <Eye className="h-4 w-4" aria-hidden="true" />
+                                                {t("characterEditor.viewImage")}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </motion.div>
 
-                        {/* Delete — existing characters only */}
-                        {!isNew && (
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        disabled={isDeleting}
-                                        className="w-full rounded-xl border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30 gap-2"
-                                    >
-                                        {isDeleting
-                                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                                            : <Trash2 className="h-4 w-4" />
-                                        }
-                                        {t("characterEditor.deleteCharacter")}
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-2xl">
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>{t("characterEditor.deleteCharacter")}</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            {t("characterEditor.deleteConfirm")}
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel className="rounded-xl">{t("characterEditor.cancelBtn")}</AlertDialogCancel>
-                                        <AlertDialogAction
-                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
-                                            onClick={handleDelete}
+                        <motion.div custom={3} variants={fadeUp} initial={prefersReduced ? false : "hidden"} animate="visible" className="space-y-3">
+                            <Button
+                                type="button"
+                                onClick={handleSave}
+                                disabled={isSaving}
+                                className="w-full min-h-12 rounded-sp-sm bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#f5d5a2] dark:hover:bg-[#ffebc6] dark:text-[#151a39] font-semibold shadow-sp-1 gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] motion-safe:transition-colors"
+                            >
+                                {isSaving
+                                    ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                    : <Save className="h-4 w-4" aria-hidden="true" />
+                                }
+                                {isNew ? t("characterEditor.createCharacter") : t("characterEditor.saveChanges")}
+                            </Button>
+
+                            {!isNew && (
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={isDeleting}
+                                            className="w-full min-h-11 rounded-sp-sm border-sp-danger/35 text-sp-danger hover:bg-sp-danger-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30 gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-danger"
                                         >
+                                            {isDeleting
+                                                ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                                : <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                            }
                                             {t("characterEditor.deleteCharacter")}
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        )}
-                    </motion.div>
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent className="rounded-sp-md">
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>{t("characterEditor.deleteCharacter")}</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                {t("characterEditor.deleteConfirm")}
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel className="min-h-11 rounded-sp-sm">{t("characterEditor.cancelBtn")}</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-sp-sm"
+                                                onClick={handleDelete}
+                                            >
+                                                {t("characterEditor.deleteCharacter")}
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            )}
+                        </motion.div>
+                    </div>
                 </div>
-            </div>
+                </div>
             </div>
         </div>
     );

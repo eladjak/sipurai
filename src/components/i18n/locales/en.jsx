@@ -875,7 +875,8 @@ export default {
     noBook: {
       title: "Book not found",
       description: "The book you're looking for might have been removed or doesn't exist.",
-      goToLibrary: "Go to Library"
+      goToLibrary: "Go to Library",
+      sampleStory: "Sample story"
     },
     navigation: {
       previous: "Previous",

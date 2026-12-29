@@ -31,7 +31,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import "@/styles/story-reader.css";
+import "@/styles/sp-tokens.css";
 import "@/styles/sp-fonts.css";
+import { Wordmark } from "@/components/brand/Wordmark";
 import ReaderIllustration from "@/components/bookReader/ReaderIllustration";
 import PageFlip from "@/components/bookReader/PageFlip";
 import GenerationWaiting from "@/components/bookReader/GenerationWaiting";
@@ -616,17 +618,42 @@ function BookReader({ bookId, user }) {
 
   // No book found after loading — genuinely missing or not visible to this user
   if (!book) {
+    const wordmarkLang = interfaceLanguage === "english" || interfaceLanguage === "en" ? "en" : "he";
+    const actionBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-sp-sm px-6 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-gold-400 motion-safe:transition-colors";
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center p-8 text-center bg-gray-50 dark:bg-gray-900" dir={isRTL ? "rtl" : "ltr"}>
-        <BookOpen className="h-16 w-16 text-gray-300 dark:text-gray-600 mb-4" />
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+      <main
+        className="sp-shell flex min-h-dvh flex-col items-center justify-center bg-[#151a39] px-6 py-12 text-center font-sp-body text-[#fff7e6]"
+        dir={isRTL ? "rtl" : "ltr"}
+      >
+        <Wordmark language={wordmarkLang} size="lg" tone="dark" />
+        <div
+          aria-hidden="true"
+          className="mt-10 flex h-24 w-24 items-center justify-center rounded-full border border-[#f5d5a2]/30 bg-[#f5d5a2]/10"
+        >
+          <BookOpen className="h-12 w-12 text-[#f5d5a2]" strokeWidth={1.4} />
+        </div>
+        <h1 className="mt-6 max-w-md font-sp-display text-sp-2xl font-semibold text-[#fff7e6]">
           {t('bookView.noBook.title')}
         </h1>
-        <p className="text-gray-500 dark:text-gray-400 mb-6">
+        <p className="mt-3 max-w-md text-base leading-relaxed text-[#fff0d5]">
           {t('bookView.noBook.description')}
         </p>
-        {backLink}
-      </div>
+        <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link
+            to={createPageUrl(isGuest ? "Home" : "Library")}
+            className={`${actionBase} bg-[#f5d5a2] text-[#151a39] hover:bg-[#ffebc6]`}
+          >
+            <BackIcon className="h-4 w-4" aria-hidden="true" />
+            {isGuest ? t("pageNotFound.goHome") : t("bookView.backToLibrary")}
+          </Link>
+          <Link
+            to="/samples/demo-dragons-garden"
+            className={`${actionBase} border border-[#f5d5a2]/60 text-[#fff7e6] hover:bg-white/10`}
+          >
+            {t('bookView.noBook.sampleStory')}
+          </Link>
+        </div>
+      </main>
     );
   }
 

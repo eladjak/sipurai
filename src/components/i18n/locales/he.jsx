@@ -874,8 +874,9 @@ export default {
     exportingPdf: "מייצא PDF",
     noBook: {
       title: "ספר לא נמצא",
-      description: "הספר שאתה מחפש אולי הוסר או לא קיים.",
-      goToLibrary: "עבור לספרייה"
+      description: "הספר שחיפשתם אולי הוסר או לא קיים.",
+      goToLibrary: "עבור לספרייה",
+      sampleStory: "סיפור לדוגמה"
     },
     navigation: {
       previous: "הקודם",

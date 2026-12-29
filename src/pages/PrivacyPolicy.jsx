@@ -5,6 +5,8 @@ import { useI18n } from '@/components/i18n/i18nProvider';
 import { Wordmark } from '@/components/brand/Wordmark';
 import { updateMeta, resetMeta } from '@/lib/seo';
 import { policyContent as content, POLICY_VERSION, LAST_UPDATED } from '@/data/privacyPolicyContent';
+import '@/styles/sp-tokens.css';
+import '@/styles/sp-fonts.css';
 
 
 const PrivacyPolicy = () => {
@@ -20,45 +22,47 @@ const PrivacyPolicy = () => {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header */}
-      <div className="bg-gradient-to-br from-purple-600 via-indigo-600 to-purple-800 text-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <Link
-            to="/"
-            className="inline-flex min-h-11 items-center gap-2 text-purple-200 hover:text-white transition-colors mb-8 text-sm font-medium"
-          >
-            <BackIcon className="h-4 w-4" />
-            {c.backLink}
-          </Link>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2.5 bg-white/20 rounded-xl">
-              <Shield className="h-6 w-6" />
-            </div>
+    <div className="sp-shell min-h-screen bg-[#f8f1e3] dark:bg-sp-night-900 font-sp-body text-sp-ink-900 dark:text-sp-on-night" dir={isRTL ? 'rtl' : 'ltr'}>
+      {/* Warm night-book header with one logo and one way home */}
+      <header className="bg-[#151a39] text-[#fff7e6] border-b border-[#f5d5a2]/20">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <Wordmark language={lang} layout="compact" tone="dark" />
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center gap-2 rounded-sp-sm px-3 text-[#f5d5a2] hover:bg-white/10 hover:text-[#fff7e6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-gold-400 motion-safe:transition-colors text-sm font-medium"
+            >
+              <BackIcon className="h-4 w-4" aria-hidden="true" />
+              {c.backLink}
+            </Link>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold mb-2">{c.title}</h1>
-          <p className="text-purple-200 text-sm flex flex-wrap gap-x-2">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2.5 bg-[#f5d5a2]/15 border border-[#f5d5a2]/30 rounded-xl text-[#f5d5a2]">
+              <Shield className="h-6 w-6" aria-hidden="true" />
+            </div>
+          </div>
+          <h1 className="font-sp-display text-3xl sm:text-4xl font-bold mb-2 text-[#fff7e6]">{c.title}</h1>
+          <p className="text-[#fff0d5] text-sm flex flex-wrap gap-x-2">
             <span>{t('legal.version')} <bdi dir="ltr">{POLICY_VERSION}</bdi></span>
             <span aria-hidden="true">·</span>
             <span>{t('legal.updated')} {LAST_UPDATED[lang]}</span>
           </p>
         </div>
-      </div>
+      </header>
 
       {/* Content */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="bg-sp-card dark:bg-sp-night-800 rounded-sp-md shadow-sp-1 border border-[#e6dac4] dark:border-white/10 overflow-hidden">
           {c.sections.map((section, idx) => (
             <section
               key={idx}
               id={section.id || undefined}
-              className={`px-6 sm:px-8 py-8 ${idx < c.sections.length - 1 ? 'border-b border-gray-100 dark:border-gray-800' : ''}`}
+              className={`px-6 sm:px-8 py-8 ${idx < c.sections.length - 1 ? 'border-b border-[#efe5d2] dark:border-white/10' : ''}`}
             >
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-4">
+              <h2 className="font-sp-display text-lg sm:text-xl font-bold text-sp-ink-900 dark:text-[#fff7e6] mb-4">
                 {section.heading}
               </h2>
-              <div className="text-gray-600 dark:text-gray-400 text-sm sm:text-base leading-relaxed space-y-3">
+              <div className="text-sp-ink-600 dark:text-sp-on-night-muted text-sm sm:text-base leading-relaxed space-y-3">
                 {section.body.split('\n\n').map((para, pIdx) => {
                   if (!para.trim()) return null;
                   // Render bullet lists
@@ -70,7 +74,7 @@ const PrivacyPolicy = () => {
                           if (line.startsWith('•')) {
                             return (
                               <p key={lIdx} className="flex gap-2 leading-relaxed">
-                                <span className="text-purple-500 mt-1 shrink-0">•</span>
+                                <span className="text-[#9a6b2f] dark:text-[#f5d5a2] mt-1 shrink-0" aria-hidden="true">•</span>
                                 <span>{line.slice(1).trim()}</span>
                               </p>
                             );
@@ -88,16 +92,16 @@ const PrivacyPolicy = () => {
         </div>
 
         {/* Footer links */}
-        <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400 space-x-4 rtl:space-x-reverse">
-          <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-purple-600 transition-colors underline">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-sp-ink-600 dark:text-sp-on-night-muted">
+          <Link to="/terms" className="inline-flex min-h-11 items-center rounded-md px-2 hover:text-[#151a39] dark:hover:text-[#f5d5a2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] motion-safe:transition-colors underline underline-offset-4">
             {t('legal.terms')}
           </Link>
-          <span>·</span>
-          <a href="mailto:support@sipurai.ai" className="inline-flex min-h-11 items-center hover:text-purple-600 transition-colors">
+          <span aria-hidden="true">·</span>
+          <a href="mailto:support@sipurai.ai" dir="ltr" className="inline-flex min-h-11 items-center rounded-md px-2 hover:text-[#151a39] dark:hover:text-[#f5d5a2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] motion-safe:transition-colors">
             support@sipurai.ai
           </a>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
@@ -108,7 +112,7 @@ function renderBold(text) {
   const parts = text.split(/\*\*(.*?)\*\*/g);
   return parts.map((part, i) =>
     i % 2 === 1 ? (
-      <strong key={i} className="font-semibold text-gray-800 dark:text-gray-200">
+      <strong key={i} className="font-semibold text-sp-ink-900 dark:text-[#fff7e6]">
         {part}
       </strong>
     ) : (
