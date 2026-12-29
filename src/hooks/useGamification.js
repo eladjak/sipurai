@@ -232,12 +232,13 @@ export default function useGamification() {
 
       // Load user XP from entity (or default to computed)
       const userXP = currentUser.xp || books.length * XP_EVENTS.book_created;
-      setXP(userXP);
+      // XP only grows: a total read before an award must not overwrite the award.
+      setXP(prev => Math.max(prev, userXP));
       xpLoadedRef.current = true;
 
       const computedLevel = getLevelFromXP(userXP);
-      setLevel(computedLevel || 1);
-      setNextLevelXP(getNextLevelXP(computedLevel));
+      setLevel(prev => Math.max(prev, computedLevel || 1));
+      setNextLevelXP(prev => Math.max(prev, getNextLevelXP(computedLevel)));
       setStreakDays(computedStats.streakDays);
 
       // Load earned badges from entity
@@ -330,6 +331,7 @@ export default function useGamification() {
     const newXP = base + amount;
     const newLevel = getLevelFromXP(newXP);
 
+    xpLoadedRef.current = true;
     setXP(newXP);
     setLevel(newLevel || 1);
     setNextLevelXP(getNextLevelXP(newLevel));

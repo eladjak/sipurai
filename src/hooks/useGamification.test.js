@@ -343,4 +343,18 @@ describe("award before the stored total is loaded", () => {
     expect(out.newXP).toBe(900 + XP_EVENTS.page_edited);
     expect(User.updateMyUserData).toHaveBeenCalledWith(expect.objectContaining({ xp: 900 + XP_EVENTS.page_edited }));
   });
+
+  it("is not overwritten by a slow load that read the old total", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    let release;
+    Book.filter.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const { result } = renderHook(() => useGamification());
+    await waitFor(() => expect(release).toBeTypeOf("function"));
+    await act(async () => { await result.current.awardXP("page_edited", 30); });
+    await act(async () => { release([]); });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let out;
+    await act(async () => { out = await result.current.awardXP("page_edited", 30); });
+    expect(out.newXP).toBeGreaterThanOrEqual(960);
+  });
 });
