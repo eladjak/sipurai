@@ -1002,6 +1002,28 @@ describe("visible private draft restore", () => {
     expect(InvokeLLM.mock.calls[0][0].prompt).not.toContain("Old Moon");
   });
 
+  it("asks for a new outline when a different topic card is chosen after the first outline", async () => {
+    StoryIdea.filter.mockResolvedValue([]);
+    InvokeLLM.mockClear();
+    InvokeLLM.mockResolvedValueOnce({ title: "Fox Tale", description: "A fox walks.", moral_lesson: "Be kind" });
+    InvokeLLM.mockResolvedValueOnce({ title: "Moon Trip", description: "A rocket flies.", moral_lesson: "Be brave" });
+    const next = () => fireEvent.click(screen.getByLabelText("Next step"));
+    render(<BookWizardPage />);
+    fireEvent.click(await screen.findByText("Animals"));
+    next();
+    fireEvent.click(await screen.findByText("Brave Hero"));
+    next();
+    next();
+    expect(await screen.findByDisplayValue("Fox Tale")).toBeDefined();
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByLabelText("Back"));
+    fireEvent.click(await screen.findByText("Space"));
+    next();
+    next();
+    next();
+    expect(await screen.findByDisplayValue("Moon Trip")).toBeDefined();
+    expect(screen.queryByDisplayValue("Fox Tale")).toBeNull();
+  });
+
   it("uses a manually rewritten idea in the outline after restoring its draft", async () => {
     sessionStorage.setItem("sipurai_pending_idea", JSON.stringify({
       ownerId: "test-user", title: "Old Moon", description: "Moon explorers", moral: "Old moon lesson",
