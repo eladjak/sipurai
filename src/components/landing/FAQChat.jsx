@@ -83,7 +83,7 @@ const FAQChat = () => {
             </span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white mb-3">
-            {isRTL ? 'יש לכם שאלה? שאלו אותנו!' : 'Got a question? Ask us!'}
+            {t("faqChat.title")}
           </h2>
           <p className="text-base text-gray-600 dark:text-gray-400">
             {isRTL ? 'צ׳אט חכם — תשובות תוך שניות' : 'AI chat — instant answers'}
@@ -102,7 +102,7 @@ const FAQChat = () => {
             {messages.length === 0 && !loading && (
               <div className="text-center py-6 text-gray-600 dark:text-gray-300 text-sm">
                 <Sparkles className="h-6 w-6 mx-auto mb-2 text-purple-400" />
-                {isRTL ? 'בחרו שאלה למטה או כתבו שאלה משלכם' : 'Pick a question below or type your own'}
+                {t("faqChat.pickOne")}
               </div>
             )}
             {messages.map((m, i) => (
@@ -155,8 +155,8 @@ const FAQChat = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isRTL ? 'כתבו שאלה...' : 'Type a question...'}
-              aria-label={isRTL ? 'כתבו שאלה' : 'Type a question'}
+              placeholder={t("faqChat.placeholder")}
+              aria-label={t("faqChat.inputLabel")}
               disabled={loading}
               className="flex-1 bg-transparent outline-none text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
             />
