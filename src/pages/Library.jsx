@@ -35,6 +35,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import BookCard from "../components/library/BookCard";
+import { useDeferredBookDelete } from "@/hooks/useDeferredBookDelete";
 import EmptyState from "../components/library/EmptyState";
 
 export default function Library() {
@@ -104,8 +105,11 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
     if (copyFeedback) feedbackRegion.current?.focus();
   }, [copyFeedback]);
 
+  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: loadBooks, onFailed: (_id, err) => { if (err?.code !== 'network') loadBooks(); } });
+  const visibleBooks = books.filter(book => !isHidden(book.id));
+
   const filterBooks = () => {
-    let results = [...books];
+    let results = [...visibleBooks];
 
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -425,7 +429,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: Math.min(index * 0.05, 0.4) }}
                 >
-                  <BookCard book={book} viewType="grid" onDuplicate={duplicateBook} isDuplicating={copySourceId === book.id} copyDisabled={copySourceId !== null} onChanged={loadBooks} />
+                  <BookCard book={book} viewType="grid" onDuplicate={duplicateBook} isDuplicating={copySourceId === book.id} copyDisabled={copySourceId !== null} onChanged={loadBooks} onDeleteBook={scheduleDelete} />
                 </motion.div>
               ))}
             </motion.div>
@@ -446,7 +450,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.4) }}
                 >
-                  <BookCard book={book} viewType="list" onDuplicate={duplicateBook} isDuplicating={copySourceId === book.id} copyDisabled={copySourceId !== null} onChanged={loadBooks} />
+                  <BookCard book={book} viewType="list" onDuplicate={duplicateBook} isDuplicating={copySourceId === book.id} copyDisabled={copySourceId !== null} onChanged={loadBooks} onDeleteBook={scheduleDelete} />
                 </motion.div>
               ))}
             </motion.div>

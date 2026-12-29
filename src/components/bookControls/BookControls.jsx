@@ -23,11 +23,12 @@ const KINDS = {
  * @param {string} p.kind
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {(id: any) => Promise<any>} [p.onAction]
  * @param {boolean} [p.initialOpen]
  * @param {string} [p.initialError]
  */
-function useConfirm({ kind, book, onChanged, onAction, initialOpen = false, initialError = '' }) {
+function useConfirm({ kind, book, onChanged, onAction, onDeleteBook, initialOpen = false, initialError = '' }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [open, setOpen] = useState(initialOpen);
@@ -38,6 +39,13 @@ function useConfirm({ kind, book, onChanged, onAction, initialOpen = false, init
   const confirm = async (e) => {
     e?.preventDefault(); // keep the dialog open until the server answers
     if (busy) return;
+    if (kind === 'delete' && onDeleteBook) {
+      confirmed.current = true;
+      setOpen(false);
+      setBusy(false);
+      onDeleteBook(book);
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -66,6 +74,7 @@ function useConfirm({ kind, book, onChanged, onAction, initialOpen = false, init
  * @param {string} p.kind
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {(id: any) => Promise<any>} [p.onAction]
  * @param {string} [p.className]
  * @param {boolean} [p.initialOpen]
@@ -73,10 +82,10 @@ function useConfirm({ kind, book, onChanged, onAction, initialOpen = false, init
  * @param {boolean} [p.compact]
  * @param {React.RefObject<HTMLElement>} [p.successFocus]
  */
-export function BookControlButton({ kind, book, onChanged, onAction, className = '', initialOpen, initialError, compact = false, successFocus }) {
+export function BookControlButton({ kind, book, onChanged, onAction, onDeleteBook, className = '', initialOpen, initialError, compact = false, successFocus }) {
   const { t, isRTL } = useI18n();
   const { Icon, tone } = KINDS[kind];
-  const s = useConfirm({ kind, book, onChanged, onAction, initialOpen, initialError });
+  const s = useConfirm({ kind, book, onChanged, onAction, onDeleteBook, initialOpen, initialError });
   const trigger = useRef(null);
   const title = book?.title || t('bookControls.untitled');
   const isDelete = kind === 'delete';
@@ -155,15 +164,16 @@ export function BookControlButton({ kind, book, onChanged, onAction, className =
  * @param {object} p
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {string} [p.className]
  * @param {boolean} [p.compact]
  */
-export default function BookControls({ book, onChanged, className = '', compact = false }) {
+export default function BookControls({ book, onChanged, onDeleteBook, className = '', compact = false }) {
   if (!book?.id) return null;
   return (
     <div className={`grid gap-2 ${className}`}>
       {book.is_public && <BookControlButton kind="unshare" book={book} onChanged={onChanged} compact={compact} />}
-      <BookControlButton kind="delete" book={book} onChanged={onChanged} compact={compact} />
+      <BookControlButton kind="delete" book={book} onChanged={onChanged} onDeleteBook={onDeleteBook} compact={compact} />
     </div>
   );
 }

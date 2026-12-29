@@ -292,11 +292,12 @@ function App() {
           <ClerkLocaleProvider>
             <AuthProvider>
               <QueryClientProvider client={queryClientInstance}>
-                <Router>
-                  <NavigationTracker />
-                  <AuthenticatedApp />
-                </Router>
-                <Toaster />
+                <Toaster>
+                  <Router>
+                    <NavigationTracker />
+                    <AuthenticatedApp />
+                  </Router>
+                </Toaster>
                 {import.meta.env.DEV && <VisualEditAgent />}
               </QueryClientProvider>
             </AuthProvider>

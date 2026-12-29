@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useI18n } from '@/components/i18n/i18nProvider';
 import { useShelf } from './useShelf';
+import { useDeferredBookDelete } from '@/hooks/useDeferredBookDelete';
 import EmptyState from '@/components/library/EmptyState';
 import ShelfGrid from './ShelfGrid';
 import BookSheet from './BookSheet';
@@ -19,7 +20,9 @@ export default function Shelf() {
 
 function FamilyShelf({ ownerId }) {
   const { t } = useI18n();
-  const { books, loading, error, offline, retry } = useShelf();
+  const { books: allBooks, loading, error, offline, retry } = useShelf();
+  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: retry, onFailed: retry });
+  const books = allBooks.filter(book => !isHidden(book.id));
   const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState(null);
   const selectedTrigger = useRef(null);
@@ -68,7 +71,7 @@ function FamilyShelf({ ownerId }) {
         )}
       </>
     )}
-    <BookSheet book={selected} open={!!selected} onOpenChange={open => { if (!open) setSelectedId(null); }} onRead={saveRead} onChanged={retry} onCloseAutoFocus={event => {
+    <BookSheet book={selected} open={!!selected} onOpenChange={open => { if (!open) setSelectedId(null); }} onRead={saveRead} onChanged={retry} onDeleteBook={scheduleDelete} onCloseAutoFocus={event => {
       if (selectedTrigger.current?.isConnected) {
         event.preventDefault();
         selectedTrigger.current.focus();

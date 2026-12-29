@@ -25,7 +25,7 @@ import { motion } from "framer-motion";
 import { useI18n } from "@/components/i18n/i18nProvider";
 import BookControls from "@/components/bookControls/BookControls";
 
-function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDisabled, onChanged }) {
+function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDisabled, onChanged, onDeleteBook }) {
   const { t, isRTL } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
   const draft = book.status === "draft";
@@ -192,7 +192,7 @@ function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDis
 
               {duplicateAction}
             </div>
-            {book.id && onChanged && <BookControls book={book} onChanged={onChanged} compact className="mt-2 w-full" />}
+            {book.id && onChanged && <BookControls book={book} onChanged={onChanged} onDeleteBook={onDeleteBook} compact className="mt-2 w-full" />}
           </CardFooter>
         </Card>
       </motion.div>
@@ -302,7 +302,7 @@ function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDis
 
               {duplicateAction}
             </div>
-            {book.id && onChanged && <BookControls book={book} onChanged={onChanged} compact className="mt-3 sm:max-w-sm" />}
+            {book.id && onChanged && <BookControls book={book} onChanged={onChanged} onDeleteBook={onDeleteBook} compact className="mt-3 sm:max-w-sm" />}
           </div>
         </div>
       </Card>

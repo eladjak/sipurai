@@ -121,6 +121,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
   const [book, setBook] = useState(null);
   const [pages, setPages] = useState([]);
   const [selectedPageId, setSelectedPageId] = useState(null);
+  const [previousPageImages, setPreviousPageImages] = useState({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatingStep, setGeneratingStep] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
@@ -654,6 +655,8 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
   const updatePageImage = async () => {
     if (!currentPage?.id || !currentPageImagePrompt || editorBusy || writes.current.has("image")) return;
     const pageId = currentPage.id;
+    const previousImageUrl = currentPage.image_url;
+    const previousImagePrompt = currentPage.image_prompt;
     writes.current.add("image");
     try {
       setEditorBusy(true);
@@ -663,13 +666,54 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       const updated = await Page.update(pageId, patch);
       if (updated?.id !== pageId || updated.image_prompt !== enhancedPrompt) throw new Error("Save unconfirmed");
       mergePage(pageId, patch);
+      if (previousImageUrl && previousImageUrl !== imageResult.url) {
+        setPreviousPageImages(prev => ({
+          ...prev,
+          [pageId]: {
+            image_url: previousImageUrl,
+            image_prompt: previousImagePrompt,
+          },
+        }));
+      }
       if (promptDraft) drafts.acknowledge(pageId, "image_prompt", promptDraft, enhancedPrompt);
       toast({
-        description: t("book.imageUpdated"),
+        description: t("book.imageReplaced"),
         className: "bg-green-100 text-green-900 dark:bg-green-900/50 dark:text-green-100"
       });
     } catch {
       toast({ variant: "destructive", description: t("book.imageUpdateError") });
+    } finally {
+      writes.current.delete("image");
+      setEditorBusy(false);
+    }
+  };
+
+  const restorePreviousPageImage = async () => {
+    if (!currentPage?.id || editorBusy || writes.current.has("image")) return;
+    const pageId = currentPage.id;
+    const previous = previousPageImages[pageId];
+    if (!previous?.image_url) return;
+    writes.current.add("image");
+    try {
+      setEditorBusy(true);
+      const patch = {
+        image_url: previous.image_url,
+        ...(previous.image_prompt !== undefined ? { image_prompt: previous.image_prompt } : {}),
+      };
+      const updated = await Page.update(pageId, patch);
+      if (updated?.id !== pageId || updated.image_url !== previous.image_url) throw new Error("Save unconfirmed");
+      mergePage(pageId, patch);
+      setPreviousPageImages(prev => {
+        const next = { ...prev };
+        delete next[pageId];
+        return next;
+      });
+      toast({
+        description: t("book.imageRestored"),
+        className: "bg-green-100 text-green-900 dark:bg-green-900/50 dark:text-green-100"
+      });
+    } catch {
+      toast({ variant: "destructive", description: t("book.imageRestoreError") });
     } finally {
       writes.current.delete("image");
       setEditorBusy(false);
@@ -969,6 +1013,8 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
               onConvertToRhyme={convertToRhyme}
               onImagePromptChange={value => drafts.edit(currentPage, "image_prompt", value)}
               onRegenerateImage={updatePageImage}
+              canRestorePreviousImage={Boolean(currentPage?.id && previousPageImages[currentPage.id]?.image_url)}
+              onRestorePreviousImage={restorePreviousPageImage}
               onLayoutChange={updatePageLayout}
             />
 
