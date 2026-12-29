@@ -178,6 +178,26 @@ function getNextLevelXP(level) {
  * useGamification - Central gamification engine hook.
  * Manages XP, levels, streaks, and badges.
  */
+// The running total and the write queue are shared: several parts of the app hold this hook at once.
+const ledger = { owner: null, total: 0, level: 0, write: Promise.resolve() };
+const totalFor = (user, stored) => {
+  const owner = celebrationOwner(user);
+  if (ledger.owner !== owner) Object.assign(ledger, { owner, total: 0, level: 0 });
+  ledger.total = Math.max(ledger.total, stored || 0);
+  return ledger.total;
+};
+const saveUserData = (data) => {
+  const owner = ledger.owner;
+  // A write still queued after a sign-out or account change must not land on another account.
+  const write = ledger.write.then(async () => {
+    if (owner !== null && celebrationOwner(await User.me().catch(() => null)) !== owner) return null;
+    return User.updateMyUserData(data);
+  });
+  ledger.write = write.catch(() => {});
+  return write;
+};
+export const resetXPLedger = () => Object.assign(ledger, { owner: null, total: 0, level: 0, write: Promise.resolve() });
+
 export default function useGamification() {
   const [user, setUser] = useState(null);
   const [xp, setXP] = useState(0);
@@ -199,6 +219,8 @@ export default function useGamification() {
 
   // Ref so the streak effect can call awardXP without it being a dependency
   const awardXPRef = useRef(null);
+  // False until the stored total is in state; an award before that must not start from 0.
+  const xpLoadedRef = useRef(false);
 
   // Load user data and compute gamification state
   const loadGamificationData = useCallback(async () => {
@@ -230,11 +252,15 @@ export default function useGamification() {
 
       // Load user XP from entity (or default to computed)
       const userXP = currentUser.xp || books.length * XP_EVENTS.book_created;
-      setXP(userXP);
+      // XP only grows: a total read before an award must not overwrite the award.
+      const total = totalFor(currentUser, userXP);
+      setXP(total);
+      xpLoadedRef.current = true;
 
-      const computedLevel = getLevelFromXP(userXP);
+      // From the shared total, not from what this load read: it never drops for one account and starts anew for the next.
+      const computedLevel = getLevelFromXP(total);
       setLevel(computedLevel || 1);
-      setNextLevelXP(getNextLevelXP(computedLevel));
+      setNextLevelXP(getNextLevelXP(computedLevel || 1));
       setStreakDays(computedStats.streakDays);
 
       // Load earned badges from entity
@@ -293,7 +319,7 @@ export default function useGamification() {
       if (newStreak !== streakDays) {
         setStreakDays(newStreak);
         try {
-          await User.updateMyUserData({ streak_days: newStreak });
+          await saveUserData({ streak_days: newStreak });
         } catch {
           // silently handled
         }
@@ -314,9 +340,22 @@ export default function useGamification() {
     const amount = customAmount || XP_EVENTS[eventType] || 0;
     if (!amount) return { xpGained: 0 };
 
-    const newXP = xp + amount;
-    const oldLevel = level;
+    let holder = user;
+    const wasLoaded = xpLoadedRef.current;
+    if (!wasLoaded) {
+      holder = await User.me().catch(() => null);
+      if (!holder) return { xpGained: 0 };
+      totalFor(holder, holder.xp);
+      xpLoadedRef.current = true;
+    }
+    const base = ledger.total;
+    // The level on screen, as before (a badge bonus does not celebrate); the stored total's level when nothing is on screen yet.
+    // Another holder of the hook may already have celebrated a level this screen has not seen yet.
+    const oldLevel = Math.max(wasLoaded ? level : getLevelFromXP(base) || 1, ledger.level);
+    const newXP = base + amount;
+    ledger.total = newXP;
     const newLevel = getLevelFromXP(newXP);
+    ledger.level = Math.max(ledger.level, newLevel);
 
     setXP(newXP);
     setLevel(newLevel || 1);
@@ -344,7 +383,7 @@ export default function useGamification() {
 
     // Persist XP to user entity
     try {
-      await User.updateMyUserData({
+      await saveUserData({
         xp: newXP,
         level: newLevel || 1,
         next_level_xp: getNextLevelXP(newLevel)
@@ -404,10 +443,11 @@ export default function useGamification() {
           // Award badge XP bonus
           const bonusXP = def.xpReward || 0;
           if (bonusXP) {
-            const updatedXP = xp + bonusXP;
+            const updatedXP = ledger.total + bonusXP;
+            ledger.total = updatedXP;
             setXP(updatedXP);
             try {
-              await User.updateMyUserData({ xp: updatedXP });
+              await saveUserData({ xp: updatedXP });
             } catch (err) {
               captureError(err, { context: 'useGamification.checkNewBadges.persistBadgeXP', badge_id: def.id });
             }

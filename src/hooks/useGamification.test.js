@@ -28,6 +28,7 @@ import useGamification, {
   XP_EVENTS,
   LEVEL_THRESHOLDS,
   BADGE_DEFINITIONS,
+  resetXPLedger,
   getLevelFromXP,
   getNextLevelXP,
 } from "./useGamification";
@@ -330,5 +331,77 @@ describe("celebrations are shared between instances", () => {
     expect(celebrationsOf(queue, { email: "next@test.com" })).toHaveLength(0);
     act(() => dismissCelebrationOf({ email: "next@test.com" }));
     expect(page.result.current.pendingCelebrations).toHaveLength(queue.length);
+  });
+});
+
+describe("award before the stored total is loaded", () => {
+  beforeEach(() => resetXPLedger());
+  it("adds to the stored XP, not to zero", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    User.updateMyUserData.mockClear();
+    const { result } = renderHook(() => useGamification());
+    let out;
+    await act(async () => { out = await result.current.awardXP("page_edited"); });
+    expect(out.newXP).toBe(900 + XP_EVENTS.page_edited);
+    expect(User.updateMyUserData).toHaveBeenCalledWith(expect.objectContaining({ xp: 900 + XP_EVENTS.page_edited }));
+  });
+
+  it("is not overwritten by a slow load that read the old total", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    let release;
+    Book.filter.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const { result } = renderHook(() => useGamification());
+    await waitFor(() => expect(release).toBeTypeOf("function"));
+    await act(async () => { await result.current.awardXP("page_edited", 30); });
+    await act(async () => { release([]); });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let out;
+    await act(async () => { out = await result.current.awardXP("page_edited", 30); });
+    expect(out.newXP).toBeGreaterThanOrEqual(960);
+  });
+
+  it("two early awards at once both count", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    const { result } = renderHook(() => useGamification());
+    User.updateMyUserData.mockClear();
+    await act(async () => { await Promise.all([result.current.awardXP("page_edited", 10), result.current.awardXP("page_edited", 30)]); });
+    const saved = User.updateMyUserData.mock.calls.map(([d]) => d.xp).filter(Boolean);
+    expect(Math.max(...saved)).toBe(940);
+    expect(saved.at(-1)).toBeGreaterThanOrEqual(940);
+  });
+
+  it("a slow first write does not land on top of the later total", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    const { result } = renderHook(() => useGamification());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let stored = 900;
+    User.updateMyUserData.mockReset();
+    User.updateMyUserData.mockImplementation((d) => new Promise((done) => {
+      setTimeout(() => { if (d.xp) stored = d.xp; done({}); }, d.xp === 910 ? 40 : 0);
+    }));
+    await act(async () => { await Promise.all([result.current.awardXP("page_edited", 10), result.current.awardXP("page_edited", 30)]); });
+    expect(stored).toBe(940);
+  });
+
+  it("two holders of the hook add to one total", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    User.updateMyUserData.mockReset();
+    User.updateMyUserData.mockResolvedValue({});
+    const a = renderHook(() => useGamification()), b = renderHook(() => useGamification());
+    await waitFor(() => expect(a.result.current.isLoading || b.result.current.isLoading).toBe(false));
+    await act(async () => { await Promise.all([a.result.current.awardXP("page_edited", 20), b.result.current.awardXP("page_edited", 25)]); });
+    expect(User.updateMyUserData.mock.calls.at(-1)[0].xp).toBe(945);
+  });
+
+  it("one level-up is celebrated once when two holders of the hook award in turn", async () => {
+    updateCelebrations(() => []);
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 475, streak_days: 0 });
+    User.updateMyUserData.mockReset();
+    User.updateMyUserData.mockResolvedValue({});
+    const a = renderHook(() => useGamification()), b = renderHook(() => useGamification());
+    await waitFor(() => expect(a.result.current.isLoading || b.result.current.isLoading).toBe(false));
+    await act(async () => { await a.result.current.awardXP("book_read"); });
+    await act(async () => { await b.result.current.awardXP("streak_day"); });
+    expect(a.result.current.pendingCelebrations.filter((c) => c.type === "level_up")).toHaveLength(1);
   });
 });
