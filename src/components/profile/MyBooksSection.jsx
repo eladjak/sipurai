@@ -1,6 +1,4 @@
 
-import React from 'react';
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
@@ -25,7 +23,7 @@ export default function MyBooksSection({ books = [], showAll = false }) {
         </CardTitle>
         {!showAll && books.length > 3 && ( // Updated condition to books.length > 3
           <Link to={createPageUrl("Library")}>
-            <Button variant="ghost" size="sm" className="text-blue-600 dark:text-blue-400"> {/* Kept existing Button classes */}
+            <Button variant="ghost" size="sm" className="text-[#784b0f] dark:text-[#e7b249]"> {/* Kept existing Button classes */}
               {t("myBooks.viewAll")}
               <ChevronRight className="h-4 w-4 ml-1" /> {/* Removed conditional rotation */}
             </Button>

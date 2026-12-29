@@ -368,7 +368,7 @@ export default function Settings() {
   const logoutConfirmTitle = t("settings.logoutConfirmTitle");
   const logoutConfirmDesc = t("settings.logoutConfirmDesc");
 
-  const showAIStudioTab = AI_PROVIDER_CONTROLS.length > 1;
+  const showAIStudioTab = AI_PROVIDER_CONTROLS.length > 0; // one control, two providers: a family must be able to switch back
   const TAB_CONFIG = [
     { value: "general", icon: <SettingsIcon className="h-4 w-4" />, label: t("settings.tabs.general") },
     { value: "appearance", icon: <Palette className="h-4 w-4" />, label: t("settings.tabs.appearance") },

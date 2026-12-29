@@ -62,7 +62,7 @@ function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDis
   // that failed to build looked exactly like one that succeeded.
   const statusIcons = {
     draft: <Clock className="h-4 w-4 text-yellow-500" aria-hidden="true" />,
-    generating: <RotateCw className="h-4 w-4 text-blue-500 motion-safe:animate-spin" aria-hidden="true" />,
+    generating: <RotateCw className="h-4 w-4 text-[#784b0f] motion-safe:animate-spin" aria-hidden="true" />,
     partial: <RotateCw className="h-4 w-4 text-amber-500" aria-hidden="true" />,
     failed: <AlertTriangle className="h-4 w-4 text-red-500" aria-hidden="true" />,
     complete: <CheckCircle className="h-4 w-4 text-green-500" aria-hidden="true" />
@@ -70,7 +70,7 @@ function BookCard({ book, viewType = "grid", onDuplicate, isDuplicating, copyDis
 
   const statusStyles = {
     draft: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800",
-    generating: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border-blue-200 dark:border-blue-800",
+    generating: "bg-[#f5ead6] text-[#784b0f] dark:bg-[#252b52] dark:text-[#f5ead6] border-[#e6dac4] dark:border-[#4a5078]",
     partial: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border-amber-200 dark:border-amber-800",
     failed: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border-red-200 dark:border-red-800",
     complete: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border-green-200 dark:border-green-800"

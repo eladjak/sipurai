@@ -1,14 +1,12 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  BookOpen, Trophy, Star, Award, Heart, MessageCircle,
-  Users, Calendar, Clock, ArrowUpRight, Gift, Sparkles,
-  Zap, Target, Crown, BookMarked, PenTool, Palette
+  BookOpen, Trophy, Heart, MessageCircle,
+  Users, Calendar, Clock, ArrowUpRight, Sparkles,
+  Zap, BookMarked
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
@@ -22,8 +20,8 @@ import { useI18n } from "@/components/i18n/i18nProvider";
 const activityTypes = {
   "book_created": {
     icon: BookOpen,
-    color: "text-blue-500",
-    bgColor: "bg-blue-100 dark:bg-blue-900/30",
+    color: "text-[#784b0f]",
+    bgColor: "bg-[#f5ead6] dark:bg-[#252b52]",
     i18nKey: "activityTypes.bookCreated"
   },
   "achievement_unlocked": {
@@ -40,20 +38,20 @@ const activityTypes = {
   },
   "level_up": {
     icon: Zap,
-    color: "text-purple-500",
-    bgColor: "bg-purple-100 dark:bg-purple-900/30",
+    color: "text-[#784b0f]",
+    bgColor: "bg-[#f5ead6] dark:bg-[#252b52]",
     i18nKey: "activityTypes.levelUp"
   },
   "book_shared": {
     icon: Heart,
-    color: "text-pink-500",
-    bgColor: "bg-pink-100 dark:bg-pink-900/30",
+    color: "text-[#784b0f]",
+    bgColor: "bg-[#f5ead6] dark:bg-[#252b52]",
     i18nKey: "activityTypes.bookShared"
   },
   "comment_received": {
     icon: MessageCircle,
-    color: "text-indigo-500",
-    bgColor: "bg-indigo-100 dark:bg-indigo-900/30",
+    color: "text-[#784b0f]",
+    bgColor: "bg-[#f5ead6] dark:bg-[#252b52]",
     i18nKey: "activityTypes.commentReceived"
   },
   "idea_generated": {
@@ -176,10 +174,10 @@ export default function RecentActivity({ activities = [], showFilters = false })
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
         <CardTitle className="flex items-center gap-2">
-          <Clock className="h-5 w-5 text-blue-500" />
+          <Clock className="h-5 w-5 text-[#784b0f]" />
           {t("recentActivity.title")}
         </CardTitle>
-        <Button variant="ghost" size="sm" className="gap-1 text-blue-500 hover:text-blue-600">
+        <Button variant="ghost" size="sm" className="gap-1 text-[#784b0f] hover:text-[#784b0f]">
           {t("recentActivity.viewAll")}
           <ArrowUpRight className="h-4 w-4" />
         </Button>

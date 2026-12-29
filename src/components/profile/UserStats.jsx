@@ -32,7 +32,7 @@ export default function UserStats({ userData }) {
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4" dir={isRTL ? "rtl" : "ltr"}>
           {/* Level & XP */}
-          <div className="md:col-span-2 bg-gradient-to-r from-purple-500 to-blue-500 dark:from-purple-800 dark:to-blue-800 rounded-lg p-5 text-white">
+          <div className="md:col-span-2 bg-gradient-to-r from-[#151a39] to-[#151a39] dark:from-[#151a39] dark:to-[#151a39] rounded-lg p-5 text-white">
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-white/80 font-medium">{t("userStats.level")}</h3>
@@ -67,17 +67,17 @@ export default function UserStats({ userData }) {
           
           {/* Books Created */}
           <motion.div 
-            className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-4"
+            className="bg-[#f5ead6] dark:bg-[#252b52] rounded-lg p-4"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             <div className="flex justify-between items-start">
-              <h3 className="text-blue-800 dark:text-blue-300 font-medium">{t("userStats.books")}</h3>
-              <BookOpen className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-[#784b0f] dark:text-[#f5ead6] font-medium">{t("userStats.books")}</h3>
+              <BookOpen className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" />
             </div>
             <p className="text-2xl font-bold mt-2"><CountUp value={userData.total_books} active={inView} /></p>
-            <p className="text-blue-600/70 dark:text-blue-300/70 text-sm">
+            <p className="text-[#784b0f] dark:text-[#f5ead6] text-sm">
               {userData.total_pages} {t("userStats.pages")}
             </p>
           </motion.div>
@@ -103,7 +103,7 @@ export default function UserStats({ userData }) {
           <div className="md:col-span-4 mt-2">
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-medium flex items-center gap-2">
-                <Award className="h-5 w-5 text-purple-600" />
+                <Award className="h-5 w-5 text-[#784b0f]" />
                 {t("userStats.badges")}
               </h3>
               <Badge variant="outline" className="px-2 py-0 text-xs">
@@ -121,8 +121,8 @@ export default function UserStats({ userData }) {
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.3, delay: index * 0.1 }}
                   >
-                    <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-full mb-2">
-                      <BadgeCheck className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                    <div className="p-2 bg-[#f5ead6] dark:bg-[#252b52] rounded-full mb-2">
+                      <BadgeCheck className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" />
                     </div>
                     <span className="text-xs font-medium text-center text-gray-700 dark:text-gray-300">
                       {badge.name}

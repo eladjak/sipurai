@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trophy, Award, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -138,7 +138,7 @@ export default function CelebrationModal({
           aria-label={t("celebration.title")}
         >
           {/* Decorative gradient top */}
-          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-purple-500 via-amber-400 to-indigo-500" />
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#151a39] via-amber-400 to-[#151a39]" />
 
           {/* Close button — positioned based on direction */}
           <button
@@ -162,7 +162,7 @@ export default function CelebrationModal({
               </motion.div>
 
               <motion.h2
-                className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-amber-500 bg-clip-text text-transparent mb-2"
+                className="text-2xl font-bold bg-gradient-to-r from-[#151a39] to-amber-500 bg-clip-text text-transparent mb-2"
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.3 }}
@@ -171,7 +171,7 @@ export default function CelebrationModal({
               </motion.h2>
 
               <motion.div
-                className="text-5xl font-bold text-purple-600 dark:text-purple-400 mb-2"
+                className="text-5xl font-bold text-[#784b0f] dark:text-[#e7b249] mb-2"
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 200, delay: 0.4 }}
@@ -189,7 +189,7 @@ export default function CelebrationModal({
           {isBadge && celebration.badge && (
             <>
               <motion.div
-                className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-purple-400 to-indigo-600 flex items-center justify-center mb-4 shadow-lg"
+                className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-[#151a39] to-[#151a39] flex items-center justify-center mb-4 shadow-lg"
                 initial={{ rotate: -180, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
@@ -198,7 +198,7 @@ export default function CelebrationModal({
               </motion.div>
 
               <motion.h2
-                className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-indigo-500 bg-clip-text text-transparent mb-2"
+                className="text-2xl font-bold bg-gradient-to-r from-[#151a39] to-[#151a39] bg-clip-text text-transparent mb-2"
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.3 }}
@@ -243,7 +243,7 @@ export default function CelebrationModal({
 
           <Button
             onClick={onDismiss}
-            className="mt-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
+            className="mt-2 bg-gradient-to-r from-[#151a39] to-[#151a39] hover:from-[#151a39] hover:to-[#151a39]"
           >
             {t("celebration.awesome")}
           </Button>

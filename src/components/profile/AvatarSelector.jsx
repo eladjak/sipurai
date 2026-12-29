@@ -170,7 +170,7 @@ export default function AvatarSelector({
         <TabsContent value="upload">
           <div
             className={`border-2 border-dashed rounded-lg p-6 transition-colors ${
-              isDragging ? 'border-purple-400 bg-purple-50' : 'border-gray-200'
+              isDragging ? 'border-[#d9c6a7] bg-[#f5ead6]' : 'border-gray-200'
             }`}
             onDragOver={(e) => {
               e.preventDefault();
@@ -181,13 +181,13 @@ export default function AvatarSelector({
           >
             <div className="text-center">
               <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
-              <p className="mx-auto mb-2 max-w-md rounded-xl bg-purple-50 px-3 py-2 text-sm leading-relaxed text-purple-900" data-testid="photo-note">
+              <p className="mx-auto mb-2 max-w-md rounded-xl bg-[#f5ead6] px-3 py-2 text-sm leading-relaxed text-[#784b0f]" data-testid="photo-note">
                 {isRTL ? photoNote.he : photoNote.en}
               </p>
               <label
                 htmlFor="avatar-photo-consent"
                 className={`mx-auto mt-3 flex min-h-[44px] max-w-md cursor-pointer items-start gap-3 rounded-xl border-2 p-3 text-start text-sm leading-relaxed ${
-                  photoOk ? 'border-purple-300 bg-purple-50/60' : 'border-gray-200'
+                  photoOk ? 'border-[#d9c6a7] bg-[#f5ead6]' : 'border-gray-200'
                 }`}
               >
                 <Checkbox
@@ -287,7 +287,7 @@ export default function AvatarSelector({
             <CardContent className="p-6">
               <h3 className="text-lg font-medium mb-4 text-center">{t("avatar.preview")}</h3>
               <div className="relative mx-auto w-32 h-32">
-                <Avatar className="w-32 h-32 border-4 border-purple-100 dark:border-purple-900/50">
+                <Avatar className="w-32 h-32 border-4 border-[#e6dac4] dark:border-[#4a5078]">
                   {(previewUrl || tempPreviewUrl) ? (
                     <AvatarImage 
                       src={previewUrl || tempPreviewUrl} 

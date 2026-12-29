@@ -37,7 +37,7 @@ export default function AchievementList({
   const { t, isRTL, language } = useI18n();
   
   const categoryIcons = {
-    books: <BookOpen className="h-5 w-5 text-blue-500" />,
+    books: <BookOpen className="h-5 w-5 text-[#784b0f]" />,
     activity: <Calendar className="h-5 w-5 text-green-500" />,
     creativity: <Palette className="h-5 w-5 text-[#d99b26]" />,
     community: <Users className="h-5 w-5 text-amber-500" />

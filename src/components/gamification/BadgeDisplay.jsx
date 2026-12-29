@@ -89,14 +89,14 @@ const BadgeDisplay = React.memo(function BadgeDisplay({
   const { container, icon, labelClass } = sizeMappings[size] || sizeMappings.md;
   
   const getIconColor = () => {
-    if (completed) return "text-purple-600 dark:text-purple-400";
-    if (inProgress) return "text-blue-600 dark:text-blue-400";
+    if (completed) return "text-[#784b0f] dark:text-[#e7b249]";
+    if (inProgress) return "text-[#784b0f] dark:text-[#e7b249]";
     return "text-gray-400 dark:text-gray-500";
   };
   
   const getContainerColor = () => {
-    if (completed) return "bg-purple-100 dark:bg-purple-900/30";
-    if (inProgress) return "bg-blue-100 dark:bg-blue-900/30";
+    if (completed) return "bg-[#f5ead6] dark:bg-[#252b52]";
+    if (inProgress) return "bg-[#f5ead6] dark:bg-[#252b52]";
     return "bg-gray-100 dark:bg-gray-800/50";
   };
   
