@@ -860,7 +860,7 @@ export default {
     pageOf: "Page {{current}} of {{total}}",
     previous: "Previous",
     next: "Next",
-    guestBanner: "Reading as guest — sign in to create books, save progress, and earn XP",
+    guestBanner: "Reading as a guest. Sign in to create books, save progress, and earn XP",
     signIn: "Sign in",
     finishedBook: "You finished the book!",
     finishedGuestPrompt: "Sign in to earn XP and save your progress",
@@ -957,7 +957,7 @@ export default {
       lengthLong: "Long (15p)",
       rhymingStory: "Rhyming Story",
       enableRhyming: "Enable rhyming",
-      surpriseMe: "Surprise Me — Auto-fill!",
+      surpriseMe: "Surprise me: auto-fill!",
       surpriseMeLabel: "Auto-fill settings",
       newIdea: "New Idea",
       newIdeaLabel: "Generate new idea",
@@ -1048,7 +1048,7 @@ export default {
       untitled: "Untitled draft"
     },
     idea: {
-      prefilled: "Idea prefilled — edit and continue"
+      prefilled: "Idea prefilled. Edit and continue"
     }
   },
   characters: {
@@ -1588,7 +1588,7 @@ export default {
   },
   landing: {
     meta: {
-      title: "Sipurai \u2014 Create Children's Books with AI",
+      title: "Sipurai: Create Children's Books with AI",
       description: "A platform for creating personalized children's books with artificial intelligence"
     },
     nav: {
@@ -1605,8 +1605,8 @@ export default {
       sectionLabel: "Introduction",
       titleLine1: "Your Child's Next Book",
       titleLine2: "Created with AI Magic",
-      subtitle: "Choose characters, style and genre \u2014 and AI creates a complete children's book with a personalized story and illustrations",
-      primaryCta: "Create a Book \u2014 It's Free!",
+      subtitle: "Choose characters, style and genre, and AI creates a complete children's book with a personalized story and illustrations",
+      primaryCta: "Create a Book, It's Free!",
       secondaryCta: "Browse Community Books",
       socialProof: "Start creating magical stories today",
       stat1Value: "18",
@@ -1618,10 +1618,10 @@ export default {
     },
     features: {
       sectionTitle: "Everything in One Experience",
-      sectionSubtitle: "All the tools you need to create perfect children's books \u2014 from idea to print",
+      sectionSubtitle: "All the tools you need to create perfect children's books, from idea to print",
       artStyles: {
         title: "Art Style Selection",
-        description: "18 professional illustration styles \u2014 watercolor, comic, fantasy, anime, Disney and more"
+        description: "18 professional illustration styles: watercolor, comic, fantasy, anime, Disney and more"
       },
       trilingual: {
         title: "Trilingual",
@@ -1629,15 +1629,15 @@ export default {
       },
       characters: {
         title: "Custom Characters",
-        description: "Your child becomes the hero of the story \u2014 with their own name, appearance and personality"
+        description: "Your child becomes the hero of the story, with their own name, appearance and personality"
       },
       gamification: {
         title: "Gamification",
-        description: "XP, badges, and daily streaks \u2014 every creation earns points"
+        description: "XP, badges, and daily streaks. Every creation earns points"
       },
       pwa: {
         title: "Works on Every Device!",
-        description: "Phone, tablet, or computer \u2014 even offline! No installation needed, just open and create"
+        description: "Phone, tablet, or computer, even offline! No installation needed, just open and create"
       },
       community: {
         title: "Vibrant Community",
@@ -1646,12 +1646,12 @@ export default {
     },
     howItWorks: {
       sectionTitle: "How to Create a Book",
-      sectionSubtitle: "Four simple steps \u2014 from idea to a book ready for reading and printing",
+      sectionSubtitle: "Four simple steps: from idea to a book ready for reading and printing",
       stepLabel: "Step",
       step1: {
         title: "Choose a Topic",
         subtitle: "Spark the imagination",
-        description: "Pick from dozens of ready topics or write your own idea. Adventure, fantasy, animals, friendship \u2014 anything goes!"
+        description: "Pick from dozens of ready topics or write your own idea. Adventure, fantasy, animals, friendship: anything goes!"
       },
       step2: {
         title: "Design Characters",
@@ -1714,12 +1714,12 @@ export default {
     },
     pricing: {
       sectionTitle: "Plans & Pricing",
-      sectionSubtitle: "Start with 5 free books a month \u2014 upgrade when you're hooked",
+      sectionSubtitle: "Start with 5 free books a month and upgrade when you're hooked",
       heading: "Simple plans, big value",
       subheading: "Start free, upgrade as the kids create more.",
       guaranteeNote: "The subscription has no end date, is billed monthly, and you can cancel any time, via the \"Cancel subscription\" link at the bottom of the page, by email or by post. A distance sale carries a 14-day cancellation right. Charged in USD through Creem; NIS shown for reference. Seller: Elad Yakobovich, exempt dealer no. 021983085. Full details in the Terms of Use.",
       period: "month",
-      firstBookNote: "First book with ALL styles \u2014 free!",
+      firstBookNote: "First book with ALL styles, free!",
       free: {
         name: "Free",
         price: "\u20AA0",
@@ -1767,7 +1767,7 @@ export default {
     },
     showcase: {
       sectionTitle: "Sample Books from Sipurai",
-      sectionSubtitle: "See examples of the magical books you can create \u2014 every book is unique!",
+      sectionSubtitle: "See examples of the magical books you can create. Every book is unique!",
       book1Title: "The Dragon's Secret Garden",
       book1Genre: "Fantasy",
       book2Title: "Space Adventure with Yael",
@@ -1779,10 +1779,10 @@ export default {
     whyUs: {
       badge: "Why Sipurai?",
       sectionTitle: "What Makes Sipurai Special",
-      sectionSubtitle: "Unlike generic AI tools, Sipurai was built from the ground up for children and families \u2014 with safety, creativity, and joy at its core",
+      sectionSubtitle: "Unlike generic AI tools, Sipurai was built from the ground up for children and families, with safety, creativity, and joy at its core",
       personalized: {
         title: "Your Child is the Hero",
-        description: "Unlike other platforms where kids just read, here your child becomes the main character \u2014 with their name, look, and personality woven into every page of a truly personalized story."
+        description: "Unlike other platforms where kids just read, here your child becomes the main character, with their name, look, and personality woven into every page of a truly personalized story."
       },
       safety: {
         title: "Built for Kids, Trusted by Parents",
@@ -1794,11 +1794,11 @@ export default {
       },
       artStyles: {
         title: "18 Professional Art Styles",
-        description: "From watercolor to anime, Disney to comic book \u2014 each book gets unique, high-quality illustrations that match your chosen style. No generic clip-art, only beautiful AI art."
+        description: "From watercolor to anime, Disney to comic book: each book gets unique, high-quality illustrations that match your chosen style. No generic clip-art, only beautiful AI art."
       },
       gamification: {
         title: "Learning Through Play",
-        description: "XP points, achievement badges, and daily streaks turn reading and creating into an exciting game. Kids stay motivated and engaged \u2014 screen time parents can feel good about."
+        description: "XP points, achievement badges, and daily streaks turn reading and creating into an exciting game. Kids stay motivated and engaged. Screen time parents can feel good about."
       },
       community: {
         title: "Share & Inspire",
@@ -1812,13 +1812,13 @@ export default {
       sectionTitle: "Frequently Asked Questions",
       sectionSubtitle: "Everything you need to know about Sipurai",
       q1: "What is Sipurai?",
-      a1: "Sipurai is an AI-powered platform that lets children and parents create personalized illustrated storybooks. You choose characters, art style, genre, and language \u2014 and our AI generates a complete book with story and illustrations.",
+      a1: "Sipurai is an AI-powered platform that lets children and parents create personalized illustrated storybooks. You choose characters, art style, genre, and language, and our AI generates a complete book with story and illustrations.",
       q2: "Is Sipurai safe for children?",
       a2: "Sipurai is built for children: the account belongs to the parent, there are no ads, and there are parental controls. Stories are written with age-appropriate safety instructions. We keep only what is needed to create the books, a parent can ask to delete everything, and the privacy policy says exactly who receives what.",
       q3: "What ages is Sipurai designed for?",
       a3: "Sipurai is designed for children ages 3\u201312, with age-appropriate content settings for each range. Parents can set the age range to ensure stories and vocabulary match their child's level.",
       q4: "How does the AI create stories and illustrations?",
-      a4: "Our AI uses advanced language models to write original stories based on your chosen theme, characters, and preferences. Illustrations are generated to match the story and your selected art style \u2014 from watercolor to anime, Disney to comic book.",
+      a4: "Our AI uses advanced language models to write original stories based on your chosen theme, characters, and preferences. Illustrations are generated to match the story and your selected art style, from watercolor to anime, Disney to comic book.",
       q5: "Can I print the books?",
       a5: "Yes! You can export any book as a PDF for home printing, and we're adding professional print-on-demand shipping soon so you can receive a real hardcover book at your door.",
       q6: "Is Sipurai free to use?",
@@ -1828,10 +1828,10 @@ export default {
       headline: "Start Creating Your Child's Story Today",
       subheadline: "Start creating magical personalized books with AI today",
       button: "Create Your First Book",
-      note: "Free to start \u2014 no credit card required"
+      note: "Free to start, no credit card required"
     },
     footer: {
-      description: "An AI-powered platform for creating personalized children's books. Kids choose characters, style and genre \u2014 and AI creates a complete book.",
+      description: "An AI-powered platform for creating personalized children's books. Kids choose characters, style and genre, and AI creates a complete book.",
       linksTitle: "Links",
       about: "About",
       blog: "Blog",
@@ -2071,7 +2071,7 @@ export default {
     },
     auto: {
       title: "AI is picking the best model for you",
-      hint: "Type a prompt — we'll route it to the model best suited for the style, language, and your tier.",
+      hint: "Type a prompt and we'll route it to the model best suited for the style, language, and your tier.",
       picked: "Will use",
       reason: {
         "hebrew-text": "Hebrew text detected",
@@ -2334,7 +2334,7 @@ export default {
   },
   contact: {
     meta: {
-      title: "Contact — Sipurai",
+      title: "Contact Sipurai",
       description: "Contact the Sipurai team for support, feedback, or questions."
     },
     title: "Contact Us",
@@ -2529,10 +2529,10 @@ export default {
   },
   giftEdition: {
     title: "Love this book? Turn it into a gift",
-    subtitle: "A special edition with a personal dedication — a premium digital copy or a printed book delivered to your door.",
-    digitalCta: "I'm interested — digital edition",
-    printCta: "I'm interested — printed book",
-    noChargeNote: "Just registering interest — no payment, no commitment. We'll notify you when the edition is ready.",
+    subtitle: "A special edition with a personal dedication: a premium digital copy or a printed book delivered to your door.",
+    digitalCta: "I'm interested: digital edition",
+    printCta: "I'm interested: printed book",
+    noChargeNote: "Just registering interest: no payment, no commitment. We'll notify you when the edition is ready.",
     thanksTitle: "Thanks! We've noted your interest",
     thanksBody: "This helps us decide what to build first. We'll be in touch when the edition is available."
   },
@@ -2574,7 +2574,7 @@ export default {
     premium: "Premium",
     locked: "Upgrade Required",
     comingSoon: "Coming soon",
-    comingSoonNote: "This model isn't wired up yet — coming soon",
+    comingSoonNote: "This model isn't ready yet. Coming soon",
     speed: "Speed",
     quality: "Quality",
     credits: "Credits per use",
