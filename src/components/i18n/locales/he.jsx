@@ -157,7 +157,7 @@ export default {
       continue: "המשך",
       status: {
         draft: "טיוטה",
-        generating: "...בהפקה"
+        generating: "בהפקה..."
       }
     },
     features: {
@@ -1196,9 +1196,9 @@ export default {
   },
   onboarding: {
     welcome: {
-      title: "!ברוכים הבאים לסיפוראי",
+      title: "ברוכים הבאים לסיפוראי!",
       subtitle: "בואו נכין את הסטודיו הקסום שלכם",
-      start: "!בואו נתחיל"
+      start: "בואו נתחיל!"
     },
     profile: {
       title: "ספרו לנו על עצמכם",
@@ -1213,7 +1213,7 @@ export default {
       subtitle: "ניתן לשנות זאת מאוחר יותר בהגדרות"
     },
     topics: {
-      title: "?מה אתם אוהבים",
+      title: "מה אתם אוהבים?",
       subtitle: "בחרו את הנושאים האהובים עליכם (לפחות 1)",
       clearAll: "נקה הכל",
       selectAll: "בחר הכל"
@@ -2351,11 +2351,11 @@ export default {
     },
     formTitle: "שליחת הודעה",
     name: "שם מלא",
-    namePlaceholder: "...השם שלך",
+    namePlaceholder: "השם שלך...",
     email: "כתובת אימייל",
     emailPlaceholder: "your@email.com",
     subject: "נושא",
-    subjectPlaceholder: "...בחרו נושא",
+    subjectPlaceholder: "בחרו נושא...",
     subjects: {
       general: "שאלה כללית",
       bug: "דיווח על תקלה",
@@ -2363,9 +2363,9 @@ export default {
       feature: "בקשת פיצ'ר"
     },
     message: "הודעה",
-    messagePlaceholder: "...ספרו לנו כיצד נוכל לעזור",
+    messagePlaceholder: "ספרו לנו כיצד נוכל לעזור...",
     send: "שליחת הודעה",
-    sending: "...שולח",
+    sending: "שולח...",
     successTitle: "ההודעה מוכנה לשליחה",
     successText: "אפליקציית המייל שלכם אמורה להיפתח עם ההודעה. אם היא לא נפתחה, שלחו אימייל ישירות ל-support@sipurai.ai.",
     sendAnother: "שליחת הודעה נוספת",

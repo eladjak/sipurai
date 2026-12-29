@@ -1090,7 +1090,7 @@ export default {
   },
   onboarding: {
     welcome: {
-      title: "!ברוכים הבאים צו Sipurai",
+      title: "ברוכים הבאים צו Sipurai!",
       subtitle: "לאָמיר אויפשטעלן דיין קרעאַטיוו פּלאַץ"
     },
     profile: {
@@ -1110,9 +1110,9 @@ export default {
       subtitle: "מיר וועלן פֿאָרשלאָגן געשיכטע אידעען באַזירט אויף דיינע אינטערעסן"
     },
     done: {
-      title: "!ביסט גרייט",
+      title: "ביסט גרייט!",
       subtitle: "אָנהייב שאַפֿן דיין ערשטע מאַגישע געשיכטע",
-      startButton: "!לאָמיר גיין"
+      startButton: "לאָמיר גיין!"
     },
     nav: {
       next: "ווײַטער",
@@ -1849,13 +1849,13 @@ export default {
       categoryView: "קאַטעגאָריע בליק",
       dateLocked: "פֿאַרשלאָסן",
       empty: "נאָך קיין דערגרייכונגען",
-      "empty.description": "!הייב אָן שאַפֿן ביכער צו פֿאַרדינען דערגרייכונגען",
+      "empty.description": "הייב אָן שאַפֿן ביכער צו פֿאַרדינען דערגרייכונגען!",
       "filter.all": "אַלעס",
       "filter.locked": "פֿאַרשלאָסן",
       "filter.unlocked": "אָפֿן",
       listView: "ליסטע בליק",
-      "progress.complete": "!פֿאַרטיק",
-      search: "...זוכן דערגרייכונגען"
+      "progress.complete": "פֿאַרטיק!",
+      search: "זוכן דערגרייכונגען..."
     },
     activity: {
       bookCreated: "אַ נײַ בוך נשאַפֿן",
@@ -2079,8 +2079,8 @@ export default {
     badges: "באַדזשעס",
     badgesCount: "באַדזשעס",
     books: "ביכער",
-    complete: "!פֿאַרטיק",
-    keepGoing: "!האַלט אָן",
+    complete: "פֿאַרטיק!",
+    keepGoing: "האַלט אָן!",
     level: "מדרגה",
     nextLevel: "קומענדיקע מדרגה",
     pages: "בלעטער",
@@ -2114,11 +2114,11 @@ export default {
     },
     formTitle: "שיקט אַ מעסעדזש",
     name: "פֿולן נאָמען",
-    namePlaceholder: "...אייער נאָמען",
+    namePlaceholder: "אייער נאָמען...",
     email: "בליצפּאָסט אַדרעס",
     emailPlaceholder: "your@email.com",
     subject: "טעמע",
-    subjectPlaceholder: "...קלויבט אַ טעמע",
+    subjectPlaceholder: "קלויבט אַ טעמע...",
     subjects: {
       general: "אַלגעמיינע פֿראַגע",
       bug: "פעלער באַריכט",
@@ -2126,10 +2126,10 @@ export default {
       feature: "בקשה"
     },
     message: "מעסעדזש",
-    messagePlaceholder: "...דערציילט אונדז ווי מיר קענען העלפֿן",
+    messagePlaceholder: "דערציילט אונדז ווי מיר קענען העלפֿן...",
     send: "שיקן מעסעדזש",
-    sending: "...שיקן",
-    successTitle: "!מעסעדזש געשיקט",
+    sending: "שיקן...",
+    successTitle: "מעסעדזש געשיקט!",
     successText: "אַ דאַנק פֿאַר זיך צו ווענדן. מיר וועלן ענטפֿערן אין 1-2 אַרבעטס טעג.",
     sendAnother: "שיקן נאָך אַ מעסעדזש",
     responseTime: "מיר ענטפֿערן בדרך כלל אין 1-2 אַרבעטס טעג."
