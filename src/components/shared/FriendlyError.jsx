@@ -1,5 +1,4 @@
 import { CONTACT_EMAIL } from '@/data/privacyPolicyContent';
-import React from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ArrowLeft } from "lucide-react";
