@@ -187,7 +187,12 @@ const totalFor = (user, stored) => {
   return ledger.total;
 };
 const saveUserData = (data) => {
-  const write = ledger.write.then(() => User.updateMyUserData(data));
+  const owner = ledger.owner;
+  // A write still queued after a sign-out or account change must not land on another account.
+  const write = ledger.write.then(async () => {
+    if (owner !== null && celebrationOwner(await User.me().catch(() => null)) !== owner) return null;
+    return User.updateMyUserData(data);
+  });
   ledger.write = write.catch(() => {});
   return write;
 };
