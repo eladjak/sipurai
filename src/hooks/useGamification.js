@@ -323,9 +323,8 @@ export default function useGamification() {
     if (!xpLoadedRef.current) {
       const me = await User.me().catch(() => null);
       if (!me) return { xpGained: 0 };
-      const books = me.xp ? [] : await Book.filter({ created_by: me.id }).catch(() => null);
-      if (!books) return { xpGained: 0 }; // unknown total: losing one award beats saving a low one
-      base = me.xp || books.length * XP_EVENTS.book_created;
+      // No stored total means nothing to lose; counting books here would count the new book twice.
+      base = me.xp || 0;
       oldLevel = getLevelFromXP(base) || 1;
     }
     const newXP = base + amount;
