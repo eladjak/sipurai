@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Accessibility, ArrowLeft, ArrowRight, Mail, Phone } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18nProvider';
-import { Wordmark } from '@/components/brand/Wordmark';
 import { updateMeta, resetMeta } from '@/lib/seo';
 
 // Hardcoded per Israeli-law requirement — do NOT derive from a date function.
@@ -151,9 +150,8 @@ const AccessibilityStatement = () => {
           </Link>
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2.5 bg-white/20 rounded-xl">
-              <Accessibility className="h-6 w-6" />
+              <Accessibility className="h-6 w-6" aria-hidden="true" />
             </div>
-            <Wordmark language={lang} layout="compact" tone="dark" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-2">{c.title}</h1>
           <p className="text-purple-100 text-sm">{c.subtitle}</p>

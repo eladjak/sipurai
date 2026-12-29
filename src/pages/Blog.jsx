@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ChevronDown } from "lucide-react";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,7 +73,7 @@ function EmptyState({ isFiltered }) {
 // ---------------------------------------------------------------------------
 
 export default function Blog() {
-  const { isRTL, t } = useI18n();
+  const { isRTL, language, t } = useI18n();
 
   // Sanity data (enabled only when VITE_SANITY_PROJECT_ID is set)
   const { data: sanityPosts, isLoading } = useBlogPosts();
@@ -180,6 +182,19 @@ export default function Blog() {
 
   return (
     <div className="min-h-dvh bg-[#f8f1e3] dark:bg-gray-950" dir={isRTL ? "rtl" : "ltr"}>
+      {/* Top bar with Wordmark and link back to home */}
+      <header className="bg-[#fff9ec] dark:bg-gray-900 border-b border-[#dfd0b4]/70 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex min-h-11 items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            <Wordmark language={language === "english" || language === "en" ? "en" : "he"} size="sm" layout="compact" />
+          </Link>
+          <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-xl text-sm font-medium text-[#1a2b3a] dark:text-[#fff0cf] hover:bg-[#f0e4cf] dark:hover:bg-gray-800 transition-colors">
+            <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            {t("common.home")}
+          </Link>
+        </div>
+      </header>
+
       {/* Hero / header section */}
       <div className="bg-[#fff9ec] dark:bg-gray-900 border-b border-[#dfd0b4] dark:border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
