@@ -357,4 +357,14 @@ describe("award before the stored total is loaded", () => {
     await act(async () => { out = await result.current.awardXP("page_edited", 30); });
     expect(out.newXP).toBeGreaterThanOrEqual(960);
   });
+
+  it("two early awards at once both count", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    const { result } = renderHook(() => useGamification());
+    User.updateMyUserData.mockClear();
+    await act(async () => { await Promise.all([result.current.awardXP("page_edited", 10), result.current.awardXP("page_edited", 30)]); });
+    const saved = User.updateMyUserData.mock.calls.map(([d]) => d.xp).filter(Boolean);
+    expect(Math.max(...saved)).toBe(940);
+    expect(saved.at(-1)).toBeGreaterThanOrEqual(940);
+  });
 });

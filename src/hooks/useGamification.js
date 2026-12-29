@@ -201,6 +201,8 @@ export default function useGamification() {
   const awardXPRef = useRef(null);
   // False until the stored total is in state; an award before that must not start from 0.
   const xpLoadedRef = useRef(false);
+  // The running total, updated at once so two awards never compute from the same number.
+  const xpRef = useRef(0);
 
   // Load user data and compute gamification state
   const loadGamificationData = useCallback(async () => {
@@ -233,7 +235,8 @@ export default function useGamification() {
       // Load user XP from entity (or default to computed)
       const userXP = currentUser.xp || books.length * XP_EVENTS.book_created;
       // XP only grows: a total read before an award must not overwrite the award.
-      setXP(prev => Math.max(prev, userXP));
+      xpRef.current = Math.max(xpRef.current, userXP);
+      setXP(xpRef.current);
       xpLoadedRef.current = true;
 
       const computedLevel = getLevelFromXP(userXP);
@@ -318,19 +321,18 @@ export default function useGamification() {
     const amount = customAmount || XP_EVENTS[eventType] || 0;
     if (!amount) return { xpGained: 0 };
 
-    let base = xp;
-    let oldLevel = level;
     if (!xpLoadedRef.current) {
       const me = await User.me().catch(() => null);
       if (!me) return { xpGained: 0 };
-      // No stored total means nothing to lose; counting books here would count the new book twice.
-      base = me.xp || 0;
-      oldLevel = getLevelFromXP(base) || 1;
+      xpRef.current = Math.max(xpRef.current, me.xp || 0);
+      xpLoadedRef.current = true;
     }
+    const base = xpRef.current;
+    const oldLevel = getLevelFromXP(base) || 1;
     const newXP = base + amount;
+    xpRef.current = newXP;
     const newLevel = getLevelFromXP(newXP);
 
-    xpLoadedRef.current = true;
     setXP(newXP);
     setLevel(newLevel || 1);
     setNextLevelXP(getNextLevelXP(newLevel));
@@ -417,7 +419,8 @@ export default function useGamification() {
           // Award badge XP bonus
           const bonusXP = def.xpReward || 0;
           if (bonusXP) {
-            const updatedXP = xp + bonusXP;
+            const updatedXP = xpRef.current + bonusXP;
+            xpRef.current = updatedXP;
             setXP(updatedXP);
             try {
               await User.updateMyUserData({ xp: updatedXP });
