@@ -339,14 +339,16 @@ export default function useGamification() {
     if (!amount) return { xpGained: 0 };
 
     let holder = user;
-    if (!xpLoadedRef.current) {
+    const wasLoaded = xpLoadedRef.current;
+    if (!wasLoaded) {
       holder = await User.me().catch(() => null);
       if (!holder) return { xpGained: 0 };
       totalFor(holder, holder.xp);
       xpLoadedRef.current = true;
     }
     const base = ledger.total;
-    const oldLevel = getLevelFromXP(base) || 1;
+    // The level on screen, as before (a badge bonus does not celebrate); the stored total's level when nothing is on screen yet.
+    const oldLevel = wasLoaded ? level : getLevelFromXP(base) || 1;
     const newXP = base + amount;
     ledger.total = newXP;
     const newLevel = getLevelFromXP(newXP);
