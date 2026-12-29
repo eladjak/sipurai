@@ -392,4 +392,16 @@ describe("award before the stored total is loaded", () => {
     await act(async () => { await Promise.all([a.result.current.awardXP("page_edited", 20), b.result.current.awardXP("page_edited", 25)]); });
     expect(User.updateMyUserData.mock.calls.at(-1)[0].xp).toBe(945);
   });
+
+  it("one level-up is celebrated once when two holders of the hook award in turn", async () => {
+    updateCelebrations(() => []);
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 475, streak_days: 0 });
+    User.updateMyUserData.mockReset();
+    User.updateMyUserData.mockResolvedValue({});
+    const a = renderHook(() => useGamification()), b = renderHook(() => useGamification());
+    await waitFor(() => expect(a.result.current.isLoading || b.result.current.isLoading).toBe(false));
+    await act(async () => { await a.result.current.awardXP("book_read"); });
+    await act(async () => { await b.result.current.awardXP("streak_day"); });
+    expect(a.result.current.pendingCelebrations.filter((c) => c.type === "level_up")).toHaveLength(1);
+  });
 });

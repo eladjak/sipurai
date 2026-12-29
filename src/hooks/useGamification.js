@@ -179,10 +179,10 @@ function getNextLevelXP(level) {
  * Manages XP, levels, streaks, and badges.
  */
 // The running total and the write queue are shared: several parts of the app hold this hook at once.
-const ledger = { owner: null, total: 0, write: Promise.resolve() };
+const ledger = { owner: null, total: 0, level: 0, write: Promise.resolve() };
 const totalFor = (user, stored) => {
   const owner = celebrationOwner(user);
-  if (ledger.owner !== owner) Object.assign(ledger, { owner, total: 0 });
+  if (ledger.owner !== owner) Object.assign(ledger, { owner, total: 0, level: 0 });
   ledger.total = Math.max(ledger.total, stored || 0);
   return ledger.total;
 };
@@ -196,7 +196,7 @@ const saveUserData = (data) => {
   ledger.write = write.catch(() => {});
   return write;
 };
-export const resetXPLedger = () => Object.assign(ledger, { owner: null, total: 0, write: Promise.resolve() });
+export const resetXPLedger = () => Object.assign(ledger, { owner: null, total: 0, level: 0, write: Promise.resolve() });
 
 export default function useGamification() {
   const [user, setUser] = useState(null);
@@ -348,10 +348,12 @@ export default function useGamification() {
     }
     const base = ledger.total;
     // The level on screen, as before (a badge bonus does not celebrate); the stored total's level when nothing is on screen yet.
-    const oldLevel = wasLoaded ? level : getLevelFromXP(base) || 1;
+    // Another holder of the hook may already have celebrated a level this screen has not seen yet.
+    const oldLevel = Math.max(wasLoaded ? level : getLevelFromXP(base) || 1, ledger.level);
     const newXP = base + amount;
     ledger.total = newXP;
     const newLevel = getLevelFromXP(newXP);
+    ledger.level = Math.max(ledger.level, newLevel);
 
     setXP(newXP);
     setLevel(newLevel || 1);
