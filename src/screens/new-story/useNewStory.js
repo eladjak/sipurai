@@ -65,6 +65,7 @@ export function useNewStory(language, leaveMessage) {
   const [printEdition, setPrintEdition] = useState(null),
     [printSize, setPrintSize] = useState("square-220");
   const [quotaError, setQuotaError] = useState(null);
+  const [inFlight, setInFlight] = useState(false);
   const [waiting, setWaiting] = useState(null);
   const [state, setState] = useState(null),
     [bookId, setBookId] = useState(null),
@@ -188,6 +189,7 @@ export function useNewStory(language, leaveMessage) {
     }
     setInvalid(false);
     lock.current = true;
+    setInFlight(true);
     setWaiting(null);
     setState("queued");
     const previousKey = key.current || savedBook.current;
@@ -300,9 +302,11 @@ export function useNewStory(language, leaveMessage) {
       clearTimeout(timer);
       clearActiveBookKey();
       lock.current = false;
+      setInFlight(false);
     }
   };
   return {
+    inFlight,
     step,
     setStep,
     hero,
