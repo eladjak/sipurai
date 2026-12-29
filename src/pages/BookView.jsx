@@ -754,8 +754,8 @@ function BookReader({ bookId, user }) {
           {/* Start: Back to Library + Title + Page Jump + RTL-correct Prev/Next */}
           <div className="flex items-center gap-2 min-w-0">
             <Link
-              to={createPageUrl("Library")}
-              aria-label={t('bookView.backToLibrary')}
+              to={createPageUrl(isGuest ? "Home" : "Library")}
+              aria-label={isGuest ? t("pageNotFound.goHome") : t('bookView.backToLibrary')}
               className={barBtn}
             >
               {isRTL ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -1171,10 +1171,10 @@ function BookReader({ bookId, user }) {
               <p className={`mb-6 ${nightMode ? "text-gray-400" : "text-gray-600 dark:text-gray-300"}`}>
                 {t('bookView.noBook.description')}
               </p>
-              <Link to={createPageUrl("Library")}>
+              <Link to={createPageUrl(isGuest ? "Home" : "Library")}>
                 <Button className="bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] rounded-xl shadow-md">
                   <Home className={`h-4 w-4 ${isRTL ? "ml-2" : "mr-2"}`} />
-                  {t('bookView.noBook.goToLibrary')}
+                  {isGuest ? t("pageNotFound.goHome") : t('bookView.noBook.goToLibrary')}
                 </Button>
               </Link>
             </div>

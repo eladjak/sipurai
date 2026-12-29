@@ -819,7 +819,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
         ? "מכסת ה-AI הגיעה. נסה שוב בעוד מספר דקות, או צור קשר אם הבעיה ממשיכה."
         : isAuth
         ? "תקלה באימות מול שרתי ה-AI. נסה שוב מאוחר יותר."
-        : `${t("wizard.error.createMessage")}\n\n${errMessage.substring(0, 200)}`;
+        : t("wizard.error.createMessage");
       captureError(err instanceof Error ? err : new Error(errMessage), { context: "BookWizard.createBook", bookData });
 
       // The generator has already written a truthful status for whatever it

@@ -44,7 +44,7 @@ export default function StartStates({ state, t, retry, bookId, quotaError, isRTL
           disconnected: t('newStory.disconnected'),
           failed: t('newStory.failed'),
           partial: t('spxWizard.partial'),
-          success: bookId ? t('newStory.theatreFinished') : t('newStory.success'),
+          success: t('newStory.success'),
         })[state]}</h2>
         {state === 'limited' && <>
           <p className="mt-3 text-sp-ink-600">{quotaError?.message}</p>
@@ -55,7 +55,7 @@ export default function StartStates({ state, t, retry, bookId, quotaError, isRTL
         {state === 'failed' && <p className="mt-3 text-sp-ink-600">{t('newStory.failedDetail')}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
           {state === 'limited' && quotaError?.canUpgrade && <Link to="/pricing" className="inline-flex min-h-12 items-center rounded-sp-sm px-4 text-sp-violet-700 underline focus-visible:outline focus-visible:outline-2">{t('newStory.upgrade')}</Link>}
-          {state === 'failed' && retry && <button onClick={retry} className="inline-flex min-h-12 items-center gap-2 rounded-sp-sm bg-sp-violet-700 px-4 text-white hover:bg-sp-violet-600 focus-visible:outline focus-visible:outline-2"><RefreshCw aria-hidden="true" size={18} />{t('newStory.retry')}</button>}
+          {(state === 'failed' || state === 'disconnected') && retry && <button onClick={retry} className="inline-flex min-h-12 items-center gap-2 rounded-sp-sm bg-sp-violet-700 px-4 text-white hover:bg-sp-violet-600 focus-visible:outline focus-visible:outline-2"><RefreshCw aria-hidden="true" size={18} />{t('newStory.retry')}</button>}
           {(state === 'failed' || state === 'disconnected') && shelfLink}
           {state === 'partial' && bookId && <Link to={`/BookView?id=${encodeURIComponent(bookId)}`} className="inline-flex min-h-12 items-center text-sp-violet-700 underline">{t('spxWizard.repair')}</Link>}
           {state === 'success' && bookId && <Link to={`/book/${encodeURIComponent(bookId)}/read`} className="inline-flex min-h-12 items-center text-sp-violet-700 underline">{t('newStory.open')}</Link>}
