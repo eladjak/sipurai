@@ -1669,49 +1669,6 @@ export default {
         description: "Our AI writes the full story and creates matching illustrations. Read it online or download it as a PDF."
       }
     },
-    testimonials: {
-      sectionTitle: "What Parents Say",
-      sectionSubtitle: "See what parents think about Sipurai",
-      t1: {
-        name: "Sarah Cohen",
-        role: "Mother of a 7-year-old",
-        quote: "My son can't stop asking for new books! He's so excited to see himself as the hero. The illustrations are simply amazing.",
-        initials: "SC"
-      },
-      t2: {
-        name: "Michelle Levi",
-        role: "Mother of two girls (5 & 9)",
-        quote: "My girls create books together every week. It's a wonderful tool that encourages creativity and reading instead of another hour on screens.",
-        initials: "ML"
-      },
-      t3: {
-        name: "Yossi Barak",
-        role: "Father of a 6-year-old",
-        quote: "The perfect birthday gift! We created a personalized book with all her friends, and she absolutely loves it. The process is easy and fast.",
-        initials: "YB"
-      },
-      t4: {
-        name: "Dana Friedman",
-        role: "Mother of twins (age 4)",
-        quote: "Both my kids want different stories and characters. With Sipurai they each get their own personalized book. It's become our bedtime ritual!",
-        initials: "DF"
-      },
-      t5: {
-        name: "Avi Goldstein",
-        role: "Grandfather of 3",
-        quote: "I create books with my grandchildren even from abroad. We choose characters together on video call, and the book arrives in their email. Pure magic.",
-        initials: "AG"
-      },
-      t6: {
-        name: "Noa Shapiro",
-        role: "Kindergarten teacher",
-        quote: "I use Sipurai in class to teach creative writing. The kids are so engaged when they see their ideas come to life with illustrations. Highly recommend!",
-        initials: "NS"
-      },
-      trustCoppa: "Parents stay in control",
-      trustChildSafe: "Child-Safe AI",
-      trustNoAds: "No Ads"
-    },
     pricing: {
       sectionTitle: "Plans & Pricing",
       sectionSubtitle: "Start with 5 free books a month and upgrade when you're hooked",
@@ -2544,15 +2501,6 @@ export default {
   showcase: {
     ageRange: "Ages {{range}}",
     howItWasMade: "See how it was made"
-  },
-  testimonials: {
-    disclaimer: "Names and stories are illustrative examples",
-    coppaTooltip: "The account belongs to the parent, who decides what information to enter. Tap for details",
-    age7: "Age 7",
-    ages5to9: "Ages 5–9",
-    age6: "Age 6",
-    age4: "Age 4",
-    ages4to10: "Ages 4–10"
   },
   howItWorks: {
     readyCta: "Ready to create? Start now!",
