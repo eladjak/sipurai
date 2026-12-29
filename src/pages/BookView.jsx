@@ -10,6 +10,8 @@ import { LANGUAGES, useI18n } from "@/components/i18n/i18nProvider";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Home,
   Download,
   Maximize,
@@ -20,6 +22,7 @@ import {
   ZoomOut,
   Loader2,
   PenTool,
+  SlidersHorizontal,
   Printer,
   BookOpen,
   Share2,
@@ -98,6 +101,7 @@ function BookReader({ bookId, user }) {
   // Enhanced reader state
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [nightMode, setNightMode] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [pdfProgress, setPdfProgress] = useState(0);
@@ -535,16 +539,22 @@ function BookReader({ bookId, user }) {
   };
 
   // Night mode color helpers — consistent throughout
-  const nightBg       = nightMode ? "bg-gray-950" : "bg-[#eee3cd] dark:bg-gray-900";
-  const nightCard     = nightMode ? "bg-gray-900 text-amber-50" : "bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200";
-  const nightHeader   = nightMode ? "bg-gray-900/95 border-gray-800" : "bg-white/95 dark:bg-gray-900/95 border-gray-200 dark:border-gray-700";
-  const nightToolbar  = nightMode ? "text-amber-100 hover:bg-gray-800" : "";
+  const nightBg       = nightMode ? "bg-[#11152c]" : "bg-[#eee3cd] dark:bg-sp-night-900";
+  const nightCard     = nightMode ? "bg-[#1c2242] text-[#fff7e6]" : "bg-sp-card dark:bg-sp-night-800 text-sp-ink-900 dark:text-[#fff7e6]";
+  const nightHeader   = nightMode
+    ? "bg-[#151a39]/95 border-[#2b3158] text-[#fff7e6]"
+    : "bg-[#fffbf0]/95 border-[#e6dac4] text-sp-ink-900 dark:bg-[#151a39]/95 dark:border-white/10 dark:text-[#fff7e6]";
+  const nightToolbar  = nightMode
+    ? "text-[#fff7e6] hover:bg-white/10 aria-pressed:bg-[#f5d5a2]/20 aria-pressed:text-[#f5d5a2]"
+    : "text-sp-ink-900 hover:bg-[#f2e8d5] aria-pressed:bg-[#fef3c7] aria-pressed:text-[#784b0f] dark:text-[#fff7e6] dark:hover:bg-white/10 dark:aria-pressed:bg-[#f5d5a2]/20 dark:aria-pressed:text-[#f5d5a2]";
+  const barFocus      = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] dark:focus-visible:outline-[#f5d5a2]";
+  const barBtn        = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sp-sm px-2.5 text-xs font-medium whitespace-nowrap motion-safe:transition-colors disabled:opacity-35 ${nightToolbar} ${barFocus}`;
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-700 mx-auto" aria-hidden="true" />
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#b88635] mx-auto" aria-hidden="true" />
           <p className="mt-4 text-gray-600 dark:text-gray-300">
             {t('bookView.loading')}
           </p>
@@ -633,7 +643,7 @@ function BookReader({ bookId, user }) {
             <Button
               onClick={() => handleResume(legacyConfirmation)}
               disabled={isResuming}
-              className="min-h-11 gap-2 bg-purple-600 hover:bg-purple-700 text-white"
+              className="min-h-11 gap-2 bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158]"
             >
               {isResuming
                 ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -695,13 +705,13 @@ function BookReader({ bookId, user }) {
     >
       {/* Guest sign-in banner */}
       {isGuest && book && (
-        <div className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 flex items-center justify-between gap-3 text-sm">
+        <div className="bg-[#151a39] text-[#fff7e6] border-b border-[#2b3158] px-4 py-2 flex items-center justify-between gap-3 text-sm">
           <span className={isRTL ? "text-right" : ""}>
             {t('reader.guestBanner')}
           </span>
           <button
             onClick={() => navigateToLogin()}
-            className="shrink-0 flex items-center gap-1.5 bg-white text-purple-700 hover:bg-purple-50 transition-colors px-3 py-1 rounded-full font-medium"
+            className="shrink-0 inline-flex min-h-9 items-center gap-1.5 bg-[#e7b249] text-[#151a39] hover:bg-[#d99b26] transition-colors px-3.5 py-1 rounded-full font-semibold"
           >
             <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
             {t('bookView.signIn')}
@@ -711,7 +721,7 @@ function BookReader({ bookId, user }) {
 
       {progress.isReadable && !fullyIllustrated && (
         <div className={`px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${runLive
-          ? "bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-100"
+          ? "bg-[#fff8e9] dark:bg-[#151a39] text-[#151a39] dark:text-[#fff7e6]"
           : "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100"}`}>
           <GenerationWaiting t={t} message={generationMessage} counts={progress} compact active={runLive} />
 
@@ -738,126 +748,161 @@ function BookReader({ bookId, user }) {
         </div>
       )}
 
-      {/* Gradient header matching app design */}
-      <header className={`sticky top-0 z-30 backdrop-blur-sm border-b transition-colors motion-safe:duration-300 ${nightHeader} shadow-sm`}>
-        {/* Subtle gradient strip at very top */}
-        {!nightMode && (
-          <div className="h-0.5 bg-gradient-to-r from-purple-500 via-indigo-500 to-violet-500" />
-        )}
-        <div className="reader-toolbar max-w-7xl mx-auto px-3 py-2 flex flex-wrap justify-between items-center gap-2">
-          {/* Left: back + title */}
-          <div className={`flex items-center gap-2 min-w-0 ${isRTL ? "flex-row-reverse" : ""}`}>
-            <Link to={createPageUrl("Library")}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={`rounded-xl ${nightToolbar}`}
-                aria-label={t('bookView.backToLibrary')}
-              >
-                {isRTL ? <ArrowRight className="h-5 w-5" /> : <ArrowLeft className="h-5 w-5" />}
-              </Button>
+      {/* Quiet warm reader bar: 44px controls, icons with a short word, night mode, RTL-correct arrows */}
+      <header className={`sp-shell font-sp-body sticky top-0 z-30 backdrop-blur-sm border-b transition-colors motion-safe:duration-300 ${nightHeader}`}>
+        <div className="reader-toolbar max-w-7xl mx-auto px-2.5 sm:px-4 py-1.5 flex flex-wrap justify-between items-center gap-2">
+          {/* Start: Back to Library + Title + Page Jump + RTL-correct Prev/Next */}
+          <div className="flex items-center gap-2 min-w-0">
+            <Link
+              to={createPageUrl("Library")}
+              aria-label={t('bookView.backToLibrary')}
+              className={barBtn}
+            >
+              {isRTL ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              <span className="hidden md:inline">{t('reader.bar.back')}</span>
             </Link>
+
             {book && (
-              <div className={`min-w-0 ${isRTL ? "text-right" : ""}`}>
-                <h1 className={`text-base font-semibold truncate leading-tight ${nightMode ? "text-amber-50" : "text-gray-900 dark:text-white"}`}>
+              <div className="min-w-0 flex items-center gap-2">
+                <h1 className={`font-sp-display text-sm sm:text-base font-semibold truncate leading-tight ${nightMode ? "text-[#fff7e6]" : "text-sp-ink-900 dark:text-[#fff7e6]"}`}>
                   {book.title}
                 </h1>
                 {pages.length > 0 && (
-                  <select className="reader-page-picker" aria-label={t("reader.jumpToPage")} value={currentPageIndex} onChange={event => goToPage(Number(event.target.value))}>
-                    {pages.map((page, index) => <option key={page.id ?? page.page_number} value={index}>
-                      {pageLabel(page)}
-                    </option>)}
-                  </select>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={goToPreviousPage}
+                      disabled={currentPageIndex <= 0}
+                      className={`reader-bar-turn ${barBtn}`}
+                      aria-label={t("bookView.navigation.previous")}
+                      title={t("bookView.navigation.previous")}
+                    >
+                      {bookIsRTL
+                        ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        : <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                      <span className="hidden md:inline">{t('reader.bar.prevPage')}</span>
+                    </button>
+                    <select
+                      className={`reader-page-picker rounded-sp-sm border border-[#e6dac4] dark:border-white/15 ${nightMode ? "border-[#2b3158] text-[#fff7e6]" : ""}`}
+                      aria-label={t("reader.jumpToPage")}
+                      value={currentPageIndex}
+                      onChange={event => goToPage(Number(event.target.value))}
+                    >
+                      {pages.map((page, index) => (
+                        <option key={page.id ?? page.page_number} value={index}>
+                          {pageLabel(page)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={goToNextPage}
+                      disabled={currentPageIndex >= pages.length - 1}
+                      className={`reader-bar-turn ${barBtn}`}
+                      aria-label={t("bookView.navigation.next")}
+                      title={t("bookView.navigation.next")}
+                    >
+                      <span className="hidden md:inline">{t('reader.bar.nextPage')}</span>
+                      {bookIsRTL
+                        ? <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* Right: controls */}
-          <div className="reader-tools flex flex-wrap items-center gap-0.5">
-            {/* Zoom out */}
-            <Button
-              variant="ghost"
-              size="icon"
+          {/* End: quiet reader controls, 44px touch targets, icon + short word */}
+          <button
+            type="button"
+            className={`reader-more ${barBtn}`}
+            aria-expanded={toolsOpen}
+            aria-controls="reader-tools"
+            onClick={() => setToolsOpen(open => !open)}
+          >
+            <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t(toolsOpen ? 'reader.bar.less' : 'reader.bar.more')}</span>
+          </button>
+          <div id="reader-tools" data-open={toolsOpen} className="reader-tools flex flex-wrap items-center gap-1">
+            <button
+              type="button"
               onClick={zoomOut}
               disabled={zoomLevel <= 0.75}
-              className={`rounded-xl ${nightToolbar}`}
+              className={barBtn}
               aria-label={t('reader.zoomOut')}
             >
-              <ZoomOut className="h-4 w-4" />
-            </Button>
+              <ZoomOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('reader.bar.smaller')}</span>
+            </button>
 
-            {/* Zoom in */}
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={zoomIn}
               disabled={zoomLevel >= 2}
-              className={`rounded-xl ${nightToolbar}`}
+              className={barBtn}
               aria-label={t('reader.zoomIn')}
             >
-              <ZoomIn className="h-4 w-4" />
-            </Button>
+              <ZoomIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('reader.bar.larger')}</span>
+            </button>
 
-            {/* Night mode */}
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={() => setNightMode(!nightMode)}
-              className={`rounded-xl ${nightToolbar}`}
+              aria-pressed={nightMode}
+              className={barBtn}
               aria-label={t('bookView.nightMode')}
             >
               {nightMode
-                ? <Sun className="h-4 w-4 text-amber-400" />
-                : <Moon className="h-4 w-4" />
-              }
-            </Button>
+                ? <Sun className="h-4 w-4 shrink-0 text-[#f5d5a2]" aria-hidden="true" />
+                : <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              <span>{nightMode ? t('reader.bar.day') : t('reader.bar.night')}</span>
+            </button>
 
-            {/* Fullscreen */}
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={toggleFullscreen}
-              className={`rounded-xl hidden sm:flex ${nightToolbar}`}
+              className={`hidden sm:inline-flex ${barBtn}`}
               aria-label={t('bookView.fullscreen')}
               aria-pressed={isFullscreen}
             >
-              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-            </Button>
+              {isFullscreen
+                ? <Minimize className="h-4 w-4 shrink-0" aria-hidden="true" />
+                : <Maximize className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              <span>{isFullscreen ? t('reader.bar.exitFullscreen') : t('reader.bar.fullscreen')}</span>
+            </button>
 
-            {/* PDF Export */}
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={handleExportPDF}
               disabled={isExportingPDF}
-              className={`rounded-xl ${nightToolbar}`}
+              className={barBtn}
               aria-label={t('reader.pdfDownload')}
               title={t('reader.pdfTitle')}
             >
               {isExportingPDF
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <Download className="h-4 w-4" />
-              }
-            </Button>
+                ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                : <Download className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              <span>{t('reader.bar.pdf')}</span>
+            </button>
 
-            {/* Print — Wave-13 */}
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               onClick={() => window.print()}
-              className={`rounded-xl hidden sm:flex ${nightToolbar}`}
+              className={`hidden sm:inline-flex ${barBtn}`}
               aria-label={t('reader.print')}
               title={t('reader.print')}
             >
-              <span className="text-base" aria-hidden="true">🖨️</span>
-            </Button>
+              <Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('reader.bar.print')}</span>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              className={`min-h-11 rounded-xl px-3 ${musicOn ? "border-amber-300 bg-amber-100 text-gray-900 hover:bg-amber-200 hover:text-gray-900" : nightMode ? "border-gray-600 bg-gray-900 text-amber-100 hover:bg-gray-800 hover:text-amber-50" : ""}`}
+              className={barBtn}
               aria-pressed={musicOn}
+              aria-label={t('reader.music')}
               onClick={() => {
                 const audio = musicRef.current;
                 if (!audio) return;
@@ -872,9 +917,11 @@ function BookReader({ bookId, user }) {
                 });
               }}
             >
-              {musicOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-              {t('reader.music')}
-            </Button>
+              {musicOn
+                ? <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                : <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              <span>{t('reader.music')}</span>
+            </button>
             <audio
               ref={musicRef}
               src="https://cdn.pixabay.com/audio/2022/05/27/audio_1808fbf07a.mp3"
@@ -885,40 +932,38 @@ function BookReader({ bookId, user }) {
               onError={() => { setMusicOn(false); setMusicError(true); }}
               hidden
             />
-            {musicError && <p className="w-full text-sm" role="status">{t('reader.musicUnavailable')}</p>}
 
-            {/* Edit — owner only */}
             {book && !isGuest && book.created_by === user?.id && (
-              <Link to={`${createPageUrl("BookCreation")}?id=${book.id}`}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={`${isUnifiedBookEditor() ? "flex min-h-11" : "hidden md:flex"} items-center gap-2 rounded-xl border-purple-200 text-purple-700 hover:bg-purple-50 dark:border-purple-700 dark:text-purple-300`}
-                >
-                  <PenTool className="h-4 w-4" />
-                  {t('bookView.editAdvanced')}
-                </Button>
+              <Link
+                to={`${createPageUrl("BookCreation")}?id=${book.id}`}
+                aria-label={t('bookView.editAdvanced')}
+                className={`${isUnifiedBookEditor() ? "inline-flex" : "hidden md:inline-flex"} ${barBtn}`}
+              >
+                <PenTool className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('reader.bar.edit')}</span>
               </Link>
             )}
 
-            {/* Printed-book order: only when the feature flag is on and the book is finished */}
+            {isOwner && (
+              <Link
+                className={barBtn}
+                to={isUnifiedBookEditor() && book.status === "complete" ? `${createPageUrl("BookCreation")}?id=${encodeURIComponent(book.id)}&tab=print` : printEditionUrl(book.id)}
+              >
+                <Printer aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>{editionLabels(isRTL).bookEntry}</span>
+              </Link>
+            )}
+
             {isOwner && !book.printEdition && book.print_size !== 'landscape-210x170' && fullyIllustrated && <OrderBookButton bookId={book.id} />}
           </div>
+          {musicError && <p className="w-full text-xs text-center text-sp-ink-600 dark:text-sp-on-night-muted" role="status">{t('reader.musicUnavailable')}</p>}
         </div>
-
-        {isOwner && (
-          <div className="mx-auto flex max-w-7xl px-4">
-            <Link className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold hover:underline focus-visible:outline focus-visible:outline-2 ${nightMode ? "text-purple-200" : "text-purple-700"}`} to={isUnifiedBookEditor() && book.status === "complete" ? `${createPageUrl("BookCreation")}?id=${encodeURIComponent(book.id)}&tab=print` : printEditionUrl(book.id)}>
-              <Printer aria-hidden="true" className="h-4 w-4" />{editionLabels(isRTL).bookEntry}
-            </Link>
-          </div>
-        )}
 
         {/* PDF progress bar */}
         {isExportingPDF && (
           <div className="px-3 pb-1 max-w-7xl mx-auto">
             <div
-              className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1"
+              className="w-full bg-[#efe4ce] dark:bg-sp-night-800 rounded-full h-1"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
@@ -926,7 +971,7 @@ function BookReader({ bookId, user }) {
               aria-label={t('bookView.exportingPdf') || 'Exporting PDF'}
             >
               <div
-                className="bg-gradient-to-r from-purple-500 to-indigo-500 h-1 rounded-full transition-all motion-safe:duration-300"
+                className="bg-[#d99b26] dark:bg-[#f5d5a2] h-1 rounded-full transition-all motion-safe:duration-300"
                 style={{ width: `${pdfProgress}%` }}
                 aria-hidden="true"
               />
@@ -937,7 +982,7 @@ function BookReader({ bookId, user }) {
 
       {/* Reading progress bar */}
       <div
-        className="h-1 bg-gray-200 dark:bg-gray-700"
+        className="h-1 bg-[#e6dac4] dark:bg-[#23294d]"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={pages.length > 1 ? pages.length - 1 : 0}
@@ -946,7 +991,7 @@ function BookReader({ bookId, user }) {
         aria-label={t('bookView.readingProgress') || 'Reading progress'}
       >
         <motion.div
-          className="h-1 bg-gradient-to-r from-purple-500 to-indigo-500"
+          className="h-1 bg-[#d99b26] dark:bg-[#f5d5a2]"
           initial={false}
           animate={{
             width: pages.length > 1
@@ -993,7 +1038,7 @@ function BookReader({ bookId, user }) {
                             className="reader-cover-art object-contain"
                           />
                         ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-purple-500 via-violet-600 to-indigo-600 flex items-center justify-center">
+                          <div className="w-full h-full bg-[#151a39] flex items-center justify-center">
                             <div className="text-center p-8">
                               <div className="text-6xl mb-4">📖</div>
                               <h2
@@ -1056,10 +1101,10 @@ function BookReader({ bookId, user }) {
                   <div className={`max-w-2xl mx-auto rounded-2xl p-6 shadow-lg ring-1 ${
                     nightMode
                       ? "bg-gray-900 ring-gray-700"
-                      : "bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 ring-purple-100 dark:ring-purple-800/30"
+                      : "bg-gradient-to-br from-[#fff8e9] to-[#fef3c7] dark:from-[#3a2e16] dark:to-[#282d39] ring-[#e6dac4] dark:ring-white/15"
                   }`}>
                     <img className="reader-ending-art" src="/images/spx/characters/child_self.webp" alt="" />
-                    <h3 className={`text-2xl font-bold mb-1 ${nightMode ? "text-amber-100" : "text-purple-700 dark:text-purple-300"}`}>
+                    <h3 className={`text-2xl font-bold mb-1 ${nightMode ? "text-amber-100" : "text-[#784b0f] dark:text-[#f5d5a2]"}`}>
                       {t('bookView.finishedBook')}
                     </h3>
                     <p className={`text-sm mb-5 ${nightMode ? "text-gray-400" : "text-gray-500 dark:text-gray-400"}`}>
@@ -1081,7 +1126,7 @@ function BookReader({ bookId, user }) {
                       {isGuest ? (
                         <Button
                           onClick={() => navigateToLogin()}
-                          className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 flex items-center gap-2 rounded-xl shadow-md"
+                          className="bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] flex items-center gap-2 rounded-xl shadow-md"
                         >
                           <LogIn className="h-4 w-4" />
                           {t('bookView.signInToCreate')}
@@ -1098,7 +1143,7 @@ function BookReader({ bookId, user }) {
                           )}
 
                           <Link to={createPageUrl("BookWizard")}>
-                            <Button className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 flex items-center gap-2 rounded-xl shadow-md">
+                            <Button className="bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] flex items-center gap-2 rounded-xl shadow-md">
                               <Plus className="h-4 w-4" />
                               {t('bookView.createNewBook')}
                             </Button>
@@ -1127,7 +1172,7 @@ function BookReader({ bookId, user }) {
                 {t('bookView.noBook.description')}
               </p>
               <Link to={createPageUrl("Library")}>
-                <Button className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-xl shadow-md">
+                <Button className="bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] rounded-xl shadow-md">
                   <Home className={`h-4 w-4 ${isRTL ? "ml-2" : "mr-2"}`} />
                   {t('bookView.noBook.goToLibrary')}
                 </Button>

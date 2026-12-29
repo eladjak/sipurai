@@ -1,75 +1,107 @@
-import { useId } from 'react';
+import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from "@/components/ui/select";
 import { useI18n } from "@/components/i18n/i18nProvider";
+import "@/styles/sp-tokens.css";
+import "@/styles/sp-fonts.css";
+
+const PATTERNS = ["aabb", "abab", "abcb", "abba", "monorhyme"];
+
+function safeT(t, key, fallback = "") {
+  const value = t?.(key);
+  return value && value !== key ? value : fallback;
+}
 
 export default function RhymeOptions({ rhymeSettings, setRhymeSettings, patternOnly = false }) {
   const { t, isRTL } = useI18n();
   const patternId = useId();
-  const pattern = rhymeSettings.pattern;
-  const rhymeExample = patternOnly ? {
-    aabb: { hint: t("spxWizard.rhymePatternHint.aabb"), sample: t("spxWizard.rhymeSample.aabb") },
-    abab: { hint: t("spxWizard.rhymePatternHint.abab"), sample: t("spxWizard.rhymeSample.abab") },
-    abcb: { hint: t("spxWizard.rhymePatternHint.abcb") },
-    abba: { hint: t("spxWizard.rhymePatternHint.abba") },
-    monorhyme: { hint: t("spxWizard.rhymePatternHint.monorhyme") },
-  }[pattern] : null;
-  const sample = rhymeExample?.sample;
+  const pattern = PATTERNS.includes(rhymeSettings?.pattern) ? rhymeSettings.pattern : "aabb";
+
+  const hint = patternOnly ? safeT(t, `spxWizard.rhymePatternHint.${pattern}`) : "";
+  const shortSample = patternOnly
+    ? safeT(t, `spxWizard.rhymeSampleShort.${pattern}`) ||
+      safeT(t, `spxWizard.rhymeSample.${pattern}`).split("\n").slice(0, 2).join("\n")
+    : "";
 
   const handleChange = (field, value) => {
-    setRhymeSettings(prev => ({
+    setRhymeSettings((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
+  const focusRing =
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] dark:focus-visible:outline-[#f5d5a2]";
+
   return (
-    <div className="space-y-4" dir={isRTL ? "rtl" : "ltr"}>
+    <div className="space-y-3.5 text-sp-ink-900 dark:text-[#fff7e6]" dir={isRTL ? "rtl" : "ltr"}>
       <div className="space-y-2">
-        <Label htmlFor={patternId}>{t("rhyme.pattern.label")}</Label>
+        <Label htmlFor={patternId} className="text-sm font-semibold text-sp-ink-900 dark:text-[#fff7e6]">
+          {t("rhyme.pattern.label")}
+        </Label>
         <Select
-          value={rhymeSettings.pattern}
+          value={pattern}
           onValueChange={(value) => handleChange("pattern", value)}
         >
-          <SelectTrigger id={patternId} className="min-h-11" aria-describedby={patternOnly ? `${patternId}-hint` : undefined}>
+          <SelectTrigger
+            id={patternId}
+            className={`min-h-11 rounded-sp-sm border-[#d9c6a7] bg-sp-paper dark:border-white/15 dark:bg-sp-night-900/60 ${focusRing}`}
+            aria-describedby={patternOnly ? `${patternId}-hint` : undefined}
+          >
             <SelectValue placeholder={t("rhyme.pattern.label")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="aabb">{t("rhyme.pattern.aabb")}</SelectItem>
-            <SelectItem value="abab">{t("rhyme.pattern.abab")}</SelectItem>
-            <SelectItem value="abcb">{t("rhyme.pattern.abcb")}</SelectItem>
-            <SelectItem value="abba">{t("rhyme.pattern.abba")}</SelectItem>
-            <SelectItem value="monorhyme">{t("rhyme.pattern.monorhyme")}</SelectItem>
+            {PATTERNS.map((id) => (
+              <SelectItem key={id} value={id}>
+                {t(`rhyme.pattern.${id}`)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       {patternOnly ? (
-        <>
-          <p id={`${patternId}-hint`} className="text-sm text-gray-600 dark:text-gray-300">
-            {rhymeExample?.hint}
-          </p>
-          {sample && <details className="text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{t("spxWizard.rhymeSampleTitle")}</summary>
-            <p className="mt-1 whitespace-pre-line" dir="auto">{sample}</p>
-          </details>}
-        </>
+        <div className="space-y-2.5">
+          {hint && (
+            <p id={`${patternId}-hint`} className="text-sm text-sp-ink-600 dark:text-sp-on-night-muted">
+              {hint}
+            </p>
+          )}
+          {shortSample && (
+            <blockquote
+              aria-label={t("spxWizard.rhymeSampleTitle")}
+              className="rounded-sp-sm border border-[#e6dac4] border-s-4 border-s-[#d9b46c] bg-[#fffbf0] px-3.5 py-2.5 dark:border-white/10 dark:border-s-[#f5d5a2] dark:bg-sp-night-900/70"
+            >
+              <p className="text-xs font-semibold text-[#8a5a1e] dark:text-[#f5d5a2] mb-1">
+                {t("spxWizard.rhymeSampleTitle")}
+              </p>
+              <p
+                className="font-sp-display text-sm sm:text-base leading-relaxed whitespace-pre-line text-sp-ink-900 dark:text-[#fff7e6]"
+                dir="auto"
+              >
+                {shortSample}
+              </p>
+            </blockquote>
+          )}
+        </div>
       ) : (
         <>
           <div className="space-y-2">
-            <Label htmlFor="rhymeMeter">{t("rhyme.meter.label")}</Label>
+            <Label htmlFor="rhymeMeter" className="text-sm font-semibold">
+              {t("rhyme.meter.label")}
+            </Label>
             <Select
               id="rhymeMeter"
               value={rhymeSettings.meter}
               onValueChange={(value) => handleChange("meter", value)}
             >
-              <SelectTrigger>
+              <SelectTrigger className={`min-h-11 rounded-sp-sm border-[#d9c6a7] bg-sp-paper dark:border-white/15 dark:bg-sp-night-900/60 ${focusRing}`}>
                 <SelectValue placeholder={t("rhyme.meter.label")} />
               </SelectTrigger>
               <SelectContent>
@@ -84,11 +116,15 @@ export default function RhymeOptions({ rhymeSettings, setRhymeSettings, patternO
 
           <div className="space-y-2">
             <div className="flex justify-between">
-              <Label htmlFor="complexity">{t("rhyme.complexity.label")}</Label>
-              <span className="text-sm text-gray-500 dark:text-gray-400">
-                {rhymeSettings.complexity === "simple" ? t("rhyme.complexity.simple") :
-                 rhymeSettings.complexity === "moderate" ? t("rhyme.complexity.moderate") :
-                 t("rhyme.complexity.complex")}
+              <Label htmlFor="complexity" className="text-sm font-semibold">
+                {t("rhyme.complexity.label")}
+              </Label>
+              <span className="text-sm text-sp-ink-500 dark:text-sp-on-night-muted">
+                {rhymeSettings.complexity === "simple"
+                  ? t("rhyme.complexity.simple")
+                  : rhymeSettings.complexity === "moderate"
+                    ? t("rhyme.complexity.moderate")
+                    : t("rhyme.complexity.complex")}
               </span>
             </div>
             <Select
@@ -96,7 +132,7 @@ export default function RhymeOptions({ rhymeSettings, setRhymeSettings, patternO
               value={rhymeSettings.complexity}
               onValueChange={(value) => handleChange("complexity", value)}
             >
-              <SelectTrigger>
+              <SelectTrigger className={`min-h-11 rounded-sp-sm border-[#d9c6a7] bg-sp-paper dark:border-white/15 dark:bg-sp-night-900/60 ${focusRing}`}>
                 <SelectValue placeholder={t("rhyme.complexity.label")} />
               </SelectTrigger>
               <SelectContent>

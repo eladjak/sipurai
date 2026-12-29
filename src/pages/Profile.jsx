@@ -456,6 +456,7 @@ export default function Profile() {
                             <BadgeDisplay
                               badgeId={achievement.id}
                               size="lg"
+                              showLabel={false}
                               completed={achievement.completed}
                               inProgress={!achievement.completed && achievement.progress > 0}
                             />

@@ -296,7 +296,7 @@ describe("TopicStep", () => {
     expect(change).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Moon/ }));
     fireEvent.click(screen.getByRole("button", { name: "spxWizard.topic.replace" }));
-    expect(change).toHaveBeenCalledWith("Moon — A fox trips on a star.");
+    expect(change).toHaveBeenCalledWith("Moon: A fox trips on a star.");
   });
 
   it("renders all topic cards", () => {
@@ -923,7 +923,7 @@ describe("visible private draft restore", () => {
     };
 
     render(<BookWizardPage />);
-    await screen.findByDisplayValue("Old Moon — Moon explorers");
+    await screen.findByDisplayValue("Old Moon: Moon explorers");
     next();
     fireEvent.click(await screen.findByText("Brave Hero"));
     next();
@@ -948,7 +948,7 @@ describe("visible private draft restore", () => {
     fireEvent.click(screen.getByRole("button", { name: /New Forest/ }));
     fireEvent.click(screen.getByRole("button", { name: "spxWizard.topic.replace" }));
     expect(readDraft()).toMatchObject({
-      customIdea: "New Forest — Foxes find a map",
+      customIdea: "New Forest: Foxes find a map",
       bookData: { title: "", description: "", moral: "The family's own moral" },
     });
 
@@ -959,14 +959,14 @@ describe("visible private draft restore", () => {
     });
     render(<BookWizardPage />);
     fireEvent.click(await screen.findByRole("button", { name: "wizard.draft.restore" }));
-    expect(screen.getByDisplayValue("New Forest — Foxes find a map")).toBeDefined();
+    expect(screen.getByDisplayValue("New Forest: Foxes find a map")).toBeDefined();
     next();
     next();
     next();
     expect(await screen.findByDisplayValue("Foxes in the Forest")).toBeDefined();
     expect(screen.getByDisplayValue("Two foxes followed a map.")).toBeDefined();
     expect(screen.getByDisplayValue("The family's own moral")).toBeDefined();
-    expect(InvokeLLM.mock.calls[0][0].prompt).toContain("New Forest — Foxes find a map");
+    expect(InvokeLLM.mock.calls[0][0].prompt).toContain("New Forest: Foxes find a map");
     expect(InvokeLLM.mock.calls[0][0].prompt).not.toContain("Old Moon");
   });
 
@@ -975,8 +975,8 @@ describe("visible private draft restore", () => {
       ownerId: "test-user", title: "Old Moon", description: "Moon explorers", moral: "Old moon lesson",
     }));
     render(<BookWizardPage />);
-    const idea = await screen.findByDisplayValue("Old Moon — Moon explorers");
-    fireEvent.change(idea, { target: { value: "Old Moon — Moon explorers " } });
+    const idea = await screen.findByDisplayValue("Old Moon: Moon explorers");
+    fireEvent.change(idea, { target: { value: "Old Moon: Moon explorers " } });
     const readDraft = () => JSON.parse(localStorage.getItem(getDraftKeys("test-user")[0]));
     expect(readDraft().bookData.title).toBe("Old Moon");
     fireEvent.change(idea, { target: { value: "Two foxes follow a map" } });

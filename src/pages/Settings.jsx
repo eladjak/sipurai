@@ -309,7 +309,7 @@ export default function Settings() {
         text_density: currentUser.text_density || "medium",
         font_size: currentUser.font_size || "medium",
         notifications_enabled: currentUser.notifications_enabled !== false,
-        default_story_language: currentUser.default_story_language || "english"
+        default_story_language: currentUser.default_story_language || currentUser.language || "english"
       };
 
       setUserData(settings);

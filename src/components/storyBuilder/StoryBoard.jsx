@@ -139,9 +139,9 @@ export default function StoryBoard({
           const title = scene.title || sceneRoleLabel(scene.role, language);
           return (
             <motion.li key={scene.id || index} layout="position" data-station-index={index}
-              className={`min-w-0 scroll-m-4 rounded-2xl bg-violet-50 p-2 ring-offset-2 dark:bg-violet-950/30
+              className={`min-w-0 scroll-m-4 rounded-2xl bg-[#fff3d6] p-2 ring-offset-2 dark:bg-[#3a2e16]
                 ${highlight?.from === index ? "opacity-65" : ""}
-                ${highlight?.to === index && highlight.from !== index ? "ring-2 ring-violet-600" : ""}`}>
+                ${highlight?.to === index && highlight.from !== index ? "ring-2 ring-[#b88635]" : ""}`}>
               <SceneCard scene={scene} onSceneChange={(patch) => onEdit(index, patch)}
                 onRegenerate={() => onRegenerate(index)} isRegenerating={regeneratingIndex === index}
                 allCharacters={characters} isRTL={isRTL} language={language} sceneNumber={index + 1} />
@@ -150,7 +150,7 @@ export default function StoryBoard({
                   aria-label={t("spxWizard.stationEarlier", { name: title })} className="min-h-11 min-w-11"
                   onClick={() => move(index, index - 1, "earlier")}><Earlier size={18} aria-hidden="true" /></Button>
                 <span data-drag-handle aria-hidden="true"
-                  className="grid size-11 touch-none select-none place-items-center rounded-lg text-violet-700 [-webkit-user-select:none] dark:text-violet-300"
+                  className="grid size-11 touch-none select-none place-items-center rounded-lg text-[#784b0f] [-webkit-user-select:none] dark:text-[#f5d5a2]"
                   style={{ cursor: busy ? "default" : highlight ? "grabbing" : "grab" }}
                   onPointerDown={(event) => beginDrag(event, index)} onPointerMove={followDrag}
                   onPointerUp={endDrag} onPointerCancel={(event) => endDrag(event, true)}

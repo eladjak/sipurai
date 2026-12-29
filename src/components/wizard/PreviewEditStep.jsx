@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import IllustratedChoice from "./IllustratedChoice";
 import { artStylePreviewSource } from "./artStylePreview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,8 @@ import { Switch } from "@/components/ui/switch";
 import RhymeOptions from "@/components/bookCreation/RhymeOptions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/components/i18n/i18nProvider";
+import "@/styles/sp-tokens.css";
+import "@/styles/sp-fonts.css";
 
 /**
  * Visual art style definitions with emoji, color, and trilingual descriptions.
@@ -235,52 +237,50 @@ function getStyleDesc(style, t) {
 export default function PreviewEditStep({
   bookData,
   onBookDataChange,
-  generatedOutline,
   isGeneratingOutline,
-  onRegenerateOutline,
   isRTL,
-  language,
-  useRhyming = false,
+  useRhyming,
   onUseRhymingChange,
   rhymeSettings,
-  onRhymeSettingsChange
+  onRhymeSettingsChange,
 }) {
-  const artStyleGroup = useId();
   const { t } = useI18n();
-  const isHebrew = language === "hebrew";
-  const isYiddish = language === "yiddish";
+  const prefersReduced = useReducedMotion();
+  const artStyleGroup = useId();
+  const lengthGroupId = useId();
+  const advancedPanelId = useId();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Loading skeleton
+  const safeT = (key, fallback) => {
+    const val = t(key);
+    return val && val !== key ? val : fallback;
+  };
+
+  const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] dark:focus-visible:outline-[#f5d5a2]";
+  const warmCard = "rounded-sp-md border border-[#e6dac4] bg-sp-card shadow-sp-1 dark:border-white/10 dark:bg-sp-night-800";
+  const warmField = `rounded-sp-sm border-[#d9c6a7] bg-sp-paper text-sp-ink-900 dark:border-white/15 dark:bg-sp-night-900/60 dark:text-[#fff7e6] ${focusRing}`;
+
   if (isGeneratingOutline) {
     return (
-      <div className="space-y-6" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="sp-shell font-sp-body space-y-6" dir={isRTL ? "rtl" : "ltr"}>
         <div className="text-center mb-6">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          <h2 className="font-sp-display text-2xl md:text-3xl font-bold text-sp-ink-900 dark:text-[#fff7e6] mb-2">
             {t("wizard.preview.preparingStory")}
           </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-lg">
+          <p className="text-sp-ink-600 dark:text-sp-on-night-muted text-lg">
             {t("wizard.preview.aiCrafting")}
           </p>
         </div>
-
-        <Card>
+        <Card className={warmCard}>
           <CardContent className="p-6 space-y-4">
             <Skeleton className="h-8 w-3/4 mx-auto" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-5/6" />
             <Skeleton className="h-4 w-4/6" />
-            <div className="pt-4 space-y-3">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-              <Skeleton className="h-4 w-4/6" />
-            </div>
             <div className="flex justify-center pt-6">
-              <div className="flex items-center gap-2 text-purple-600">
-                <RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />
-                <span className="text-sm font-medium">
-                  {t("wizard.preview.generatingStory")}
-                </span>
+              <div className="flex items-center gap-2 text-[#8a5a1e] dark:text-[#f5d5a2]">
+                <RefreshCw className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
+                <span className="text-sm font-medium">{t("wizard.preview.generatingStory")}</span>
               </div>
             </div>
           </CardContent>
@@ -289,33 +289,67 @@ export default function PreviewEditStep({
     );
   }
 
+  const lengthOptions = [
+    { value: "short", label: t("wizard.preview.lengthShort") },
+    { value: "medium", label: t("wizard.preview.lengthMedium") },
+    { value: "long", label: t("wizard.preview.lengthLong") },
+  ];
+  const currentLength = bookData.length || "medium";
+
   return (
-    <div className="space-y-5" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="text-center mb-4">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            {t("wizard.preview.title")}
-          </h2>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15 }}
-        >
-          <p className="text-gray-500 dark:text-gray-400 text-base">
-            {t("wizard.preview.subtitle")}
-          </p>
-        </motion.div>
+    <div className="sp-shell font-sp-body space-y-5 text-sp-ink-900 dark:text-[#fff7e6]" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="text-center mb-3">
+        <h2 className="font-sp-display text-2xl md:text-3xl font-bold text-sp-ink-900 dark:text-[#fff7e6] mb-1.5">
+          {t("wizard.preview.title")}
+        </h2>
+        <p className="text-sp-ink-600 dark:text-sp-on-night-muted text-base">
+          {t("wizard.preview.subtitle")}
+        </p>
       </div>
 
-      {/* Story Title */}
-      <Card>
-        <CardHeader>
-          <CardTitle className={`flex items-center gap-2 text-lg `}>
-            <BookOpen className="h-5 w-5 text-purple-600" aria-hidden="true" />
+      {/* 1. Story Length FIRST */}
+      <section aria-labelledby={lengthGroupId} className="rounded-sp-md border border-[#e6dac4] bg-[#fffbf0] p-4 sm:p-5 shadow-sp-1 dark:border-white/10 dark:bg-sp-night-800">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="text-start">
+            <h3 id={lengthGroupId} className="font-sp-display text-base sm:text-lg font-semibold text-sp-ink-900 dark:text-[#fff7e6]">
+              {t("wizard.preview.storyLength")}
+            </h3>
+            {safeT("spxWizard.preview.lengthSubtitle", "") && (
+              <p className="text-xs sm:text-sm text-sp-ink-600 dark:text-sp-on-night-muted">
+                {safeT("spxWizard.preview.lengthSubtitle", "")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby={lengthGroupId}>
+            {lengthOptions.map((opt) => {
+              const active = currentLength === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onBookDataChange("length", opt.value)}
+                  className={[
+                    "min-h-11 px-4 py-2 rounded-sp-pill text-sm font-semibold border motion-safe:transition-colors",
+                    focusRing,
+                    active
+                      ? "bg-[#151a39] border-[#151a39] text-[#fff7e6] dark:bg-[#f5d5a2] dark:border-[#f5d5a2] dark:text-[#151a39] shadow-sm"
+                      : "bg-sp-card border-[#d9c6a7] text-sp-ink-900 hover:bg-[#f2e8d5] dark:bg-sp-night-900 dark:border-white/15 dark:text-[#fff7e6] dark:hover:bg-sp-night-700",
+                  ].join(" ")}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Story Title */}
+      <Card className={warmCard}>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 font-sp-display text-lg text-sp-ink-900 dark:text-[#fff7e6]">
+            <BookOpen className="h-5 w-5 text-[#8a5a1e] dark:text-[#f5d5a2]" aria-hidden="true" />
             {t("wizard.preview.storyTitle")}
           </CardTitle>
         </CardHeader>
@@ -325,18 +359,18 @@ export default function PreviewEditStep({
             onChange={(e) => onBookDataChange("title", e.target.value)}
             placeholder={t("wizard.preview.storyTitlePlaceholder")}
             dir={isRTL ? "rtl" : "ltr"}
-            className="text-lg font-semibold"
+            className={`min-h-11 text-lg font-semibold ${warmField}`}
             maxLength={100}
             aria-label={t("wizard.preview.storyTitle")}
           />
         </CardContent>
       </Card>
 
-      {/* Story Description */}
-      <Card>
-        <CardHeader>
-          <CardTitle className={`flex items-center gap-2 text-lg `}>
-            <Edit3 className="h-5 w-5 text-blue-600" aria-hidden="true" />
+      {/* 3. Story Description & Moral */}
+      <Card className={warmCard}>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 font-sp-display text-lg text-sp-ink-900 dark:text-[#fff7e6]">
+            <Edit3 className="h-5 w-5 text-[#8a5a1e] dark:text-[#f5d5a2]" aria-hidden="true" />
             {t("wizard.preview.storyDescription")}
           </CardTitle>
         </CardHeader>
@@ -348,13 +382,11 @@ export default function PreviewEditStep({
             dir={isRTL ? "rtl" : "ltr"}
             rows={4}
             maxLength={500}
-            className="resize-none"
+            className={`resize-none ${warmField}`}
             aria-label={t("wizard.preview.storyDescription")}
           />
-
-          {/* Moral / Lesson */}
           <div>
-            <Label className="mb-1 block text-sm font-medium">
+            <Label className="mb-1.5 block text-sm font-medium text-sp-ink-900 dark:text-[#fff7e6]">
               {t("wizard.preview.moral")}
             </Label>
             <Input
@@ -363,25 +395,26 @@ export default function PreviewEditStep({
               placeholder={t("wizard.preview.moralPlaceholder")}
               dir={isRTL ? "rtl" : "ltr"}
               maxLength={200}
+              className={`min-h-11 ${warmField}`}
               aria-label={t("wizard.preview.moral")}
             />
           </div>
         </CardContent>
       </Card>
 
-      {/* Language Selector */}
-      <Card>
+      {/* 4. Language Selector */}
+      <Card className={warmCard}>
         <CardContent className="p-4">
-          <div className={`flex items-center gap-4 `}>
-            <Globe className="h-5 w-5 text-blue-600 flex-shrink-0" aria-hidden="true" />
-            <Label className="text-sm font-medium whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-4">
+            <Globe className="h-5 w-5 text-[#8a5a1e] dark:text-[#f5d5a2] flex-shrink-0" aria-hidden="true" />
+            <Label className="text-sm font-semibold whitespace-nowrap text-sp-ink-900 dark:text-[#fff7e6]">
               {t("wizard.preview.storyLanguage")}
             </Label>
             <Select
               value={bookData.language || "english"}
               onValueChange={(value) => onBookDataChange("language", value)}
             >
-              <SelectTrigger className="w-[160px]" aria-label={t("wizard.preview.selectLanguage")}>
+              <SelectTrigger className={`min-h-11 w-[170px] ${warmField}`} aria-label={t("wizard.preview.selectLanguage")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -394,63 +427,37 @@ export default function PreviewEditStep({
         </CardContent>
       </Card>
 
+      {/* 5. Art Style */}
       <section aria-labelledby={`${artStyleGroup}-title`} className="space-y-4">
-        <h3 id={`${artStyleGroup}-title`} className="flex items-center gap-2 text-lg font-semibold">
-          <Sparkles className="h-5 w-5 text-amber-500" aria-hidden="true" />
+        <h3 id={`${artStyleGroup}-title`} className="flex items-center gap-2 font-sp-display text-lg font-semibold text-sp-ink-900 dark:text-[#fff7e6]">
+          <Sparkles className="h-5 w-5 text-[#b88635] dark:text-[#f5d5a2]" aria-hidden="true" />
           {t("wizard.preview.artStyle")}
         </h3>
         <fieldset>
           <legend className="sr-only">{t("wizard.preview.selectArtStyle")}</legend>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
             {ART_STYLE_VISUAL.map((style) => (
-              <IllustratedChoice key={style.value} group={artStyleGroup} value={style.value}
+              <IllustratedChoice
+                key={style.value}
+                group={artStyleGroup}
+                value={style.value}
                 checked={bookData.art_style === style.value}
                 onSelect={(value) => onBookDataChange("art_style", value)}
-                src={artStylePreviewSource(style.value)} label={getStyleLabel(style, t)}
-                description={getStyleDesc(style, t)} />
+                src={artStylePreviewSource(style.value)}
+                label={getStyleLabel(style, t)}
+                description={getStyleDesc(style, t)}
+              />
             ))}
           </div>
         </fieldset>
       </section>
 
-      {/* Story Length Selection — visual pill buttons */}
-      <Card>
-        <CardContent className="p-4">
-          <div className={`flex items-center gap-4 flex-wrap `}>
-            <Label className="text-sm font-semibold whitespace-nowrap">
-              {t("wizard.preview.storyLength")}
-            </Label>
-            <div className={`flex gap-2 flex-wrap `}>
-              {[
-                { value: "short", label: t("wizard.preview.lengthShort") },
-                { value: "medium", label: t("wizard.preview.lengthMedium") },
-                { value: "long", label: t("wizard.preview.lengthLong") }
-              ].map((opt) => (
-                <motion.button
-                  key={opt.value}
-                  onClick={() => onBookDataChange("length", opt.value)}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className={`px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-150 ${
-                    (bookData.length || "medium") === opt.value
-                      ? "bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-md shadow-purple-200/50"
-                      : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                  }`}
-                >
-                  {opt.label}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Rhyming Options */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className={`flex items-center gap-3 `}>
-            <Music className="h-5 w-5 text-purple-500 flex-shrink-0" aria-hidden="true" />
-            <Label htmlFor="use-rhyming-wizard" className="text-sm font-medium flex-1">
+      {/* 6. Rhyming Options with inline 2-line example */}
+      <Card className={warmCard}>
+        <CardContent className="p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-3">
+            <Music className="h-5 w-5 text-[#8a5a1e] dark:text-[#f5d5a2] flex-shrink-0" aria-hidden="true" />
+            <Label htmlFor="use-rhyming-wizard" className="font-sp-display text-base font-semibold flex-1 text-sp-ink-900 dark:text-[#fff7e6]">
               {t("wizard.preview.rhymingStory")}
             </Label>
             <Switch
@@ -461,9 +468,11 @@ export default function PreviewEditStep({
               aria-describedby="wizard-rhyme-hint"
             />
           </div>
-          <p id="wizard-rhyme-hint" className="text-sm text-gray-600 dark:text-gray-300">{t("spxWizard.rhymeHint")}</p>
+          <p id="wizard-rhyme-hint" className="text-sm text-sp-ink-600 dark:text-sp-on-night-muted">
+            {t("spxWizard.rhymeHint")}
+          </p>
           {useRhyming && rhymeSettings && onRhymeSettingsChange && (
-            <div className="pt-1">
+            <div className="pt-2 border-t border-[#e6dac4] dark:border-white/10">
               <RhymeOptions
                 rhymeSettings={rhymeSettings}
                 setRhymeSettings={onRhymeSettingsChange}
@@ -474,40 +483,38 @@ export default function PreviewEditStep({
         </CardContent>
       </Card>
 
-      {/* Advanced Toggle */}
-      <div className="flex justify-center">
-        <Button
-          variant="ghost"
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          className="text-gray-600 dark:text-gray-400 hover:text-purple-600 gap-2"
-          aria-expanded={showAdvanced}
-        >
-          <Settings2 className="h-4 w-4" aria-hidden="true" />
-          {t("wizard.preview.advancedToggle")}
-          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAdvanced ? "rotate-180" : ""}`} aria-hidden="true" />
-        </Button>
-      </div>
-
-      <AnimatePresence>
-        {showAdvanced && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden space-y-4"
+      {/* 7. Advanced Tone & Details (folded by default) */}
+      <div className="space-y-3">
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowAdvanced((open) => !open)}
+            aria-expanded={showAdvanced}
+            aria-controls={advancedPanelId}
+            className={`min-h-11 rounded-sp-pill border-[#d9c6a7] bg-[#fffbf0] px-5 text-sm font-semibold text-sp-ink-900 hover:bg-[#f2e8d5] dark:border-white/15 dark:bg-sp-night-800 dark:text-[#fff7e6] dark:hover:bg-sp-night-700 gap-2 ${focusRing}`}
           >
-            {/* Tone */}
-            <Card>
-              <CardContent className="p-4">
-                <div className={`flex items-center gap-4 `}>
-                  <Label className="text-sm font-medium whitespace-nowrap">
-                    {t("wizard.preview.tone")}
-                  </Label>
-                  <Select
-                    value={bookData.tone || "exciting"}
-                    onValueChange={(value) => onBookDataChange("tone", value)}
-                  >
-                    <SelectTrigger className="w-[180px]" aria-label={t("wizard.preview.selectTone")}>
+            <Settings2 className="h-4 w-4 text-[#8a5a1e] dark:text-[#f5d5a2]" aria-hidden="true" />
+            <span>{safeT("spxWizard.preview.advancedToneToggle", t("wizard.preview.advancedToggle"))}</span>
+            <ChevronDown className={`h-4 w-4 motion-safe:transition-transform motion-safe:duration-200 ${showAdvanced ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {showAdvanced && (
+            <motion.div
+              id={advancedPanelId}
+              initial={prefersReduced ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: prefersReduced ? 0 : 0.22 }}
+              className="overflow-hidden"
+            >
+              <div className="rounded-sp-md border border-[#e6dac4] bg-[#fffbf0] dark:border-white/10 dark:bg-sp-night-800 divide-y divide-[#e6dac4] dark:divide-white/10 shadow-sp-1">
+                <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <Label className="text-sm font-semibold text-sp-ink-900 dark:text-[#fff7e6]">{t("wizard.preview.tone")}</Label>
+                  <Select value={bookData.tone || "exciting"} onValueChange={(value) => onBookDataChange("tone", value)}>
+                    <SelectTrigger className={`min-h-11 w-[190px] ${warmField}`} aria-label={t("wizard.preview.selectTone")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -519,21 +526,11 @@ export default function PreviewEditStep({
                     </SelectContent>
                   </Select>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Age Range */}
-            <Card>
-              <CardContent className="p-4">
-                <div className={`flex items-center gap-4 `}>
-                  <Label className="text-sm font-medium whitespace-nowrap">
-                    {t("wizard.preview.ageRange")}
-                  </Label>
-                  <Select
-                    value={bookData.age_range || "5-7"}
-                    onValueChange={(value) => onBookDataChange("age_range", value)}
-                  >
-                    <SelectTrigger className="w-[180px]" aria-label={t("wizard.preview.ageRange")}>
+                <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <Label className="text-sm font-semibold text-sp-ink-900 dark:text-[#fff7e6]">{t("wizard.preview.ageRange")}</Label>
+                  <Select value={bookData.age_range || "5-7"} onValueChange={(value) => onBookDataChange("age_range", value)}>
+                    <SelectTrigger className={`min-h-11 w-[190px] ${warmField}`} aria-label={t("wizard.preview.ageRange")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -544,31 +541,25 @@ export default function PreviewEditStep({
                     </SelectContent>
                   </Select>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Detailed Moral */}
-            <Card>
-              <CardContent className="p-4 space-y-2">
-                <Label className="text-sm font-medium block">
-                  {t("wizard.preview.moralDetail")}
-                </Label>
-                <Textarea
-                  value={bookData.moral_detail || ""}
-                  onChange={(e) => onBookDataChange("moral_detail", e.target.value)}
-                  placeholder={t("wizard.preview.moralDetailPlaceholder")}
-                  dir={isRTL ? "rtl" : "ltr"}
-                  rows={2}
-                  maxLength={300}
-                  className="resize-none"
-                  aria-label={t("wizard.preview.moralDetail")}
-                />
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+                <div className="p-4 space-y-2">
+                  <Label className="text-sm font-semibold block text-sp-ink-900 dark:text-[#fff7e6]">{t("wizard.preview.moralDetail")}</Label>
+                  <Textarea
+                    value={bookData.moral_detail || ""}
+                    onChange={(e) => onBookDataChange("moral_detail", e.target.value)}
+                    placeholder={t("wizard.preview.moralDetailPlaceholder")}
+                    dir={isRTL ? "rtl" : "ltr"}
+                    rows={2}
+                    maxLength={300}
+                    className={`resize-none ${warmField}`}
+                    aria-label={t("wizard.preview.moralDetail")}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

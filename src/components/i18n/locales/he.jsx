@@ -886,14 +886,14 @@ export default {
   wizard: {
     title: "אשף יצירת ספר",
     subtitle: "ארבעה צעדים קלים וקיבלתם ספר ילדים מדהים",
-    loading: "מכינים הכל בשבילך...",
-    creatingBook: "יוצר את הספר הקסום שלך...",
+    loading: "מכינים הכול בשבילכם...",
+    creatingBook: "יוצרים את הספר הקסום שלכם...",
     steps: {
-      topic: "בחר נושא",
-      characters: "בחר דמויות",
+      topic: "בחרו נושא",
+      characters: "בחרו דמויות",
       structure: "מבנה הסיפור",
       preview: "תצוגה מקדימה ועריכה",
-      create: "צור ספר"
+      create: "יוצרים את הספר"
     },
     stepStatus: {
       completed: "הושלם",
@@ -903,27 +903,27 @@ export default {
     topic: {
       title: "על מה יהיה הסיפור?",
       subtitle: "בחרו עולם לסיפור, כתבו רעיון משלכם או תנו לנו להפתיע אתכם.",
-      chooseTopic: "בחר נושא",
+      chooseTopic: "בחרו נושא",
       customIdea: "רעיון שלי",
       customIdeaShort: "רעיון משלי",
-      customIdeaDesc: "כתוב רעיון משלך לסיפור",
-      tellUsIdea: "ספר לנו על הרעיון שלך:",
-      describeIdeaLabel: "תיאור הרעיון שלך",
-      useSavedIdea: "השתמש ברעיון שמור",
-      useSavedIdeaDesc: "בחר מהרעיונות השמורים שלך",
-      savedIdeasTitle: "הרעיונות השמורים שלך:",
+      customIdeaDesc: "כתבו רעיון משלכם לסיפור",
+      tellUsIdea: "ספרו לנו על הרעיון שלכם:",
+      describeIdeaLabel: "תיאור הרעיון שלכם",
+      useSavedIdea: "רעיון ששמרתם",
+      useSavedIdeaDesc: "בחרו מהרעיונות ששמרתם",
+      savedIdeasTitle: "הרעיונות ששמרתם:",
       noSavedIdeas: "עוד אין כאן רעיונות שמורים. אפשר לבחור עולם מאויר או לכתוב רעיון משלכם.",
-      customPlaceholder: "תאר את הרעיון שלך לסיפור...",
-      surpriseMe: "הפתע אותי!"
+      customPlaceholder: "תארו את הרעיון שלכם לסיפור...",
+      surpriseMe: "הפתיעו אותי!"
     },
     characters: {
-      title: "בחר את הדמויות שלך",
-      subtitle: "בחר דמויות לסיפור שלך",
-      addMore: "הוסף עוד דמויות",
+      title: "בחרו את הדמויות שלכם",
+      subtitle: "בחרו דמויות לסיפור שלכם",
+      addMore: "עוד דמויות",
       namePlaceholder: "למשל: דני הדובי"
     },
     preview: {
-      title: "בדוק ועדכן את הסיפור",
+      title: "בדקו ועדכנו את הסיפור",
       subtitle: "אפשר לערוך לפני שממשיכים",
       language: "שפת הסיפור",
       advanced: "אפשרויות מתקדמות",
@@ -948,9 +948,9 @@ export default {
       storyDescription: "תיאור הסיפור",
       storyDescPlaceholder: "תיאור קצר על מה הסיפור...",
       storyLanguage: "שפת הסיפור:",
-      selectLanguage: "בחר שפה",
+      selectLanguage: "בחרו שפה",
       artStyle: "סגנון אמנותי",
-      selectArtStyle: "בחר סגנון אמנותי",
+      selectArtStyle: "בחרו סגנון איור",
       storyLength: "אורך הסיפור:",
       lengthShort: "קצר (6)",
       lengthMedium: "בינוני (10)",
@@ -964,7 +964,7 @@ export default {
       preparingStory: "מכינים את הסיפור שלך...",
       aiCrafting: "ה-AI עובד על רעיון מדהים בשבילך",
       generatingStory: "יוצר את הסיפור...",
-      selectTone: "בחר טון"
+      selectTone: "בחרו טון"
     },
     creating: {
       title: "יוצר את הספר שלך...",
@@ -975,13 +975,13 @@ export default {
       savingBook: "שומר את יצירת המופת שלך...",
       almostDone: "כמעט מוכן!"
     },
-    generatingOutline: "יוצר את מבנה הסיפור...",
-    generatingOutlineDesc: "ה-AI מכין סיפור מותאם אישית עבורך",
+    generatingOutline: "יוצרים את מבנה הסיפור...",
+    generatingOutlineDesc: "מכינים סיפור מותאם במיוחד בשבילכם",
     nav: {
       next: "הבא",
-      back: "חזור",
-      createBook: "צור את הספר שלי!",
-      generating: "מייצר..."
+      back: "חזרה",
+      createBook: "צרו את הספר שלי!",
+      generating: "יוצרים..."
     },
     error: {
       inappropriateContent: "תוכן לא מתאים",
@@ -1023,7 +1023,7 @@ export default {
     },
     save: {
       title: "הכל מוכן!",
-      subtitle: "בדוק את הסיכום ולחץ ליצירת הספר",
+      subtitle: "בדקו את הסיכום ולחצו ליצירת הספר",
       topic: "נושא",
       storyTitle: "שם הסיפור",
       characters: "דמויות",
@@ -1044,7 +1044,7 @@ export default {
       restore: "שחזר",
       restored: "הטיוטה שוחזרה!",
       cleared: "הטיוטה נמחקה",
-      clear: "מחק טיוטה",
+      clear: "מחיקת הטיוטה",
       untitled: "טיוטה ללא שם"
     },
     idea: {
@@ -2380,24 +2380,24 @@ export default {
   },
   characterPicker: {
     title: "מי יהיו הדמויות?",
-    subtitle: "בחר מהדמויות שלך, מהתבניות, או צור חדש",
-    surpriseLabel: "הוסף דמות מפתיעה",
-    surpriseButton: "הוסף דמות מפתיעה!",
+    subtitle: "בחרו מהדמויות שלכם, מהדמויות המוכנות, או צרו דמות חדשה",
+    surpriseLabel: "הוספת דמות מפתיעה",
+    surpriseButton: "דמות מפתיעה!",
     myCharacters: "הדמויות שלי",
-    quickTemplates: "תבניות מהירות",
-    templateLabel: "תבניות דמויות",
+    quickTemplates: "דמויות מוכנות",
+    templateLabel: "דמויות מוכנות",
     selectedCount: "דמויות נבחרות ({{count}})",
-    removeChar: "הסר {{name}}",
-    addCustomLabel: "הוסף דמות מותאמת",
-    addCustomButton: "הוסף דמות משלך",
+    removeChar: "הסרת {{name}}",
+    addCustomLabel: "הוספת דמות משלכם",
+    addCustomButton: "דמות משלכם",
     customHint: "הדמות תצטרף לספר הזה.",
     customNameError: "כתבו שם לדמות.",
     customTraits: "תיאור קצר (לא חובה)",
     customAdded: "{{name}} הצטרפה לסיפור.",
     charNameLabel: "שם הדמות",
-    addButton: "הוסף",
+    addButton: "הוספה",
     cancelButton: "ביטול",
-    thatsYou: "זה אתה!"
+    thatsYou: "זה אתם!"
   },
   userWelcome: {
     morning: "בוקר טוב, {{name}}!",
@@ -2628,7 +2628,7 @@ export default {
     art: "אמנות",
     travel: "טיולים"
   },
-  surpriseMe: "הפתע אותי!",
+  surpriseMe: "הפתיעו אותי!",
   ideaPlaceholder: "למשל: סיפור על דרקון ידידותי שלומד לבשל...",
   illustrationStyles: {
     disney: { name: "אנימציית דיסני", desc: "צבעוני וקסום" },

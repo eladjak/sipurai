@@ -1,7 +1,7 @@
 .family-reader { min-inline-size: 0; }
 .family-reader :is(button, .reader-page-picker) { min-inline-size: 44px; min-block-size: 44px; }
 .family-reader:fullscreen { overflow: auto; }
-.reader-page-picker:focus-visible { outline: 2px solid #a855f7; outline-offset: 2px; }
+.reader-page-picker:focus-visible { outline: 2px solid #a56c36; outline-offset: 2px; }
 .reader-toolbar { min-inline-size: 0; }
 .reader-tools { max-inline-size: 100%; }
 .reader-desk { min-inline-size: 0; padding-inline: clamp(1.25rem, 4vw, 3rem); color: #30291f; }
@@ -31,9 +31,13 @@
 }
 .reader-leaf[data-layout="text_top"] figcaption { grid-row: 1; }
 @media (max-width: 47.99rem) {
-  .reader-toolbar { flex-direction: column; align-items: stretch; }
-  .reader-tools { justify-content: center; }
+  .reader-tools { display: none; flex-basis: 100%; }
+  .reader-tools[data-open="true"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; padding-block-end: .5rem; }
+  .reader-tools > * { inline-size: 100%; white-space: normal; }
+  .reader-toolbar > div:first-child { flex: 1 1 0; }
+  .reader-toolbar .reader-bar-turn { display: none; }
 }
+@media (min-width: 48rem) { .reader-toolbar .reader-more { display: none; } }
 .reader-cover, .reader-art { overflow: auto; }
 .reader-art img, .reader-cover-art { inline-size: calc(100% * var(--reading-scale,1)); max-inline-size: none; }
 .reader-cover-art { block-size: calc(min(55dvh, 32rem) * var(--reading-scale,1)); }

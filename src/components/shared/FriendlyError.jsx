@@ -6,7 +6,7 @@ import { RefreshCw, ArrowLeft } from "lucide-react";
 import { useI18n } from "@/components/i18n/i18nProvider";
 
 /**
- * FriendlyError - A child-friendly error display with cute illustrations.
+ * FriendlyError - A child-friendly error display with one of the story friends.
  * Shows a friendly message with retry and go-back buttons.
  */
 export default function FriendlyError({ title, message, onRetry, onGoBack, isRTL }) {
@@ -22,23 +22,8 @@ export default function FriendlyError({ title, message, onRetry, onGoBack, isRTL
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Sad character illustration */}
-      <motion.div
-        className="mb-6"
-        animate={{
-          y: [0, -5, 0],
-          rotate: [0, -3, 3, 0]
-        }}
-        transition={{
-          duration: 3,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      >
-        <div className="w-24 h-24 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center shadow-md">
-          <span className="text-5xl" aria-hidden="true">😅</span>
-        </div>
-      </motion.div>
+      <img src="/images/spx/characters/invisible_friend.webp" alt="" width="176" height="174"
+        className="mb-6 w-44 rounded-3xl border-4 border-[#fff8e9] object-cover shadow-md dark:border-white/15" />
 
       {/* Title */}
       <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
@@ -51,11 +36,11 @@ export default function FriendlyError({ title, message, onRetry, onGoBack, isRTL
       </p>
 
       {/* Action buttons */}
-      <div className={`flex gap-3 ${isRTL ? "flex-row-reverse" : "flex-row"}`}>
+      <div className="flex flex-wrap justify-center gap-3">
         {onRetry && (
           <Button
             onClick={onRetry}
-            className="bg-purple-600 hover:bg-purple-700 gap-2 min-h-11"
+            className="bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158] gap-2 min-h-11"
             aria-label={t("legal.retry")}
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -74,7 +59,10 @@ export default function FriendlyError({ title, message, onRetry, onGoBack, isRTL
           </Button>
         )}
       </div>
-      <a className="inline-flex min-h-11 items-center underline" href={`mailto:${CONTACT_EMAIL}`}>{t("legal.help")}: <span dir="ltr">{CONTACT_EMAIL}</span></a>
+      <p className="mt-6 text-sm text-gray-600 dark:text-gray-300">
+        {t("legal.help")}{" "}
+        <a className="inline-flex min-h-11 items-center underline" dir="ltr" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
     </motion.div>
   );
 }

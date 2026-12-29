@@ -409,7 +409,7 @@ Return JSON with: role, title (max 60), description (max 300), characters (array
           <div
             className="mb-2 flex items-center justify-center gap-2"
           >
-            <Film className="h-6 w-6 text-purple-600" aria-hidden="true" />
+            <Film className="h-6 w-6 text-[#784b0f]" aria-hidden="true" />
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
               {labels.title}
             </h2>
@@ -437,16 +437,16 @@ Return JSON with: role, title (max 60), description (max 300), characters (array
           <div className="flex flex-wrap">
             {[{ value: 4, label: labels.fourLabel }, { value: 6, label: labels.sixLabel }].map((opt) => (
               <label key={opt.value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold
-                ${sceneCount === opt.value ? "bg-white text-purple-700 shadow-sm dark:bg-gray-900 dark:text-purple-300" : "text-gray-700 dark:text-gray-300"}`}>
+                ${sceneCount === opt.value ? "bg-white text-[#784b0f] shadow-sm dark:bg-gray-900 dark:text-[#f5d5a2]" : "text-gray-700 dark:text-gray-300"}`}>
                 <input type="radio" name={countId} value={opt.value} checked={sceneCount === opt.value}
-                  onChange={() => setSceneCount(opt.value)} className="accent-purple-700" />
+                  onChange={() => setSceneCount(opt.value)} className="accent-[#784b0f]" />
                 {opt.label}
               </label>
             ))}
           </div>
         </fieldset>
         <Button type="button" onClick={generateScenes} disabled={busy}
-          className="min-h-11 rounded-xl bg-purple-700 text-white hover:bg-purple-800">
+          className="min-h-11 rounded-xl bg-[#151a39] text-[#fff7e6] hover:bg-[#2b3158]">
           {isGenerating ? <RefreshCw className="motion-safe:animate-spin" aria-hidden="true" /> : <Wand2 aria-hidden="true" />}
           {hasScenes ? labels.regenerate : labels.generate}
         </Button>
@@ -457,10 +457,10 @@ Return JSON with: role, title (max 60), description (max 300), characters (array
       </div>
 
       {!hasScenes && !busy && <details
-        className="rounded-xl border border-violet-200 px-4 dark:border-violet-800">
+        className="rounded-xl border border-[#e6dac4] px-4 dark:border-white/15">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold">{t("spxWizard.stationPlan")}</summary>
         <ol className="flex flex-wrap gap-2 pb-4">
-          {structure.map(role => <li key={role} className="rounded-full bg-violet-50 px-3 py-1.5 text-sm dark:bg-violet-950/50">{sceneRoleLabel(role, language)}</li>)}
+          {structure.map(role => <li key={role} className="rounded-full bg-[#fff3d6] px-3 py-1.5 text-sm dark:bg-[#3a2e16]">{sceneRoleLabel(role, language)}</li>)}
         </ol>
       </details>}
 
@@ -497,7 +497,7 @@ Return JSON with: role, title (max 60), description (max 300), characters (array
       {/* Loading skeleton */}
       {isGenerating && !hasScenes && (
         <div className="space-y-3" role="status" aria-live="polite">
-          <p className="text-center font-semibold text-purple-800 dark:text-purple-200">{t("spxWizard.preparing")}</p>
+          <p className="text-center font-semibold text-[#784b0f] dark:text-[#f5d5a2]">{t("spxWizard.preparing")}</p>
           {structure.map((_, i) => (
             <Card key={i}>
               <CardContent className="p-4 space-y-2">
