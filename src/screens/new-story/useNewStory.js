@@ -152,8 +152,16 @@ export function useNewStory(language, leaveMessage) {
     const offline = () => {
       if (lock.current) setState("disconnected");
     };
+    // The request still runs: back to waiting. Once it has failed, the retry button stays.
+    const online = () => {
+      if (lock.current) setState((s) => (s === "disconnected" ? "queued" : s));
+    };
     window.addEventListener("offline", offline);
-    return () => window.removeEventListener("offline", offline);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
+    };
   }, []);
   useEffect(() => {
     if (!(hero || topic) || state) return;
