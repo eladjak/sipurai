@@ -308,7 +308,9 @@ function BookWizardSession() {
     setScenes(Array.isArray(draft.scenes) ? draft.scenes : []);
     setBookData({ ...initialBookData, language: currentLanguage, ...draft.bookData });
     setGeneratedOutline(draft.generatedOutline ?? null);
-    setOutlineTopic(draft.outlineTopic ?? null);
+    // Drafts from before this field: the outline was written for the topic kept in "interests".
+    const draftInterest = draft.bookData?.interests;
+    setOutlineTopic(draft.outlineTopic ?? (draft.generatedOutline ? (draftInterest === "custom" ? draft.customIdea : draftInterest) : null) ?? null);
     setScenesTopic(draft.scenesTopic ?? null);
     setUseRhyming(draft.useRhyming === true);
     if (draft.rhymeSettings) setRhymeSettings((prev) => ({ ...prev, ...draft.rhymeSettings }));
@@ -381,6 +383,19 @@ function BookWizardSession() {
     }
   };
 
+  // A new topic makes the old outline wrong. Words the family wrote themselves stay.
+  const dropOutline = () => {
+    if (!generatedOutline) return;
+    setBookData((prev) => ({
+      ...prev,
+      title: prev.title === generatedOutline.title ? "" : prev.title,
+      description: prev.description === generatedOutline.description ? "" : prev.description,
+      moral: prev.moral === generatedOutline.moral_lesson ? "" : prev.moral,
+    }));
+    setGeneratedOutline(null);
+    setOutlineTopic(null);
+  };
+
   const goToStep = (stepIndex) => {
     if (stepIndex < currentStep) {
       setCurrentStep(stepIndex);
@@ -390,17 +405,7 @@ function BookWizardSession() {
   const nextStep = async () => {
     if (currentStep >= steps.length - 1) return;
 
-    // A new topic makes the old outline wrong. Words the family wrote themselves stay.
-    if (currentStep === 0 && generatedOutline && outlineTopic && outlineTopic !== topicText) {
-      setBookData((prev) => ({
-        ...prev,
-        title: prev.title === generatedOutline.title ? "" : prev.title,
-        description: prev.description === generatedOutline.description ? "" : prev.description,
-        moral: prev.moral === generatedOutline.moral_lesson ? "" : prev.moral,
-      }));
-      setGeneratedOutline(null);
-      setOutlineTopic(null);
-    }
+    if (currentStep === 0 && outlineTopic && outlineTopic !== topicText) dropOutline();
 
     // When moving from structure (2) to preview (3), generate the
     // book-level outline (title/description/moral) if not already done.
@@ -898,7 +903,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
   const updateCustomIdea = (idea) => {
     setCustomIdea(idea);
     if (idea.trim() === customIdea.trim()) return;
-    setGeneratedOutline(null);
+    dropOutline();
     if (!importedIdeaFields.length) return;
     setBookData(previous => {
       const next = { ...previous };
@@ -978,18 +983,15 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
       case 2:
         return (<>
           {scenes.length > 0 && scenesTopic && scenesTopic !== topicText && (
-            <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sp-sm border border-[#d9b46c] bg-[#fef3c7] p-3.5 text-[#151a39]">
+            <div role="status" className="mb-4 rounded-sp-sm border border-[#d9b46c] bg-[#fef3c7] p-3.5 text-[#151a39]">
               <p className="text-sm font-semibold">{t("spxWizard.scenesOldTopic")}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" className="min-h-11 bg-[#151a39] text-[#fff7e6] hover:bg-[#1f2752]" onClick={() => setScenes([])}>{t("spxWizard.scenesRewrite")}</Button>
-                <Button type="button" variant="outline" className="min-h-11 border-[#d9b46c] bg-transparent text-[#151a39]" onClick={() => setScenesTopic(topicText)}>{t("spxWizard.scenesKeep")}</Button>
-              </div>
             </div>
           )}
           <StoryStructure
             scenes={scenes}
             onScenesChange={(next) => {
-              if (scenes.length === 0) setScenesTopic(topicText);
+              // First scenes, or a whole new set: they belong to the topic of now.
+              if (!next.some((scene) => scenes.some((old) => old.id === scene.id))) setScenesTopic(topicText);
               setScenes(next);
             }}
             topic={selectedTopic}

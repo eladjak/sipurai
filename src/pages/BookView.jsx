@@ -768,7 +768,7 @@ function BookReader({ bookId, user }) {
                   {book.title}
                 </h1>
                 {pages.length > 0 && (
-                  <div className="flex items-center gap-0.5 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0" dir={bookIsRTL ? "rtl" : "ltr"}>
                     <button
                       type="button"
                       onClick={goToPreviousPage}
@@ -777,7 +777,7 @@ function BookReader({ bookId, user }) {
                       aria-label={t("bookView.navigation.previous")}
                       title={t("bookView.navigation.previous")}
                     >
-                      {isRTL
+                      {bookIsRTL
                         ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                         : <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />}
                       <span className="hidden md:inline">{t('reader.bar.prevPage')}</span>
@@ -803,7 +803,7 @@ function BookReader({ bookId, user }) {
                       title={t("bookView.navigation.next")}
                     >
                       <span className="hidden md:inline">{t('reader.bar.nextPage')}</span>
-                      {isRTL
+                      {bookIsRTL
                         ? <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                         : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
                     </button>
