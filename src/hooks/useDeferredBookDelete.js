@@ -9,9 +9,11 @@ export { BOOK_DELETE_UNDO_MS };
 /**
  * Defers book deletion for BOOK_DELETE_UNDO_MS (8 s) with a per-book undo toast.
  * Leaving or closing the page before the timer fires cancels all pending deletions
- * so no book is ever lost silently. Server refusal restores the book to its place.
+ * so no book is ever lost silently, and a plain message says the book was kept.
+ * Server refusal restores the book to its place.
+ * @param {{ deleteFn?: (bookId: any) => Promise<any>, onCommitted?: (bookId: any, result: any) => void, onFailed?: (bookId: any, error: any) => void }} [options]
  */
-export function useDeferredBookDelete({ deleteFn = deleteBook, onCommitted } = {}) {
+export function useDeferredBookDelete({ deleteFn = deleteBook, onCommitted, onFailed } = {}) {
   const { t } = useI18n();
   const { toast, dismiss } = useDsToast();
   const [hiddenState, setHiddenState] = useState(() => ({
@@ -19,8 +21,8 @@ export function useDeferredBookDelete({ deleteFn = deleteBook, onCommitted } = {
     committedIds: new Set(),
   }));
 
-  const refs = useRef({ deleteFn, onCommitted, toast, dismiss, t });
-  refs.current = { deleteFn, onCommitted, toast, dismiss, t };
+  const refs = useRef({ deleteFn, onCommitted, onFailed, toast, dismiss, t });
+  refs.current = { deleteFn, onCommitted, onFailed, toast, dismiss, t };
 
   const controllerRef = useRef(null);
   if (!controllerRef.current) {
@@ -37,6 +39,7 @@ export function useDeferredBookDelete({ deleteFn = deleteBook, onCommitted } = {
           undo: {
             label: refs.current.t('bookControls.undo'),
             onClick: onUndo,
+            focusWhenLost: true,
           },
         }),
       onDismissToast: (id) => refs.current.dismiss(id),
@@ -53,6 +56,9 @@ export function useDeferredBookDelete({ deleteFn = deleteBook, onCommitted } = {
               : tr('bookControls.delFailedRestored');
         refs.current.toast({ variant: 'destructive', description: message });
       },
+      onKeptOnLeave: () =>
+        refs.current.toast({ description: refs.current.t('bookControls.delKeptOnLeave') }),
+      onFailed: (bookId, err) => refs.current.onFailed?.(bookId, err),
       onCommitted: (bookId, result) => refs.current.onCommitted?.(bookId, result),
       onStateChange: (next) => setHiddenState(next),
     });

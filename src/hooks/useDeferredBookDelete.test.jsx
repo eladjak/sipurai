@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ToastProvider } from '@/components/ui/toast';
@@ -8,6 +7,7 @@ const strings = {
   'common.close': 'סגור',
   'bookControls.delUndoTitle': 'הספר נמחק',
   'bookControls.undo': 'ביטול',
+  'bookControls.delKeptOnLeave': 'יצאתם לפני שהמחיקה הסתיימה, אז הספר נשאר במדף.',
   'bookControls.delFilesLeft': 'הספר נמחק, אבל חלק מקבצי הציורים שלו עדיין לא נמחקו.',
   'bookControls.delFailedRestored': 'לא הצלחנו למחוק את הספר, אז החזרנו אותו למדף. אפשר לנסות שוב.',
   'bookControls.delOpenOrderRestored': 'יש הזמנת הדפסה פתוחה לספר הזה, אז החזרנו אותו למדף.',
@@ -24,8 +24,8 @@ const initialBooks = [
   { id: 'b3', title: 'צב על הגבעה' },
 ];
 
-function ShelfHarness({ books = initialBooks, deleteFn, onCommitted }) {
-  const { scheduleDelete, isHidden } = useDeferredBookDelete({ deleteFn, onCommitted });
+function ShelfHarness({ books = initialBooks, deleteFn, onCommitted, onFailed }) {
+  const { scheduleDelete, isHidden } = useDeferredBookDelete({ deleteFn, onCommitted, onFailed });
   const visible = books.filter((b) => !isHidden(b.id));
   return (
     <ul aria-label="books">
@@ -121,18 +121,44 @@ describe('useDeferredBookDelete', () => {
     expect(deleteFn).not.toHaveBeenCalled();
   });
 
+  it('a page that stays after a refused "leave?" shows the book again and says it was kept', async () => {
+    const deleteFn = vi.fn().mockResolvedValue({ ok: true });
+    renderHarness({ deleteFn });
+
+    fireEvent.click(screen.getByRole('button', { name: 'מחק דוב והירח' }));
+    expect(visibleTitles()).toEqual(['שועל ביער', 'צב על הגבעה']);
+    act(() => {
+      window.dispatchEvent(new Event('beforeunload'));
+    });
+
+    expect(visibleTitles()).toEqual(['דוב והירח', 'שועל ביער', 'צב על הגבעה']);
+    expect(screen.getByText(/הספר נשאר במדף/)).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(BOOK_DELETE_UNDO_MS + 2000);
+    });
+    expect(deleteFn).not.toHaveBeenCalled();
+  });
+
   it('server refusal restores the book to its place and shows a plain error', async () => {
     const deleteFn = vi.fn().mockRejectedValue(Object.assign(new Error('open'), { code: 'open_order' }));
-    renderHarness({ deleteFn });
+    const onFailed = vi.fn();
+    renderHarness({ deleteFn, onFailed });
 
     fireEvent.click(screen.getByRole('button', { name: 'מחק שועל ביער' }));
     expect(visibleTitles()).toEqual(['דוב והירח', 'צב על הגבעה']);
+    screen.getByRole('button', { name: 'ביטול' });
+    act(() => document.activeElement?.blur());
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'ביטול' }));
 
     await act(async () => {
       vi.advanceTimersByTime(BOOK_DELETE_UNDO_MS);
     });
 
     expect(deleteFn).toHaveBeenCalledWith('b2');
+    expect(onFailed).toHaveBeenCalledOnce();
     expect(visibleTitles()).toEqual(['דוב והירח', 'שועל ביער', 'צב על הגבעה']);
     expect(screen.getByRole('alert').textContent).toContain('הזמנת הדפסה פתוחה');
   });

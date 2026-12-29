@@ -21,7 +21,7 @@ export default function Shelf() {
 function FamilyShelf({ ownerId }) {
   const { t } = useI18n();
   const { books: allBooks, loading, error, offline, retry } = useShelf();
-  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: retry });
+  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: retry, onFailed: retry });
   const books = allBooks.filter(book => !isHidden(book.id));
   const [params, setParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState(null);

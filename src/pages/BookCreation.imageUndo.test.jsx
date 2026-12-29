@@ -73,13 +73,13 @@ describe("BookCreation page picture undo", () => {
       </MemoryRouter>
     );
 
-    const summary = await screen.findByText(/אפשרויות מתקדמות|Advanced options|book\.editorAdvanced/);
+    const summary = await screen.findByText(/איור ופריסת העמוד/);
     fireEvent.click(summary);
 
     const accordionTrigger = screen.getByRole("button", { name: /עריכת תמונת עמוד|Edit page image|book\.editPageImage/ });
     fireEvent.click(accordionTrigger);
 
-    const regenerateBtn = screen.getByRole("button", { name: /יצירת תמונה מחדש|Regenerate image|book\.regenerateImage/ });
+    const regenerateBtn = screen.getByRole("button", { name: /ציור תמונה חדשה/ });
     fireEvent.click(regenerateBtn);
 
     await waitFor(() => {

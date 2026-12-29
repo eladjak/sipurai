@@ -1,6 +1,7 @@
 export const BOOK_DELETE_UNDO_MS = 8000;
 
 /**
+ * @param {{ delayMs?: number, setTimer?: (fn: () => void, ms: number) => any, clearTimer?: (id: any) => void, deleteFn: (id: any) => Promise<any>, [key: string]: any }} options
  * Pure controller for deferred book deletion with per-book undo timers.
  * Keeps no React dependency so it can be unit-tested directly as well as via React hooks.
  */
@@ -13,6 +14,8 @@ export function createDeferredDeleteController({
   onDismissToast,
   onShowFilesLeftToast,
   onShowErrorToast,
+  onKeptOnLeave,
+  onFailed,
   onCommitted,
   onStateChange,
 }) {
@@ -55,7 +58,11 @@ export function createDeferredDeleteController({
       if (entry.toastId != null) onDismissToast?.(entry.toastId);
 
       try {
-        const result = await deleteFn(bookId);
+        const result = await deleteFn(bookId).catch((err) => {
+          // 404: the book is already gone (an earlier answer was lost), which is what was asked for.
+          if (err?.status === 404) return null;
+          throw err;
+        });
         if (disposed) return;
         committedIds.add(bookId);
         pendingIds.delete(bookId);
@@ -69,6 +76,8 @@ export function createDeferredDeleteController({
         pendingIds.delete(bookId);
         notify();
         onShowErrorToast?.(book, err);
+        // The answer may have been lost after the server already deleted: load the true list.
+        onFailed?.(bookId, err);
       }
     }, delayMs);
 
@@ -81,7 +90,12 @@ export function createDeferredDeleteController({
       clearTimer(entry.timerId);
       if (entry.toastId != null) onDismissToast?.(entry.toastId);
     }
+    if (!entries.size) return;
+    // Nothing was deleted, so the books are shown again: the page may stay (a refused "leave?") or come back (back button).
+    for (const bookId of entries.keys()) pendingIds.delete(bookId);
     entries.clear();
+    onKeptOnLeave?.();
+    if (!disposed) notify();
   };
 
   const activate = () => {

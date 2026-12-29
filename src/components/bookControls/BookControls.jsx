@@ -23,6 +23,7 @@ const KINDS = {
  * @param {string} p.kind
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {(id: any) => Promise<any>} [p.onAction]
  * @param {boolean} [p.initialOpen]
  * @param {string} [p.initialError]
@@ -73,6 +74,7 @@ function useConfirm({ kind, book, onChanged, onAction, onDeleteBook, initialOpen
  * @param {string} p.kind
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {(id: any) => Promise<any>} [p.onAction]
  * @param {string} [p.className]
  * @param {boolean} [p.initialOpen]
@@ -162,6 +164,7 @@ export function BookControlButton({ kind, book, onChanged, onAction, onDeleteBoo
  * @param {object} p
  * @param {any} p.book
  * @param {(kind?: string) => void} [p.onChanged]
+ * @param {(book: any) => void} [p.onDeleteBook]
  * @param {string} [p.className]
  * @param {boolean} [p.compact]
  */
