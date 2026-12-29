@@ -367,4 +367,17 @@ describe("award before the stored total is loaded", () => {
     expect(Math.max(...saved)).toBe(940);
     expect(saved.at(-1)).toBeGreaterThanOrEqual(940);
   });
+
+  it("a slow first write does not land on top of the later total", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    const { result } = renderHook(() => useGamification());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let stored = 900;
+    User.updateMyUserData.mockReset();
+    User.updateMyUserData.mockImplementation((d) => new Promise((done) => {
+      setTimeout(() => { if (d.xp) stored = d.xp; done({}); }, d.xp === 910 ? 40 : 0);
+    }));
+    await act(async () => { await Promise.all([result.current.awardXP("page_edited", 10), result.current.awardXP("page_edited", 30)]); });
+    expect(stored).toBe(940);
+  });
 });

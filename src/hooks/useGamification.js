@@ -203,6 +203,13 @@ export default function useGamification() {
   const xpLoadedRef = useRef(false);
   // The running total, updated at once so two awards never compute from the same number.
   const xpRef = useRef(0);
+  // XP writes go one after another, so a slower earlier write cannot land on top of a later total.
+  const writeRef = useRef(Promise.resolve());
+  const saveUserData = useCallback((data) => {
+    const write = writeRef.current.then(() => User.updateMyUserData(data));
+    writeRef.current = write.catch(() => {});
+    return write;
+  }, []);
 
   // Load user data and compute gamification state
   const loadGamificationData = useCallback(async () => {
@@ -359,7 +366,7 @@ export default function useGamification() {
 
     // Persist XP to user entity
     try {
-      await User.updateMyUserData({
+      await saveUserData({
         xp: newXP,
         level: newLevel || 1,
         next_level_xp: getNextLevelXP(newLevel)
@@ -423,7 +430,7 @@ export default function useGamification() {
             xpRef.current = updatedXP;
             setXP(updatedXP);
             try {
-              await User.updateMyUserData({ xp: updatedXP });
+              await saveUserData({ xp: updatedXP });
             } catch (err) {
               captureError(err, { context: 'useGamification.checkNewBadges.persistBadgeXP', badge_id: def.id });
             }
