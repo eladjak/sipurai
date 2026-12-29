@@ -60,7 +60,7 @@ export function createDeferredDeleteController({
       try {
         const result = await deleteFn(bookId).catch((err) => {
           // 404: the book is already gone (an earlier answer was lost), which is what was asked for.
-          if (err?.status === 404) return null;
+          if (err?.status === 404 && err.code === 'not_found') return null;
           throw err;
         });
         if (disposed) return;

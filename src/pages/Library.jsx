@@ -105,7 +105,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
     if (copyFeedback) feedbackRegion.current?.focus();
   }, [copyFeedback]);
 
-  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: loadBooks, onFailed: loadBooks });
+  const { scheduleDelete, isHidden } = useDeferredBookDelete({ onCommitted: loadBooks, onFailed: (_id, err) => { if (err?.code !== 'network') loadBooks(); } });
   const visibleBooks = books.filter(book => !isHidden(book.id));
 
   const filterBooks = () => {

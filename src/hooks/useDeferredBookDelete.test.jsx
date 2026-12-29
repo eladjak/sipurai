@@ -163,6 +163,19 @@ describe('useDeferredBookDelete', () => {
     expect(screen.getByRole('alert').textContent).toContain('הזמנת הדפסה פתוחה');
   });
 
+  it('a book that is already gone stays gone, any other 404 brings it back', async () => {
+    const deleteFn = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error('gone'), { status: 404, code: 'not_found' }))
+      .mockRejectedValueOnce(Object.assign(new Error('no route'), { status: 404, code: '' }));
+    renderHarness({ deleteFn });
+    fireEvent.click(screen.getByRole('button', { name: 'מחק דוב והירח' }));
+    fireEvent.click(screen.getByRole('button', { name: 'מחק שועל ביער' }));
+    await act(async () => {
+      vi.advanceTimersByTime(BOOK_DELETE_UNDO_MS);
+    });
+    expect(visibleTitles()).toEqual(['שועל ביער', 'צב על הגבעה']);
+  });
+
   it('two books deleted one after the other each have their own independent undo', async () => {
     const deleteFn = vi.fn().mockResolvedValue({ ok: true });
     renderHarness({ deleteFn });
