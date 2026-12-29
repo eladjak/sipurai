@@ -957,7 +957,7 @@ export default {
       lengthLong: "ארוך (15)",
       rhymingStory: "סיפור בחרוזים",
       enableRhyming: "הפעל חרוזים",
-      surpriseMe: "הפתע אותי, מלא אוטומטית!",
+      surpriseMe: "הפתיעו אותי ברעיון",
       surpriseMeLabel: "מלא אוטומטית",
       newIdea: "רעיון חדש",
       newIdeaLabel: "יצירת רעיון חדש",
@@ -1637,7 +1637,7 @@ export default {
       },
       pwa: {
         title: "עובד בכל מכשיר",
-        description: "טלפון, טאבלט או מחשב, גם בלי אינטרנט! בלי התקנה, פשוט פותחים ויוצרים"
+        description: "טלפון, טאבלט או מחשב. בלי התקנה, פשוט פותחים ויוצרים"
       },
       community: {
         title: "קהילה של יוצרים",

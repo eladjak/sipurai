@@ -957,7 +957,7 @@ export default {
       lengthLong: "Long (15p)",
       rhymingStory: "Rhyming Story",
       enableRhyming: "Enable rhyming",
-      surpriseMe: "Surprise me: auto-fill!",
+      surpriseMe: "Surprise me with an idea",
       surpriseMeLabel: "Auto-fill settings",
       newIdea: "New Idea",
       newIdeaLabel: "Generate new idea",
@@ -1606,7 +1606,7 @@ export default {
       titleLine1: "Your Child's Next Book",
       titleLine2: "Created with AI Magic",
       subtitle: "Choose characters, style and genre, and AI creates a complete children's book with a personalized story and illustrations",
-      primaryCta: "Create a Book, It's Free!",
+      primaryCta: "Create a book for free",
       secondaryCta: "Browse Community Books",
       socialProof: "Start creating magical stories today",
       stat1Value: "18",
@@ -1637,7 +1637,7 @@ export default {
       },
       pwa: {
         title: "Works on Every Device!",
-        description: "Phone, tablet, or computer, even offline! No installation needed, just open and create"
+        description: "Phone, tablet or computer. No installation, just open and create"
       },
       community: {
         title: "Vibrant Community",
