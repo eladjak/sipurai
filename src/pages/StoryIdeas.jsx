@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useI18n } from "@/components/i18n/i18nProvider";
 import { StoryIdea } from "@/entities/StoryIdea";
@@ -47,6 +47,9 @@ import {
 import IdeaGenerator from "../components/storyIdeas/IdeaGenerator";
 import SavedIdeas from "../components/storyIdeas/SavedIdeas";
 import DailyPrompt from "../components/storyIdeas/DailyPrompt";
+import StorybookArt from "@/components/storybook/StorybookArt";
+import "@/styles/sp-tokens.css";
+import "@/styles/sp-fonts.css";
 
 // Session key used to hand an idea off to the BookWizard for prefill.
 const PENDING_IDEA_KEY = "sipurai_pending_idea";
@@ -361,37 +364,30 @@ export default function StoryIdeas() {
 
 
   return (
-    <div className="max-w-6xl mx-auto py-8" dir={isRTL ? "rtl" : "ltr"}>
-      {/* Header banner with image */}
-      <div className="relative mb-8 rounded-2xl overflow-hidden bg-gradient-to-r from-amber-500 via-purple-600 to-indigo-600 p-6 md:p-8 shadow-lg">
-        <div className="absolute inset-0 bg-[url('/images/story-ideas.jpg')] bg-cover bg-center opacity-15" />
-        <div className={`relative ${isRTL ? 'text-right' : 'text-left'}`}>
-          <h1 className="text-3xl font-bold text-white mb-2 drop-shadow-sm">
-            {t("storyIdeas.title")}
-          </h1>
-          <p className="text-purple-100">
-            {t("storyIdeas.subtitle")}
-          </p>
+    <div className="sp-shell max-w-6xl mx-auto py-4 md:py-6 font-sp-body text-sp-ink-900 dark:text-sp-on-night" dir={isRTL ? "rtl" : "ltr"}>
+      <header className="storybook-surface mb-6">
+        <div className="storybook-surface__copy text-start">
+          <h1 className="font-sp-display text-2xl font-semibold sm:text-3xl text-[#fff7e6]">{t("storyIdeas.title")}</h1>
+          <p className="mt-1 text-sm text-[#fff0d5] sm:text-base">{t("storyIdeas.subtitle")}</p>
         </div>
-      </div>
+        <StorybookArt scene="wizard" />
+      </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="generate" className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4" />
+        <TabsList className="grid w-full grid-cols-3 h-auto p-1.5 rounded-2xl bg-[#f2e8d5] dark:bg-[#151a39] border border-[#e6dac4] dark:border-white/10 gap-1">
+          <TabsTrigger value="generate" className="min-h-11 rounded-xl flex items-center justify-center gap-2 px-2 py-2 text-sm font-medium text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm">
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t("storyIdeas.generate")}
           </TabsTrigger>
-          <TabsTrigger value="saved" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4" />
+          <TabsTrigger value="saved" className="min-h-11 rounded-xl flex items-center justify-center gap-2 px-2 py-2 text-sm font-medium text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm">
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t("storyIdeas.saved")}
             {savedIdeas.length > 0 && (
-              <Badge variant="secondary" className="ms-1">
-                {savedIdeas.length}
-              </Badge>
+              <Badge variant="secondary" className="ms-1 bg-[#fff7e6] text-[#151a39] dark:bg-[#1d234a] dark:text-[#fff7e6]">{savedIdeas.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="daily" className="flex items-center gap-2">
-            <Lightbulb className="h-4 w-4" />
+          <TabsTrigger value="daily" className="min-h-11 rounded-xl flex items-center justify-center gap-2 px-2 py-2 text-sm font-medium text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm">
+            <Lightbulb className="h-4 w-4 shrink-0" aria-hidden="true" />
             {t("storyIdeas.daily")}
           </TabsTrigger>
         </TabsList>
@@ -407,21 +403,21 @@ export default function StoryIdeas() {
               isGenerating={isGenerating} // Pass isGenerating to disable button in child
             />
             {generatedIdea && (
-                <Card className="border-0 shadow-xl bg-gradient-to-br from-purple-50 via-white to-indigo-50 dark:from-purple-900/30 dark:via-gray-800 dark:to-indigo-900/30 rounded-2xl overflow-hidden">
+                <Card className="border border-[#e6dac4] dark:border-white/10 shadow-md bg-[#fffbf0] dark:bg-[#151a39] rounded-2xl overflow-hidden">
                     {/* Accent bar */}
-                    <div className="h-1 bg-gradient-to-r from-purple-500 via-indigo-500 to-violet-500" />
+                    <div className="h-1 bg-[#e7b249]" />
                     <CardHeader className="pb-2">
                         <CardTitle className="flex items-center gap-2 text-xl">
-                            <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 shadow-md">
-                                <Sparkles className="h-5 w-5 text-white" />
+                            <div className="p-2 rounded-xl bg-[#151a39] dark:bg-[#e7b249] shadow-sm">
+                                <Sparkles className="h-5 w-5 text-[#fff7e6] dark:text-[#151a39]" aria-hidden="true" />
                             </div>
-                            <span className="bg-gradient-to-r from-purple-700 to-indigo-600 dark:from-purple-300 dark:to-indigo-300 bg-clip-text text-transparent">
+                            <span className="text-[#151a39] dark:text-[#fff7e6]">
                                 {t("storyIdeas.generatedIdeaTitle")}
                             </span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="p-4 rounded-xl bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm border border-purple-100 dark:border-purple-800/50">
+                        <div className="p-4 rounded-xl bg-[#fff7e6] dark:bg-[#1d234a] border border-[#e6dac4] dark:border-white/10">
                             <p className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
                                 {generatedIdea.title}
                             </p>
@@ -431,13 +427,13 @@ export default function StoryIdeas() {
                         </div>
                         {generatedIdea.plot_points && generatedIdea.plot_points.length > 0 && (
                             <div className="space-y-2">
-                                <p className="text-sm font-semibold text-purple-700 dark:text-purple-300 uppercase tracking-wide">
+                                <p className="text-sm font-semibold text-[#784b0f] dark:text-[#e7b249] uppercase tracking-wide">
                                     {t("storyIdeas.plotPointsLabel")}
                                 </p>
                                 <ul className="space-y-1.5">
                                     {generatedIdea.plot_points.slice(0, 3).map((point, i) => (
                                         <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
-                                            <span className="mt-0.5 flex-shrink-0 h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-xs font-bold flex items-center justify-center">
+                                            <span className="mt-0.5 flex-shrink-0 h-5 w-5 rounded-full bg-[#f2e8d5] dark:bg-[#2b3158] text-[#784b0f] dark:text-[#e7b249] text-xs font-bold flex items-center justify-center">
                                                 {i + 1}
                                             </span>
                                             {point}
@@ -454,20 +450,19 @@ export default function StoryIdeas() {
                                 </p>
                             </div>
                         )}
-                        <div className="flex gap-2 pt-2">
+                        <div className="flex flex-wrap gap-2 pt-2">
                             <Button
                                 onClick={saveGeneratedIdea}
-                                className="relative bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-md rounded-xl overflow-hidden group"
+                                className="min-h-11 bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] shadow-sm rounded-xl"
                             >
-                                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                                <Save className={`relative h-4 w-4 ${isRTL ? 'ms-2' : 'me-2'}`} />
+                                                                <Save className={`relative h-4 w-4 ${isRTL ? 'ms-2' : 'me-2'}`} />
                                 <span className="relative">{t("storyIdeas.saveButton")}</span>
                             </Button>
                             <Button
                                 variant="outline"
                                 onClick={generateIdea}
                                 disabled={isGenerating}
-                                className="border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-xl"
+                                className="min-h-11 border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:bg-[#fff7e6] dark:hover:bg-[#1d234a] rounded-xl"
                             >
                                 <RefreshCw className={`h-4 w-4 ${isRTL ? 'ms-2' : 'me-2'} ${isGenerating ? 'animate-spin' : ''}`} />
                                 {t("storyIdeas.regenerateButton")}
@@ -567,10 +562,10 @@ export default function StoryIdeas() {
             </div>
           </div>
           <DialogFooter className={isRTL ? "sm:flex-row-reverse sm:justify-start gap-2" : "gap-2"}>
-            <Button variant="outline" onClick={() => setEditingIdea(null)} disabled={isSavingEdit}>
+            <Button variant="outline" onClick={() => setEditingIdea(null)} disabled={isSavingEdit} className="min-h-11 border-[#d9c6a7] dark:border-white/15">
               {t("common.cancel")}
             </Button>
-            <Button onClick={handleSaveEdit} disabled={isSavingEdit} className="bg-purple-600 hover:bg-purple-700">
+            <Button onClick={handleSaveEdit} disabled={isSavingEdit} className="min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]">
               {isSavingEdit && <RefreshCw className={`h-4 w-4 animate-spin ${isRTL ? "ms-2" : "me-2"}`} />}
               {t("common.save")}
             </Button>
@@ -590,11 +585,11 @@ export default function StoryIdeas() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className={isRTL ? "sm:flex-row-reverse sm:justify-start gap-2" : "gap-2"}>
-            <AlertDialogCancel disabled={isDeleting}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting} className="min-h-11">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); handleConfirmDelete(); }}
               disabled={isDeleting}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="min-h-11 bg-red-600 hover:bg-red-700 text-white"
             >
               {isDeleting && <RefreshCw className={`h-4 w-4 animate-spin ${isRTL ? "ms-2" : "me-2"}`} />}
               {t("savedIdeas.delete")}

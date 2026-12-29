@@ -113,7 +113,7 @@ export default function AvatarStudio({ currentAvatar, onAvatarSelected, onClose 
         {/* Preview Section - Always Visible */}
         <div className="flex justify-center mb-6">
           <div className="relative">
-            <Avatar className="h-32 w-32 border-4 border-purple-100 dark:border-purple-900/50 shadow-lg">
+            <Avatar className="h-32 w-32 border-4 border-[#e6dac4] dark:border-[#4a5078] shadow-lg">
               {selectedAvatar ? (
                 <AvatarImage src={selectedAvatar} alt="Selected avatar" />
               ) : (
@@ -135,7 +135,7 @@ export default function AvatarStudio({ currentAvatar, onAvatarSelected, onClose 
             onDrop={handleDrop}
           >
             <Upload className="h-10 w-10 text-gray-400 mx-auto mb-4" />
-            <p className="mx-auto mb-3 max-w-md rounded-xl bg-purple-50 px-3 py-2 text-sm leading-relaxed text-purple-900" data-testid="photo-note">
+            <p className="mx-auto mb-3 max-w-md rounded-xl bg-[#f5ead6] px-3 py-2 text-sm leading-relaxed text-[#784b0f]" data-testid="photo-note">
               {isRTL ? photoNote.he : photoNote.en}
             </p>
             <p className="text-gray-600 dark:text-gray-300 mb-2">{t("avatar.drag")}</p>

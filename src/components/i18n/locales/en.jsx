@@ -722,6 +722,7 @@ export default {
   },
   settings: {
     upgradePlanPrefix: "Upgrade to the",
+    creemRedirectNote: "You will be redirected to a secure Creem checkout page.",
     title: "Settings",
     subtitle: "Manage your preferences and account settings",
     loading: "Loading settings...",

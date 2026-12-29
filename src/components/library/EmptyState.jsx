@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import "@/styles/sp-tokens.css";
 import "@/styles/sp-fonts.css";
 
-const actionClass = "inline-flex min-h-11 max-w-full items-center justify-center rounded-sp-sm bg-sp-violet-700 px-4 py-2 text-center font-semibold text-white hover:bg-purple-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-violet-700 motion-safe:transition-colors";
+const actionClass = "inline-flex min-h-11 max-w-full items-center justify-center rounded-sp-sm bg-[#151a39] px-4 py-2 text-center font-semibold text-[#fff7e6] hover:bg-[#1f2752] dark:bg-[#e7b249] dark:text-[#151a39] dark:hover:bg-[#d99b26] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d99b26] motion-safe:transition-colors";
 
 export default function EmptyState({ title, description = undefined, actionLabel = undefined, actionLink = undefined, onAction = undefined, status = undefined }) {
   return (

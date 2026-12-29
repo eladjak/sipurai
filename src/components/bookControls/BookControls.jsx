@@ -82,15 +82,17 @@ export function BookControlButton({ kind, book, onChanged, onAction, className =
   const isDelete = kind === 'delete';
   const label = (isDelete ? t('bookControls.del') : t('bookControls.stopShare'));
   const palette = tone === 'red'
-    ? 'border-red-300 text-red-700 hover:bg-red-50 focus-visible:ring-red-500'
-    : 'border-amber-300 text-amber-800 hover:bg-amber-50 focus-visible:ring-amber-500';
+    ? (compact
+      ? 'border border-[#d9c6a7] dark:border-white/15 bg-transparent font-medium text-red-700 dark:text-red-400 hover:bg-red-50/60 dark:hover:bg-red-950/30 focus-visible:ring-red-500'
+      : 'border border-[#d9c6a7] dark:border-white/15 bg-transparent font-semibold text-red-700 dark:text-red-400 hover:bg-red-50/60 dark:hover:bg-red-950/30 focus-visible:ring-red-500')
+    : 'border border-[#d9c6a7] dark:border-white/15 bg-[#fffbf0] dark:bg-[#151a39]/60 font-semibold text-[#784b0f] dark:text-[#e7b249] hover:bg-[#fff7e6] dark:hover:bg-white/5 focus-visible:ring-[#d99b26]';
   return (
     <>
       <button
         type="button"
         ref={trigger}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); s.setOpen(true); }}
-        className={`inline-flex ${compact ? 'min-h-11 text-sm' : 'min-h-12 text-[15px]'} w-full items-center gap-3 rounded-xl border-2 bg-white px-4 text-start font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] ${palette} ${className}`}
+        className={`inline-flex ${compact ? 'min-h-11 justify-center gap-2 text-sm' : 'min-h-12 gap-3 text-[15px]'} w-full items-center rounded-xl px-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] ${palette} ${className}`}
       >
         <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">

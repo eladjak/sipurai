@@ -163,7 +163,7 @@ export default function ParentalControls() {
                 <Button
                   onClick={handlePinUnlock}
                   disabled={pinInput.length < 4}
-                  className="w-full bg-purple-600 hover:bg-purple-700"
+                  className="w-full min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]"
                 >
                   <KeyRound className="h-4 w-4 ml-2" aria-hidden="true" />
                   {t("parentalControls.unlock")}
@@ -202,7 +202,7 @@ export default function ParentalControls() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-start">
-            <KeyRound className="h-5 w-5 text-indigo-600" />
+            <KeyRound className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" aria-hidden="true" />
             {t("parentalControls.pinProtection")}
           </CardTitle>
           <CardDescription className="text-start">
@@ -260,7 +260,7 @@ export default function ParentalControls() {
                 <p className="text-sm text-red-500" role="alert">{pinSetupError}</p>
               )}
               <div className="flex gap-2">
-                <Button onClick={handleSetPin} className="bg-purple-600 hover:bg-purple-700 gap-1">
+                <Button onClick={handleSetPin} className="min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39] gap-1">
                   <Check className="h-4 w-4" aria-hidden="true" />
                   {t("parentalControls.save")}
                 </Button>
@@ -313,7 +313,7 @@ export default function ParentalControls() {
                 aria-label={t("parentalControls.enterCurrentPin")}
               />
               <div className="flex gap-2">
-                <Button onClick={handleRemovePin} variant="destructive" size="sm" className="gap-1">
+                <Button onClick={handleRemovePin} variant="destructive" size="sm" className="min-h-11 gap-1">
                   {t("parentalControls.remove")}
                 </Button>
                 <Button
@@ -336,7 +336,7 @@ export default function ParentalControls() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-start">
-            <Shield className="h-5 w-5 text-purple-600" />
+            <Shield className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" aria-hidden="true" />
             {t("parentalControls.contentFilter")}
           </CardTitle>
           <CardDescription className="text-start">
@@ -467,7 +467,7 @@ export default function ParentalControls() {
       <Button
         onClick={handleSave}
         disabled={isSaving}
-        className="w-full bg-purple-600 hover:bg-purple-700 gap-2"
+        className="w-full min-h-11 bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] gap-2"
         aria-label={t("parentalControls.saveButton")}
       >
         <Save className="h-4 w-4" aria-hidden="true" />

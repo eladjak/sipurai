@@ -41,7 +41,7 @@ import {
   Type,
   AlignJustify,
 } from 'lucide-react';
-import AIProvidersPanel from '../components/ai/AIProvidersPanel';
+import AIProvidersPanel, { AI_PROVIDER_CONTROLS } from '../components/ai/AIProvidersPanel';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ParentalControls from '../components/settings/ParentalControls';
 import AccountDataControls from '../components/settings/AccountDataControls';
@@ -68,7 +68,7 @@ const defaultUserSettings = {
 
 function SettingRow({ label, children }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3 border-b last:border-0 border-purple-50 dark:border-purple-900/30">
+    <div className="flex items-center justify-between gap-4 py-3 border-b last:border-0 border-[#e6dac4] dark:border-white/10">
       <span className="text-sm font-medium text-gray-700 dark:text-gray-300 text-start">{label}</span>
       {children}
     </div>
@@ -133,10 +133,10 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
       {/* Current plan summary */}
       <SettingCard
         title={t('settings.billing.currentPlanLabel')}
-        icon={<CreditCard className="h-5 w-5 text-purple-500" />}
+        icon={<CreditCard className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" aria-hidden="true" />}
       >
         <div className="flex items-center gap-3 mt-2">
-          <Badge className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-0 px-3 py-1 text-sm shadow-md">
+          <Badge className="bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] border-0 px-3 py-1 text-sm shadow-sm">
             {PLANS[currentPlan]?.name[lang] || t('settings.billing.free')}
           </Badge>
           {currentPlan !== 'free' && (
@@ -147,7 +147,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
         </div>
       </SettingCard>
 
-      {selectedPlan && <p role="status" className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-gray-900">{t('spxLibrary.selectedPlan')}: {PLANS[selectedPlan]?.name[lang]}<br />{t('spxLibrary.planReview')}</p>}
+      {selectedPlan && <p role="status" className="rounded-xl border border-[#d9c6a7] bg-[#fff7e6] p-4 text-[#151a39] dark:border-white/15 dark:bg-[#1d234a] dark:text-[#fff7e6]">{t('spxLibrary.selectedPlan')}: {PLANS[selectedPlan]?.name[lang]}<br />{t('spxLibrary.planReview')}</p>}
       {!checkoutEnabled && (
         <p className="text-sm text-gray-600 dark:text-gray-300">
           {t('settings.billing.checkoutUnavailable')}
@@ -164,17 +164,17 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
             <Card
               key={planDef.id}
               className={`relative overflow-hidden rounded-2xl border-0 shadow-md transition-all ${
-                isCurrent || selectedPlan === planDef.id ? 'ring-2 ring-purple-500 ring-offset-2' : ''
-              } ${planDef.popular ? 'shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30' : ''}`}
+                isCurrent || selectedPlan === planDef.id ? 'ring-2 ring-[#d99b26] ring-offset-2' : ''
+              } ${planDef.popular ? 'shadow-lg border border-[#e7b249]' : 'border border-[#e6dac4] dark:border-white/10'}`}
             >
               {planDef.popular && (
-                <div className="absolute top-0 inset-x-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center text-xs py-1 font-semibold">
+                <div className="absolute top-0 inset-x-0 bg-[#151a39] text-[#fff7e6] text-center text-xs py-1 font-semibold">
                   {t('settings.billing.mostPopular')}
                 </div>
               )}
               <CardHeader className={`${planDef.popular ? 'pt-8' : 'pt-5'} px-5 pb-3`}>
                 <CardTitle className="flex flex-wrap items-center gap-2 text-base text-start">
-                  {isPaid && <Crown className="h-5 w-5 text-purple-500" />}
+                  {isPaid && <Crown className="h-5 w-5 text-[#d99b26]" aria-hidden="true" />}
                   {planDef.name[lang]}
                   {isCurrent && (
                     <Badge className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0 text-xs">
@@ -182,7 +182,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
                     </Badge>
                   )}
                 </CardTitle>
-                <div className="text-2xl font-bold bg-gradient-to-r from-purple-700 to-indigo-600 bg-clip-text text-transparent text-start">
+                <div className="text-2xl font-bold text-[#151a39] dark:text-[#f5d5a2] text-start">
                   <PlanPrice plan={planDef} lang={lang} />
                 </div>
               </CardHeader>
@@ -201,7 +201,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
                   </Button>
                 ) : isPaid ? checkoutEnabled && (
                   <Button
-                    className="w-full min-h-11 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0 shadow-md"
+                    className="w-full min-h-11 rounded-xl bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] shadow-sm"
                     onClick={() => handleUpgrade(planDef.id)}
                     disabled={!!upgrading}
                   >
@@ -236,9 +236,7 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
                 {' ('}<PlanPrice plan={PLANS[confirmPlan]} lang={lang} />{').'}
               </span>
               <span className="block">
-                {isRTL
-                  ? 'תועבר/י לדף תשלום מאובטח של Creem. דף התשלום מוצג באנגלית — אל דאגה, זה תקין ומאובטח לחלוטין.'
-                  : 'You will be redirected to a secure Creem checkout page.'}
+                {t("settings.creemRedirectNote")}
               </span>
               <span className="block text-xs text-gray-500">
                 {isRTL
@@ -248,10 +246,10 @@ function BillingTab({ currentPlan, userEmail, isRTL, toast, selectedPlan }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:space-x-0">
-            <AlertDialogCancel>{isRTL ? 'ביטול' : 'Cancel'}</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-11">{isRTL ? 'ביטול' : 'Cancel'}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmAndCheckout}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white"
+              className="min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]"
             >
               {isRTL ? 'המשך לתשלום' : 'Continue to Checkout'}
             </AlertDialogAction>
@@ -370,10 +368,11 @@ export default function Settings() {
   const logoutConfirmTitle = t("settings.logoutConfirmTitle");
   const logoutConfirmDesc = t("settings.logoutConfirmDesc");
 
+  const showAIStudioTab = AI_PROVIDER_CONTROLS.length > 0; // one control, two providers: a family must be able to switch back
   const TAB_CONFIG = [
     { value: "general", icon: <SettingsIcon className="h-4 w-4" />, label: t("settings.tabs.general") },
     { value: "appearance", icon: <Palette className="h-4 w-4" />, label: t("settings.tabs.appearance") },
-    { value: "ai", icon: <Sparkles className="h-4 w-4" />, label: t("settings.tabs.ai") },
+    ...(showAIStudioTab ? [{ value: "ai", icon: <Sparkles className="h-4 w-4" />, label: t("settings.tabs.ai") }] : []),
     { value: "account", icon: <UserIcon className="h-4 w-4" />, label: t("settings.tabs.account") },
     { value: "billing", icon: <CreditCard className="h-4 w-4" />, label: t("settings.tabs.billing") },
     { value: "parental", icon: <Shield className="h-4 w-4" />, label: t("settings.tabs.parental") },
@@ -388,7 +387,7 @@ export default function Settings() {
     return (
       <div className="flex justify-center items-center min-h-[400px]" dir={isRTL ? "rtl" : "ltr"}>
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-purple-600 mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#d99b26] mx-auto mb-4" />
           <p className="text-gray-600 dark:text-gray-300">{t("settings.loading")}</p>
         </div>
       </div>
@@ -409,15 +408,14 @@ export default function Settings() {
               <SettingsIcon className="h-6 w-6 text-white/80" />
               {t("settings.title")}
             </h1>
-            <p className="text-purple-100 mt-1 text-sm">{t("settings.subtitle")}</p>
+            <p className="text-[#fff0d5] mt-1 text-sm">{t("settings.subtitle")}</p>
           </div>
 
           <Button
             onClick={saveSettings}
             disabled={isSaving}
-            className="relative bg-white text-purple-700 hover:bg-purple-50 min-h-11 shadow-lg rounded-2xl px-5 gap-2 overflow-hidden group flex-shrink-0"
+            className="relative bg-[#e7b249] text-[#151a39] hover:bg-[#d99b26] font-semibold min-h-11 shadow-md rounded-2xl px-5 gap-2 overflow-hidden group flex-shrink-0"
           >
-            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-100/50 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             {isSaving ? (
               <>
                 <Loader2 className="relative h-4 w-4 animate-spin" />
@@ -440,15 +438,13 @@ export default function Settings() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.1 }}
         >
-          <TabsList className="bg-purple-50 dark:bg-gray-900 p-1.5 rounded-2xl gap-1 grid grid-cols-2 sm:flex sm:flex-wrap h-auto border border-purple-100 dark:border-purple-900 shadow-sm">
+          <TabsList className="bg-[#f2e8d5] dark:bg-[#151a39] p-1.5 rounded-2xl gap-1 grid grid-cols-2 sm:flex sm:flex-wrap h-auto border border-[#e6dac4] dark:border-white/10 shadow-sm">
             {TAB_CONFIG.map(tab => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
                 aria-label={tab.label}
-                className={`min-h-11 rounded-xl flex items-center justify-start gap-1.5 px-2 py-2 text-sm sm:px-3 transition-all
-                  data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600
-                  data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-purple-500/20`}
+                className="min-h-11 rounded-xl flex items-center justify-start gap-1.5 px-2 py-2 text-sm sm:px-3 transition-all text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm" 
               >
                 {tab.icon}
                 <span className="whitespace-normal text-start">{tab.label}</span>
@@ -479,10 +475,10 @@ export default function Settings() {
                       <button
                         key={opt.value}
                         onClick={() => updateTempSetting("language", opt.value)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium border transition-all ${
+                        className={`min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border transition-all ${
                           tempSettings.language === opt.value
-                            ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent shadow-md"
-                            : "bg-white dark:bg-gray-800 border-purple-200 dark:border-purple-800 text-gray-600 dark:text-gray-300 hover:border-purple-400"
+                            ? "bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] border-transparent shadow-sm"
+                            : "bg-[#fffbf0] dark:bg-[#151a39]/60 border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:border-[#d99b26]"
                         }`}
                       >
                         <span className="text-base">{opt.flag}</span>
@@ -499,10 +495,10 @@ export default function Settings() {
                       <button
                         key={opt.value}
                         onClick={() => updateTempSetting("default_story_language", opt.value)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium border transition-all ${
+                        className={`min-h-11 flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border transition-all ${
                           tempSettings.default_story_language === opt.value
-                            ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent shadow-md"
-                            : "bg-white dark:bg-gray-800 border-purple-200 dark:border-purple-800 text-gray-600 dark:text-gray-300 hover:border-purple-400"
+                            ? "bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] border-transparent shadow-sm"
+                            : "bg-[#fffbf0] dark:bg-[#151a39]/60 border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:border-[#d99b26]"
                         }`}
                       >
                         <span className="text-base">{opt.flag}</span>
@@ -517,14 +513,14 @@ export default function Settings() {
             {/* Notifications card */}
             <SettingCard
               title={t("settings.notifications")}
-              icon={<Bell className="h-5 w-5 text-orange-500" />}
+              icon={<Bell className="h-5 w-5 text-[#d99b26]" />}
             >
               <div className="pt-2">
                 <SettingRow label={t("settings.notification.enable")}>
                   <Switch
                     checked={tempSettings.notifications_enabled}
                     onCheckedChange={(checked) => updateTempSetting("notifications_enabled", checked)}
-                    className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-orange-500 data-[state=checked]:to-amber-500"
+                    className="data-[state=checked]:bg-[#151a39] dark:data-[state=checked]:bg-[#e7b249]"
                   />
                 </SettingRow>
               </div>
@@ -541,7 +537,7 @@ export default function Settings() {
           >
             <SettingCard
               title={t("settings.appearance.title")}
-              icon={<Palette className="h-5 w-5 text-purple-500" />}
+              icon={<Palette className="h-5 w-5 text-[#d99b26]" />}
             >
               <p className="text-sm text-gray-500 mb-4 text-start">{t("settings.appearance.desc")}</p>
 
@@ -553,24 +549,31 @@ export default function Settings() {
                     <p className="text-xs text-gray-600 dark:text-gray-300">{tempSettings.dark_mode ? t("settings.appearance.darkModeOn") : t("settings.appearance.darkModeOff")}</p>
                   </div>
                   <button
+                    type="button"
+                    aria-label={t("settings.darkMode")}
+                    aria-pressed={Boolean(tempSettings.dark_mode)}
                     onClick={() => updateTempSetting("dark_mode", !tempSettings.dark_mode)}
-                    className={`relative w-16 h-8 rounded-full transition-all duration-300 flex items-center px-1 ${
-                      tempSettings.dark_mode
-                        ? "bg-gradient-to-r from-indigo-700 to-violet-800 shadow-inner"
-                        : "bg-gradient-to-r from-amber-300 to-yellow-400 shadow-inner"
-                    }`}
+                    className="min-h-11 inline-flex items-center justify-center px-1"
                   >
                     <span
-                      className={`absolute w-6 h-6 rounded-full flex items-center justify-center shadow-md transition-all duration-300 ${
+                      className={`relative w-16 h-8 rounded-full transition-colors duration-200 flex items-center px-1 shadow-inner ${
                         tempSettings.dark_mode
-                          ? "translate-x-8 bg-gray-900"
-                          : "translate-x-0 bg-white"
+                          ? "bg-[#151a39] border border-[#e7b249]/50"
+                          : "bg-[#e7b249]"
                       }`}
                     >
-                      {tempSettings.dark_mode
-                        ? <Moon className="h-3.5 w-3.5 text-indigo-300" />
-                        : <Sun className="h-3.5 w-3.5 text-amber-500" />
-                      }
+                      <span
+                        className={`w-6 h-6 rounded-full flex items-center justify-center shadow-md transition-transform duration-200 ${
+                          tempSettings.dark_mode
+                            ? "translate-x-8 bg-[#fff7e6]"
+                            : "translate-x-0 bg-[#fffbf0]"
+                        }`}
+                      >
+                        {tempSettings.dark_mode
+                          ? <Moon className="h-3.5 w-3.5 text-[#151a39]" />
+                          : <Sun className="h-3.5 w-3.5 text-[#784b0f]" />
+                        }
+                      </span>
                     </span>
                   </button>
                 </div>
@@ -590,10 +593,10 @@ export default function Settings() {
                       <button
                         key={opt.value}
                         onClick={() => updateTempSetting("text_density", opt.value)}
-                        className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-all ${
+                        className={`flex-1 min-h-11 py-2 px-3 rounded-xl text-sm font-medium border transition-all ${
                           tempSettings.text_density === opt.value
-                            ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent shadow-md"
-                            : "bg-white dark:bg-gray-800 border-purple-200 dark:border-purple-800 text-gray-600 dark:text-gray-300 hover:border-purple-400"
+                            ? "bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] border-transparent shadow-sm"
+                            : "bg-[#fffbf0] dark:bg-[#151a39]/60 border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:border-[#d99b26]"
                         }`}
                       >
                         {opt.label}
@@ -618,10 +621,10 @@ export default function Settings() {
                       <button
                         key={opt.value}
                         onClick={() => updateTempSetting("font_size", opt.value)}
-                        className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
+                        className={`min-h-11 px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
                           tempSettings.font_size === opt.value
-                            ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent shadow-md"
-                            : "bg-white dark:bg-gray-800 border-purple-200 dark:border-purple-800 text-gray-600 dark:text-gray-300 hover:border-purple-400"
+                            ? "bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] border-transparent shadow-sm"
+                            : "bg-[#fffbf0] dark:bg-[#151a39]/60 border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:border-[#d99b26]"
                         }`}
                       >
                         {opt.label}
@@ -635,11 +638,13 @@ export default function Settings() {
         </TabsContent>
 
         {/* AI TAB */}
-        <TabsContent value="ai">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-            <AIProvidersPanel isRTL={isRTL} />
-          </motion.div>
-        </TabsContent>
+        {showAIStudioTab && (
+          <TabsContent value="ai">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+              <AIProvidersPanel isRTL={isRTL} />
+            </motion.div>
+          </TabsContent>
+        )}
 
         {/* ACCOUNT TAB */}
         <TabsContent value="account">
@@ -652,10 +657,9 @@ export default function Settings() {
 
               <div className="flex items-start gap-3 mb-6 sm:gap-4">
                 <div className="relative flex-shrink-0">
-                  <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-purple-400 via-indigo-400 to-violet-500 opacity-60 blur-sm" />
-                  <Avatar className="relative h-16 w-16 border-2 border-white shadow-lg">
+                  <Avatar className="relative h-16 w-16 border-2 border-[#e7b249] shadow-md">
                     <AvatarImage src={user?.avatar_url} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-600 text-white text-xl font-bold">
+                    <AvatarFallback className="bg-[#151a39] text-[#fff7e6] text-xl font-bold">
                       {user?.full_name?.[0] || 'U'}
                     </AvatarFallback>
                   </Avatar>
@@ -663,22 +667,22 @@ export default function Settings() {
                 <div className="min-w-0 flex-1 space-y-2">
                   <div>
                     <Label htmlFor="fullName" className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.account.name")}</Label>
-                    <Input id="fullName" dir="auto" value={user?.full_name || ''} readOnly className="mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 text-start" />
+                    <Input id="fullName" dir="auto" value={user?.full_name || ''} readOnly className="mt-1 min-h-11 rounded-xl border-[#d9c6a7] dark:border-white/15 bg-[#fffbf0] dark:bg-[#151a39]/60 text-start" />
                   </div>
                   <div>
                     <Label htmlFor="email" className="text-xs font-semibold text-gray-500 uppercase tracking-wide block text-start">{t("settings.account.email")}</Label>
-                    <Input id="email" dir="ltr" type="email" value={user?.email || ''} readOnly className="mt-1 rounded-xl border-purple-100 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-900/10 text-start" />
+                    <Input id="email" dir="ltr" type="email" value={user?.email || ''} readOnly className="mt-1 min-h-11 rounded-xl border-[#d9c6a7] dark:border-white/15 bg-[#fffbf0] dark:bg-[#151a39]/60 text-start" />
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 justify-between items-center pt-4 border-t border-purple-50 dark:border-purple-900/30">
-                <Button asChild variant="outline" className="min-h-11 gap-2 rounded-xl border-purple-200 dark:border-purple-800">
+              <div className="flex flex-wrap gap-2 justify-between items-center pt-4 border-t border-[#e6dac4] dark:border-white/10">
+                <Button asChild variant="outline" className="min-h-11 gap-2 rounded-xl border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6] hover:bg-[#fff7e6] dark:hover:bg-white/5">
                   <Link to="/parents/billing"><CreditCard className="h-4 w-4" aria-hidden="true" />{t("settings.account.manageSub")}</Link>
                 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive" className="rounded-xl gap-2">
+                    <Button variant="destructive" className="min-h-11 rounded-xl gap-2">
                       <LogOut className="h-4 w-4" />
                       {t("settings.account.logout")}
                     </Button>
@@ -689,8 +693,8 @@ export default function Settings() {
                       <AlertDialogDescription>{logoutConfirmDesc}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-2 sm:space-x-0">
-                      <AlertDialogCancel>{t("settings.logoutCancel")}</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleLogout} className="bg-red-600 hover:bg-red-700 text-white">
+                      <AlertDialogCancel className="min-h-11">{t("settings.logoutCancel")}</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleLogout} className="min-h-11 bg-red-600 hover:bg-red-700 text-white">
                         {t("settings.logoutConfirmBtn")}
                       </AlertDialogAction>
                     </AlertDialogFooter>

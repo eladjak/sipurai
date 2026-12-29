@@ -14,8 +14,8 @@ const Switch = React.forwardRef(({ className, checked, onCheckedChange, ...props
       className={`
         relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full
         border-2 border-transparent transition-colors focus-visible:outline-none 
-        focus-visible:ring-2 focus-visible:ring-offset-2 
-        ${checked ? 'bg-purple-600 dark:bg-purple-500' : 'bg-gray-300 dark:bg-gray-700'}
+        focus-visible:ring-2 focus-visible:ring-[#d99b26] focus-visible:ring-offset-2 
+        ${checked ? 'bg-[#151a39] dark:bg-[#e7b249]' : 'bg-[#d9c6a7] dark:bg-[#2b3158]'}
         ${className || ''}
       `}
       {...props}

@@ -255,7 +255,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
           ref={feedbackRegion}
           tabIndex={-1}
           role={["readError", "createError", "interrupted", "resumeConflict"].includes(copyFeedback.kind) ? "alert" : "status"}
-          className="mb-5 rounded-xl border border-purple-200 bg-purple-50 p-4 text-gray-900 dark:border-purple-800 dark:bg-gray-800 dark:text-white"
+          className="mb-5 rounded-xl border border-[#e6dac4] bg-[#fffbf0] p-4 text-[#151a39] dark:border-white/10 dark:bg-[#151a39] dark:text-[#fff7e6]"
         >
           <p>{feedbackText}</p>
           {copyFeedback.copy && <p className="break-words font-medium"><bdi>{copyFeedback.copy.title}</bdi></p>}
@@ -286,19 +286,19 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
       >
         <div className={`flex flex-col sm:flex-row gap-3 ${isRTL ? "sm:flex-row-reverse" : ""}`}>
           <div className="relative flex-1">
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-purple-400 h-4 w-4" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-[#784b0f] dark:text-[#e7b249] h-4 w-4" />
             <Input
               placeholder={t("library.search")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label={t("library.search")}
-              className="ps-10 pe-12 rounded-2xl border-purple-200 dark:border-purple-800 focus:border-purple-500 focus:ring-purple-500/20 dark:bg-gray-800 dark:text-white h-11"
+              className="ps-10 pe-12 rounded-2xl border-[#d9c6a7] dark:border-white/15 bg-[#fffbf0] dark:bg-[#151a39]/60 focus:border-[#d99b26] focus:ring-[#d99b26]/20 dark:text-[#fff7e6] min-h-11 h-11"
             />
             {searchQuery && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute end-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 text-gray-400 hover:text-purple-600"
+                className="absolute end-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 text-[#784b0f]/70 hover:text-[#784b0f] dark:text-[#fff7e6]/70 dark:hover:text-[#e7b249]"
                 onClick={() => setSearchQuery("")}
                 aria-label={t("libraryLegacy.clearSearch")}
               >
@@ -310,10 +310,10 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
             onClick={() => setShowFilters(!showFilters)}
             aria-expanded={showFilters}
             aria-controls="filter-panel"
-            className={`rounded-2xl gap-2 ${
+            className={`min-h-11 rounded-2xl gap-2 ${
               showFilters || hasActiveFilters
-                ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-500/20"
-                : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-purple-200 dark:border-purple-800 hover:border-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                ? "bg-[#151a39] text-[#fff7e6] dark:bg-[#e7b249] dark:text-[#151a39] shadow-sm"
+                : "bg-[#fffbf0] dark:bg-[#151a39]/60 text-[#784b0f] dark:text-[#fff7e6] border border-[#d9c6a7] dark:border-white/15 hover:border-[#d99b26] hover:bg-[#fff7e6] dark:hover:bg-white/5"
             }`}
           >
             <Filter className="h-4 w-4" />
@@ -337,11 +337,11 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
               transition={{ duration: 0.25 }}
               className="overflow-hidden"
             >
-              <Card className="border border-purple-100 dark:border-purple-900 shadow-md rounded-2xl bg-purple-50/50 dark:bg-purple-900/10">
+              <Card className="border border-[#e6dac4] dark:border-white/10 shadow-sm rounded-2xl bg-[#fffbf0] dark:bg-[#151a39]/70">
                 <CardHeader className="pb-2 pt-4 px-5">
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-base text-gray-800 dark:text-white">{t("library.filters")}</CardTitle>
-                    <Button variant="ghost" size="sm" onClick={resetFilters} className="text-purple-600 hover:text-purple-700 hover:bg-purple-100 dark:hover:bg-purple-900/30 text-sm">
+                    <Button variant="ghost" size="sm" onClick={resetFilters} className="min-h-11 text-[#784b0f] hover:text-[#151a39] hover:bg-[#fff7e6] dark:text-[#e7b249] dark:hover:bg-white/5 text-sm">
                       {t("library.reset")}
                     </Button>
                   </div>
@@ -364,7 +364,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
                       <div key={key} className="space-y-1.5">
                         <label className={`text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide ${isRTL ? "text-right block" : ""}`}>{label}</label>
                         <Select value={filters[key]} onValueChange={(value) => handleFilterChange(key, value)}>
-                          <SelectTrigger className="rounded-xl border-purple-200 dark:border-purple-800 dark:bg-gray-800 focus:ring-purple-500/20">
+                          <SelectTrigger className="min-h-11 rounded-xl border-[#d9c6a7] dark:border-white/15 bg-white dark:bg-[#151a39] focus:ring-[#d99b26]/20">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="dark:bg-gray-800 dark:border-gray-700">
@@ -388,22 +388,22 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
         <div className="flex justify-between items-center">
           <div className="text-sm text-gray-500 dark:text-gray-400 font-medium" aria-live="polite">
             {!isLoading && !loadError && <>
-              <bdi dir="ltr" className="font-bold text-purple-700 dark:text-purple-300">{filteredBooks.length}</bdi>
+              <bdi dir="ltr" className="font-bold text-[#784b0f] dark:text-[#e7b249]">{filteredBooks.length}</bdi>
               {" "}{filteredBooks.length === 1 ? t("library.bookFound") : t("library.booksFound")}
             </>}
           </div>
           {/* Pill-style grid/list toggle */}
-          <TabsList className="bg-purple-100 dark:bg-purple-900/30 p-1 rounded-2xl gap-1">
+          <TabsList className="bg-[#f2e8d5] dark:bg-[#151a39] border border-[#e6dac4] dark:border-white/10 p-1 rounded-2xl gap-1 h-auto">
             <TabsTrigger
               value="grid"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-md p-2"
+              className="min-h-11 min-w-11 rounded-xl text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm p-2"
               aria-label={t("libraryLegacy.gridView")}
             >
               <LayoutGrid className="h-4 w-4" />
             </TabsTrigger>
             <TabsTrigger
               value="list"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-md p-2"
+              className="min-h-11 min-w-11 rounded-xl text-[#784b0f] dark:text-[#fff7e6] data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39] data-[state=active]:shadow-sm p-2"
               aria-label={t("libraryLegacy.listView")}
             >
               <List className="h-4 w-4" />

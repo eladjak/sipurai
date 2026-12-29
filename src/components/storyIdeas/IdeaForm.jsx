@@ -118,12 +118,12 @@ const IdeaForm = React.memo(function IdeaForm({
           const displayValue = typeof tag === 'string' ? tag : tag.display;
           const tagValue = typeof tag === 'string' ? tag : tag.value;
           return (
-            <Badge key={`${field}-${index}`} variant="secondary" className="flex items-center gap-1 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+            <Badge key={`${field}-${index}`} variant="secondary" className="flex items-center gap-1 min-h-11 ps-3 pe-1 bg-[#fff7e6] text-[#784b0f] border border-[#d9c6a7] dark:bg-[#1d234a] dark:text-[#fff7e6] dark:border-white/15">
               {displayValue}
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-4 w-4 p-0 hover:bg-purple-200 dark:hover:bg-purple-800"
+                className="min-h-11 min-w-11 p-0 hover:bg-[#e6dac4] dark:hover:bg-[#2b3158] text-[#784b0f] dark:text-[#fff7e6]"
                 onClick={() => handleRemoveTag(field, tagValue)}
               >
                 <X className="h-3 w-3" />
@@ -153,7 +153,7 @@ const IdeaForm = React.memo(function IdeaForm({
                 handleAddTag(field, inputValue.trim(), inputValue.trim());
                 setInputValue('');
               }}
-              className="h-6 px-2 text-xs"
+              className="min-h-11 px-3 text-sm bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]"
             >
               {t("ideaGenerator.addTag")}
             </Button>
@@ -191,7 +191,7 @@ const IdeaForm = React.memo(function IdeaForm({
       {/* Children Names Section */}
       <div className="space-y-2">
         <Label className="flex items-center gap-2">
-          <Users2 className="h-4 w-4 text-purple-500" />
+          <Users2 className="h-4 w-4 text-[#784b0f] dark:text-[#e7b249]" aria-hidden="true" />
           {t("ideaGenerator.childNames")}
         </Label>
 
@@ -201,8 +201,8 @@ const IdeaForm = React.memo(function IdeaForm({
             return (
               <Badge key={`child-${index}`} variant="secondary" className={`flex items-center gap-1 ${
                 character
-                  ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                  : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                  ? 'min-h-11 ps-3 pe-1 bg-[#151a39] text-[#fff7e6] border border-[#151a39] dark:bg-[#e7b249] dark:text-[#151a39]'
+                  : 'min-h-11 ps-3 pe-1 bg-[#fff7e6] text-[#784b0f] border border-[#d9c6a7] dark:bg-[#1d234a] dark:text-[#fff7e6]'
               }`}>
                 {character && character.primary_image_url && (
                   <Avatar className="h-4 w-4">
@@ -214,7 +214,7 @@ const IdeaForm = React.memo(function IdeaForm({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-4 w-4 p-0 hover:bg-purple-200 dark:hover:bg-purple-800"
+                  className="min-h-11 min-w-11 p-0 hover:bg-black/10 dark:hover:bg-white/10"
                   onClick={() => handleRemoveChildName(name)}
                 >
                   <X className="h-3 w-3" />
@@ -240,7 +240,7 @@ const IdeaForm = React.memo(function IdeaForm({
                 type="button"
                 size="sm"
                 onClick={(e) => handleTagInput(e, "childNames", newChildName + ',', setNewChildName)}
-                className="h-6 px-2 text-xs"
+                className="min-h-11 px-3 text-sm bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]"
               >
                 <Plus className={`h-3 w-3 ${isRTL ? 'ml-1' : 'mr-1'}`} />
                 {t("ideaGenerator.addTag")}
@@ -263,12 +263,12 @@ const IdeaForm = React.memo(function IdeaForm({
                 .map((character, index) => (
                   <div
                     key={`character-${character.id || index}`}
-                    className="flex items-center gap-2 p-2 border border-purple-200 dark:border-purple-800 rounded-md cursor-pointer hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
+                    className="flex min-h-11 items-center gap-2 p-2 border border-[#d9c6a7] dark:border-white/15 bg-[#fffbf0] dark:bg-[#1d234a] rounded-xl cursor-pointer hover:bg-[#fff7e6] dark:hover:bg-[#2b3158] transition-colors"
                     onClick={() => handleAddCharacterAsChild(character)}
                   >
                     <Avatar className="h-6 w-6">
                       <AvatarImage src={character.primary_image_url} alt={character.name} />
-                      <AvatarFallback className="text-xs bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300">
+                      <AvatarFallback className="text-xs bg-[#151a39] text-[#fff7e6]">
                         {character.name[0]}
                       </AvatarFallback>
                     </Avatar>
@@ -278,7 +278,7 @@ const IdeaForm = React.memo(function IdeaForm({
                         {character.age}
                       </Badge>
                     )}
-                    <Plus className="h-3 w-3 text-purple-500 ml-auto" />
+                    <Plus className="h-4 w-4 text-[#784b0f] dark:text-[#e7b249] ms-auto" aria-hidden="true" />
                   </div>
                 ))}
             </div>
@@ -300,8 +300,8 @@ const IdeaForm = React.memo(function IdeaForm({
               variant={ideaParams.childAge === age ? "secondary" : "outline"}
               className={`cursor-pointer transition-colors ${
                 ideaParams.childAge === age
-                  ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                  : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                  ? 'min-h-11 px-4 rounded-xl bg-[#151a39] text-[#fff7e6] border-[#151a39] dark:bg-[#e7b249] dark:text-[#151a39]'
+                  : 'min-h-11 px-4 rounded-xl bg-[#fffbf0] text-[#784b0f] border-[#d9c6a7] hover:bg-[#fff7e6] dark:bg-[#1d234a] dark:text-[#fff7e6]'
               }`}
               onClick={() => onInputChange("childAge", age)}
             >
@@ -323,12 +323,12 @@ const IdeaForm = React.memo(function IdeaForm({
                 variant={isChecked ? "secondary" : "outline"}
                 className={`cursor-pointer transition-colors flex items-center gap-1.5 ${
                   isChecked
-                    ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                    : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                    ? 'min-h-11 px-3.5 rounded-xl bg-[#151a39] text-[#fff7e6] border-[#151a39] dark:bg-[#e7b249] dark:text-[#151a39]'
+                    : 'min-h-11 px-3.5 rounded-xl bg-[#fffbf0] text-[#784b0f] border-[#d9c6a7] hover:bg-[#fff7e6] dark:bg-[#1d234a] dark:text-[#fff7e6]'
                 }`}
                 onClick={() => handleGenreToggle(genre.labelEn, !isChecked)}
               >
-                <div className={`w-2 h-2 rounded-full ${isChecked ? 'bg-purple-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+                <div className={`w-2 h-2 rounded-full ${isChecked ? 'bg-[#e7b249] dark:bg-[#151a39]' : 'bg-[#d9c6a7] dark:bg-white/30'}`} />
                 {genre.label}
               </Badge>
             );
@@ -361,7 +361,7 @@ const IdeaForm = React.memo(function IdeaForm({
       <Button
         type="button"
         variant="ghost"
-        className="w-full flex items-center justify-center gap-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        className="w-full min-h-11 flex items-center justify-center gap-2 text-[#784b0f] hover:text-[#151a39] hover:bg-[#fff7e6] dark:text-[#f5d5a2] dark:hover:bg-[#1d234a]"
         onClick={onToggleMoreOptions}
       >
         {showMoreOptions ? (
@@ -423,10 +423,8 @@ const IdeaForm = React.memo(function IdeaForm({
         <Button
           onClick={onGenerate}
           disabled={isGenerating}
-          className="relative bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white shadow-lg shadow-purple-500/30 rounded-2xl px-6 overflow-hidden group gap-2"
+          className="min-h-11 bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] shadow-sm rounded-xl px-6 gap-2"
         >
-          {/* Shimmer effect */}
-          <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
           {isGenerating ? (
             <>
               <Loader2 className="relative h-4 w-4 animate-spin" />
@@ -443,7 +441,7 @@ const IdeaForm = React.memo(function IdeaForm({
         {localStorage.getItem("dailyStoryPrompt") && (
           <Button
             variant="outline"
-            className="gap-2"
+            className="min-h-11 gap-2 border-[#d9c6a7] text-[#784b0f] hover:bg-[#fff7e6] dark:border-white/15 dark:text-[#fff7e6]"
             onClick={() => {
               try {
                 const dailyPrompt = JSON.parse(localStorage.getItem("dailyStoryPrompt"));
