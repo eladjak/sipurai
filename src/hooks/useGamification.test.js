@@ -22,6 +22,9 @@ vi.mock("@/entities/UserBadge", () => ({
 }));
 
 import useGamification, {
+  updateCelebrations,
+  celebrationsOf,
+  dismissCelebrationOf,
   XP_EVENTS,
   LEVEL_THRESHOLDS,
   BADGE_DEFINITIONS,
@@ -205,6 +208,7 @@ describe("Badge progress functions", () => {
 // === HOOK RENDERING TESTS ===
 describe("useGamification hook", () => {
   beforeEach(() => {
+    updateCelebrations(() => []);
     vi.clearAllMocks();
     localStorage.clear();
 
@@ -290,5 +294,41 @@ describe("useGamification hook", () => {
     expect(result.current.XP_EVENTS).toBeDefined();
     expect(result.current.LEVEL_THRESHOLDS).toBeDefined();
     expect(result.current.BADGE_DEFINITIONS).toBeDefined();
+  });
+});
+
+describe("celebrations are shared between instances", () => {
+  beforeEach(() => {
+    updateCelebrations(() => []);
+    vi.mocked(User.me).mockResolvedValue({ email: "test@test.com", xp: 0, streak_days: 0 });
+    vi.mocked(User.updateMyUserData).mockResolvedValue({});
+    vi.mocked(Book.filter).mockResolvedValue([]);
+    vi.mocked(UserBadge.filter).mockResolvedValue([]);
+  });
+
+  it("shows in the layout what a page awarded, and dismisses there", async () => {
+    const layout = renderHook(() => useGamification());
+    const page = renderHook(() => useGamification());
+    await act(async () => {
+      await page.result.current.awardXP("book_read");
+    });
+    expect(layout.result.current.pendingCelebrations).toContainEqual(
+      expect.objectContaining({ type: "xp", amount: 25, eventType: "book_read" })
+    );
+    const before = layout.result.current.pendingCelebrations.length;
+    act(() => layout.result.current.dismissCelebration());
+    expect(page.result.current.pendingCelebrations).toHaveLength(before - 1);
+  });
+
+  it("does not show one account's award to the next account", async () => {
+    const page = renderHook(() => useGamification());
+    await act(async () => {
+      await page.result.current.awardXP("book_read");
+    });
+    const queue = page.result.current.pendingCelebrations;
+    expect(celebrationsOf(queue, { email: "test@test.com" })).not.toHaveLength(0);
+    expect(celebrationsOf(queue, { email: "next@test.com" })).toHaveLength(0);
+    act(() => dismissCelebrationOf({ email: "next@test.com" }));
+    expect(page.result.current.pendingCelebrations).toHaveLength(queue.length);
   });
 });

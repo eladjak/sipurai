@@ -1,9 +1,38 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { User } from "@/entities/User";
 import { Book } from "@/entities/Book";
 import { UserBadge } from "@/entities/UserBadge";
 import { trackEvent } from "@/lib/analytics";
 import { captureError } from "@/lib/errorTracking";
+
+// One celebration queue for the whole app: the page that awards XP and the layout
+// that shows it each call this hook, so the queue cannot live in one instance.
+let celebrationQueue = [];
+const celebrationListeners = new Set();
+const getCelebrations = () => celebrationQueue;
+function subscribeCelebrations(listener) {
+  celebrationListeners.add(listener);
+  return () => celebrationListeners.delete(listener);
+}
+export function updateCelebrations(update) {
+  celebrationQueue = update(celebrationQueue);
+  celebrationListeners.forEach(listener => listener());
+}
+
+// A queued celebration belongs to the account that earned it: after a sign-out and
+// another sign-in in the same tab, the next account must not see it.
+export const celebrationOwner = user => user?.id ?? user?.email ?? null;
+// Nothing belongs to nobody: without a known account nothing is queued or shown.
+export const celebrationsOf = (queue, user) => {
+  const owner = celebrationOwner(user);
+  return owner === null ? [] : queue.filter(item => item.owner === owner);
+};
+export function dismissCelebrationOf(user) {
+  updateCelebrations(queue => {
+    const index = queue.findIndex(item => item.owner === celebrationOwner(user));
+    return queue.filter((_, i) => i !== index);
+  });
+}
 
 // XP rewards for different actions
 const XP_EVENTS = {
@@ -166,7 +195,7 @@ export default function useGamification() {
     uniqueLanguages: 0
   });
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingCelebrations, setPendingCelebrations] = useState([]);
+  const pendingCelebrations = useSyncExternalStore(subscribeCelebrations, getCelebrations);
 
   // Ref so the streak effect can call awardXP without it being a dependency
   const awardXPRef = useRef(null);
@@ -293,6 +322,8 @@ export default function useGamification() {
     setLevel(newLevel || 1);
     setNextLevelXP(getNextLevelXP(newLevel));
 
+    // Read before any await, so a later account switch cannot take this award.
+    const earner = user ?? await User.me().catch(() => null);
     const celebrations = [];
 
     // XP toast
@@ -331,7 +362,8 @@ export default function useGamification() {
       });
     }
 
-    setPendingCelebrations(prev => [...prev, ...celebrations]);
+    const owner = celebrationOwner(earner);
+    if (owner !== null) updateCelebrations(prev => [...prev, ...celebrations.map(item => ({ ...item, owner }))]);
 
     return {
       xpGained: amount,
@@ -340,7 +372,7 @@ export default function useGamification() {
       newLevel,
       newBadges
     };
-  }, [xp, level]);
+  }, [xp, level, user]);
 
   // Keep the ref in sync so streak effect can call awardXP safely
   useEffect(() => {
@@ -425,7 +457,7 @@ export default function useGamification() {
    * Dismiss a celebration from the pending queue
    */
   const dismissCelebration = useCallback(() => {
-    setPendingCelebrations(prev => prev.slice(1));
+    updateCelebrations(prev => prev.slice(1));
   }, []);
 
   /**
