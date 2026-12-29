@@ -6,7 +6,7 @@ import { useI18n } from "@/components/i18n/i18nProvider";
 import CancelSubscriptionLink from "@/components/CancelSubscriptionLink";
 import { useAuth } from "@/lib/AuthContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import useGamification from "@/hooks/useGamification";
+import useGamification, { celebrationsOf, dismissCelebrationOf } from "@/hooks/useGamification";
 import GamificationOverlay from "@/components/gamification/GamificationOverlay";
 import NotificationBell from "@/components/social/NotificationBell";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -285,8 +285,8 @@ export default function Layout({ children }) {
 
       {/* Global gamification celebrations - available on all pages */}
       <GamificationOverlay
-        pendingCelebrations={gamification.pendingCelebrations}
-        onDismiss={gamification.dismissCelebration}
+        pendingCelebrations={celebrationsOf(gamification.pendingCelebrations, user)}
+        onDismiss={() => dismissCelebrationOf(user)}
         isRTL={isRTL}
         isHebrew={currentLanguage === "hebrew"}
         isYiddish={currentLanguage === "yiddish"}

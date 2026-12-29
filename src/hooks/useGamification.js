@@ -19,6 +19,17 @@ export function updateCelebrations(update) {
   celebrationListeners.forEach(listener => listener());
 }
 
+// A queued celebration belongs to the account that earned it: after a sign-out and
+// another sign-in in the same tab, the next account must not see it.
+export const celebrationOwner = user => user?.id ?? user?.email ?? null;
+export const celebrationsOf = (queue, user) => queue.filter(item => item.owner === celebrationOwner(user));
+export function dismissCelebrationOf(user) {
+  updateCelebrations(queue => {
+    const index = queue.findIndex(item => item.owner === celebrationOwner(user));
+    return queue.filter((_, i) => i !== index);
+  });
+}
+
 // XP rewards for different actions
 const XP_EVENTS = {
   book_created: 100,
@@ -307,6 +318,8 @@ export default function useGamification() {
     setLevel(newLevel || 1);
     setNextLevelXP(getNextLevelXP(newLevel));
 
+    // Read before any await, so a later account switch cannot take this award.
+    const earner = user ?? await User.me().catch(() => null);
     const celebrations = [];
 
     // XP toast
@@ -345,7 +358,7 @@ export default function useGamification() {
       });
     }
 
-    updateCelebrations(prev => [...prev, ...celebrations]);
+    updateCelebrations(prev => [...prev, ...celebrations.map(item => ({ ...item, owner: celebrationOwner(earner) }))]);
 
     return {
       xpGained: amount,
@@ -354,7 +367,7 @@ export default function useGamification() {
       newLevel,
       newBadges
     };
-  }, [xp, level]);
+  }, [xp, level, user]);
 
   // Keep the ref in sync so streak effect can call awardXP safely
   useEffect(() => {

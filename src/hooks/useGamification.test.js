@@ -23,6 +23,8 @@ vi.mock("@/entities/UserBadge", () => ({
 
 import useGamification, {
   updateCelebrations,
+  celebrationsOf,
+  dismissCelebrationOf,
   XP_EVENTS,
   LEVEL_THRESHOLDS,
   BADGE_DEFINITIONS,
@@ -316,5 +318,17 @@ describe("celebrations are shared between instances", () => {
     const before = layout.result.current.pendingCelebrations.length;
     act(() => layout.result.current.dismissCelebration());
     expect(page.result.current.pendingCelebrations).toHaveLength(before - 1);
+  });
+
+  it("does not show one account's award to the next account", async () => {
+    const page = renderHook(() => useGamification());
+    await act(async () => {
+      await page.result.current.awardXP("book_read");
+    });
+    const queue = page.result.current.pendingCelebrations;
+    expect(celebrationsOf(queue, { email: "test@test.com" })).not.toHaveLength(0);
+    expect(celebrationsOf(queue, { email: "next@test.com" })).toHaveLength(0);
+    act(() => dismissCelebrationOf({ email: "next@test.com" }));
+    expect(page.result.current.pendingCelebrations).toHaveLength(queue.length);
   });
 });
