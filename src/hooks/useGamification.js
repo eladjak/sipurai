@@ -312,7 +312,7 @@ export default function useGamification() {
       if (newStreak !== streakDays) {
         setStreakDays(newStreak);
         try {
-          await User.updateMyUserData({ streak_days: newStreak });
+          await saveUserData({ streak_days: newStreak });
         } catch {
           // silently handled
         }
