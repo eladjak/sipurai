@@ -777,7 +777,7 @@ function BookReader({ bookId, user }) {
                       aria-label={t("bookView.navigation.previous")}
                       title={t("bookView.navigation.previous")}
                     >
-                      {bookIsRTL
+                      {isRTL
                         ? <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                         : <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />}
                       <span className="hidden md:inline">{t('reader.bar.prevPage')}</span>
@@ -803,7 +803,7 @@ function BookReader({ bookId, user }) {
                       title={t("bookView.navigation.next")}
                     >
                       <span className="hidden md:inline">{t('reader.bar.nextPage')}</span>
-                      {bookIsRTL
+                      {isRTL
                         ? <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                         : <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
                     </button>
@@ -822,7 +822,7 @@ function BookReader({ bookId, user }) {
             onClick={() => setToolsOpen(open => !open)}
           >
             <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t(toolsOpen ? 'reader.bar.less' : 'reader.bar.more')}</span>
+            <span>{toolsOpen ? t('reader.bar.less') : t('reader.bar.more')}</span>
           </button>
           <div id="reader-tools" data-open={toolsOpen} className="reader-tools flex flex-wrap items-center gap-1">
             <button

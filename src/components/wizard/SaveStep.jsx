@@ -30,21 +30,13 @@ function getMagicLabel(percent, t) {
 }
 
 function resolveAgeLabel(ageRange, t) {
-  const keyMap = {
-    "3-5": "wizard.preview.age3to5",
-    "5-7": "wizard.preview.age5to7",
-    "7-10": "wizard.preview.age7to10",
-    "10-12": "wizard.preview.age10to12",
+  const labels = {
+    "3-5": t("wizard.preview.age3to5"),
+    "5-7": t("wizard.preview.age5to7"),
+    "7-10": t("wizard.preview.age7to10"),
+    "10-12": t("wizard.preview.age10to12"),
   };
-  const key = keyMap[ageRange || "5-7"];
-  if (!key) return ageRange || "5-7";
-  const translated = t(key);
-  return translated && translated !== key ? translated : ageRange || "5-7";
-}
-
-function safeT(t, key, fallback, vars) {
-  const value = t(key, vars);
-  return value && value !== key ? value : fallback;
+  return labels[ageRange || "5-7"] || ageRange;
 }
 
 /**
@@ -91,22 +83,22 @@ export default function SaveStep({
   const styleValue = artStyleLabel(bookData.art_style || "disney", t);
   const ageValue = resolveAgeLabel(bookData.age_range, t);
   const pagesCount = pageCountFor(bookData.length);
-  const sizeText = safeT(
-    t,
-    "spxWizard.save.sizeValue",
-    `${size.widthMm / 10}×${size.heightMm / 10} ${isRTL ? "ס״מ" : "cm"} · ${pagesCount}`,
-    { width: size.widthMm / 10, height: size.heightMm / 10, pages: pagesCount }
-  );
+  const sizeText = t("spxWizard.save.sizeValue", {
+    width: size.widthMm / 10,
+    height: size.heightMm / 10,
+    pages: pagesCount,
+  });
 
-  const changeWord = safeT(t, "spxWizard.save.change", isRTL ? "שינוי" : "Change");
+  const changeWord = t("spxWizard.save.change");
 
   // Wizard step indices: 0 topic · 1 characters · 2 structure · 3 preview · 4 size · 5 save
   const detailItems = [
-    { key: "hero", label: safeT(t, "spxWizard.save.heroLabel", t("wizard.save.characters")), value: heroValue, step: 1 },
-    { key: "age", label: safeT(t, "spxWizard.save.ageLabel", isRTL ? "גיל" : "Age"), value: ageValue, step: 3 },
-    { key: "length", label: safeT(t, "spxWizard.save.lengthLabel", t("wizard.save.length")), value: `${lengthLabel} (${sizeText})`, step: 3 },
-    { key: "topic", label: safeT(t, "spxWizard.save.topicLabel", t("wizard.save.topic")), value: topicValue, step: 0 },
-    { key: "style", label: safeT(t, "spxWizard.save.styleLabel", t("wizard.save.artStyle")), value: styleValue, step: 3 },
+    { key: "hero", label: t("spxWizard.save.heroLabel"), value: heroValue, step: 1 },
+    { key: "age", label: t("spxWizard.save.ageLabel"), value: ageValue, step: 3 },
+    { key: "length", label: t("spxWizard.save.lengthLabel"), value: lengthLabel, step: 3 },
+    { key: "size", label: t("spxWizard.save.sizeLabel"), value: sizeText, step: 4 },
+    { key: "topic", label: t("spxWizard.save.topicLabel"), value: topicValue, step: 0 },
+    { key: "style", label: t("spxWizard.save.styleLabel"), value: styleValue, step: 3 },
   ];
 
   const magicLabel = creationProgress ? getMagicLabel(creationProgress.percent, t) : null;
@@ -190,12 +182,7 @@ export default function SaveStep({
                   type="button"
                   disabled={isCreating}
                   onClick={() => onGoToStep(item.step)}
-                  aria-label={safeT(
-                    t,
-                    "spxWizard.save.changeField",
-                    `${changeWord} ${item.label}`,
-                    { field: item.label }
-                  )}
+                  aria-label={t("spxWizard.save.changeField", { field: item.label })}
                   className={`inline-flex min-h-9 items-center gap-1 rounded-sp-pill px-2.5 text-xs font-semibold text-[#8a5a1e] hover:bg-[#fef3c7] hover:text-[#5c390b] disabled:opacity-40 dark:text-[#f5d5a2] dark:hover:bg-sp-night-700 ${focusRing}`}
                 >
                   <Pencil className="h-3 w-3" aria-hidden="true" />

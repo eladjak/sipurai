@@ -141,6 +141,10 @@ function BookWizardSession() {
   // Step 2.5: Story Structure (scene-by-scene spine)
   // Each scene: { id, role, title, description, characters: string[], illustration_prompt }
   const [scenes, setScenes] = useState([]);
+  // Which topic the outline and the scenes were written for, to notice a later change of topic.
+  const [outlineTopic, setOutlineTopic] = useState(null);
+  const [scenesTopic, setScenesTopic] = useState(null);
+  const topicText = selectedTopic === "custom" && customIdea ? customIdea : selectedTopic;
 
   // Creation progress
   const [creationProgress, setCreationProgress] = useState(null);
@@ -218,6 +222,8 @@ function BookWizardSession() {
       scenes,
       bookData,
       generatedOutline,
+      outlineTopic,
+      scenesTopic,
       useRhyming,
       rhymeSettings,
       _attemptId: attemptId || null,
@@ -233,7 +239,7 @@ function BookWizardSession() {
     } catch {
       return false;
     }
-  }, [currentStep, selectedTopic, customIdea, importedIdeaFields, selectedCharacters, scenes, bookData, generatedOutline, useRhyming, rhymeSettings, isCreating, activeDraftKey, ownerId]);
+  }, [currentStep, selectedTopic, customIdea, importedIdeaFields, selectedCharacters, scenes, bookData, generatedOutline, outlineTopic, scenesTopic, useRhyming, rhymeSettings, isCreating, activeDraftKey, ownerId]);
 
   // Import only once the account is known. Keep the handoff until the new draft is saved.
   useEffect(() => {
@@ -302,6 +308,8 @@ function BookWizardSession() {
     setScenes(Array.isArray(draft.scenes) ? draft.scenes : []);
     setBookData({ ...initialBookData, language: currentLanguage, ...draft.bookData });
     setGeneratedOutline(draft.generatedOutline ?? null);
+    setOutlineTopic(draft.outlineTopic ?? null);
+    setScenesTopic(draft.scenesTopic ?? null);
     setUseRhyming(draft.useRhyming === true);
     if (draft.rhymeSettings) setRhymeSettings((prev) => ({ ...prev, ...draft.rhymeSettings }));
     quotaKeyRef.current = draft._attemptId || null;
@@ -381,6 +389,18 @@ function BookWizardSession() {
 
   const nextStep = async () => {
     if (currentStep >= steps.length - 1) return;
+
+    // A new topic makes the old outline wrong. Words the family wrote themselves stay.
+    if (currentStep === 0 && generatedOutline && outlineTopic && outlineTopic !== topicText) {
+      setBookData((prev) => ({
+        ...prev,
+        title: prev.title === generatedOutline.title ? "" : prev.title,
+        description: prev.description === generatedOutline.description ? "" : prev.description,
+        moral: prev.moral === generatedOutline.moral_lesson ? "" : prev.moral,
+      }));
+      setGeneratedOutline(null);
+      setOutlineTopic(null);
+    }
 
     // When moving from structure (2) to preview (3), generate the
     // book-level outline (title/description/moral) if not already done.
@@ -501,6 +521,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
 
         const sanitizedResult = { ...result, title: sanitizedTitle, description: sanitizedDescription, moral_lesson: sanitizedMoral };
         setGeneratedOutline(sanitizedResult);
+        setOutlineTopic(topicText);
         setBookData((prev) => ({
           ...prev,
           ...fillEmptyOutlineFields(prev, { title: sanitizedTitle, description: sanitizedDescription, moral: sanitizedMoral }),
@@ -955,10 +976,22 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
           />
         );
       case 2:
-        return (
+        return (<>
+          {scenes.length > 0 && scenesTopic && scenesTopic !== topicText && (
+            <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sp-sm border border-[#d9b46c] bg-[#fef3c7] p-3.5 text-[#151a39]">
+              <p className="text-sm font-semibold">{t("spxWizard.scenesOldTopic")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" className="min-h-11 bg-[#151a39] text-[#fff7e6] hover:bg-[#1f2752]" onClick={() => setScenes([])}>{t("spxWizard.scenesRewrite")}</Button>
+                <Button type="button" variant="outline" className="min-h-11 border-[#d9b46c] bg-transparent text-[#151a39]" onClick={() => setScenesTopic(topicText)}>{t("spxWizard.scenesKeep")}</Button>
+              </div>
+            </div>
+          )}
           <StoryStructure
             scenes={scenes}
-            onScenesChange={setScenes}
+            onScenesChange={(next) => {
+              if (scenes.length === 0) setScenesTopic(topicText);
+              setScenes(next);
+            }}
             topic={selectedTopic}
             customIdea={customIdea}
             selectedCharacters={selectedCharacters}
@@ -966,17 +999,14 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             ageRange={bookData.age_range || currentUserData?.preferred_age_range || "5-7"}
             isRTL={isRTL}
           />
-        );
+        </>);
       case 3:
         return (
           <PreviewEditStep
             bookData={bookData}
             onBookDataChange={updateBookField}
-            generatedOutline={generatedOutline}
             isGeneratingOutline={isGeneratingOutline}
-            onRegenerateOutline={generateOutline}
             isRTL={isRTL}
-            language={currentLanguage}
             useRhyming={useRhyming}
             onUseRhymingChange={setUseRhyming}
             rhymeSettings={rhymeSettings}
@@ -999,7 +1029,6 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
             onGoToStep={goToStep}
             creationProgress={creationProgress}
             isRTL={isRTL}
-            language={currentLanguage}
           />
         );
       default:

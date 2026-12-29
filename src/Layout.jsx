@@ -210,13 +210,10 @@ export default function Layout({ children }) {
             <Link to="/profile" className="w-full">
               <div className={`flex items-center gap-3 p-2 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors`}>
                 <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-md">
-                  {user?.avatar_url ? (
-                    <AvatarImage src={user.avatar_url} alt={user.full_name} />
-                  ) : (
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
+                  <AvatarImage src={user?.avatar_url} alt={user?.full_name} />
+<AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
                       {user?.full_name?.charAt(0) || "G"}
                     </AvatarFallback>
-                  )}
                 </Avatar>
                 <div className={`flex-1 min-w-0`}>
                   <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
@@ -263,13 +260,10 @@ export default function Layout({ children }) {
                 <NotificationBell />
                 <Link to="/profile" aria-label={t("common.myProfile")}>
                   <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
-                    {user?.avatar_url ? (
-                      <AvatarImage src={user.avatar_url} alt={user.full_name} />
-                    ) : (
-                      <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
+                    <AvatarImage src={user?.avatar_url} alt={user?.full_name} />
+<AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
                         {user?.full_name?.charAt(0) || "G"}
                       </AvatarFallback>
-                    )}
                   </Avatar>
                 </Link>
               </div>

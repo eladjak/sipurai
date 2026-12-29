@@ -13,21 +13,34 @@ import "@/styles/sp-fonts.css";
 
 const PATTERNS = ["aabb", "abab", "abcb", "abba", "monorhyme"];
 
-function safeT(t, key, fallback = "") {
-  const value = t?.(key);
-  return value && value !== key ? value : fallback;
-}
-
 export default function RhymeOptions({ rhymeSettings, setRhymeSettings, patternOnly = false }) {
   const { t, isRTL } = useI18n();
   const patternId = useId();
   const pattern = PATTERNS.includes(rhymeSettings?.pattern) ? rhymeSettings.pattern : "aabb";
 
-  const hint = patternOnly ? safeT(t, `spxWizard.rhymePatternHint.${pattern}`) : "";
-  const shortSample = patternOnly
-    ? safeT(t, `spxWizard.rhymeSampleShort.${pattern}`) ||
-      safeT(t, `spxWizard.rhymeSample.${pattern}`).split("\n").slice(0, 2).join("\n")
-    : "";
+  const names = {
+    aabb: t("rhyme.pattern.aabb"),
+    abab: t("rhyme.pattern.abab"),
+    abcb: t("rhyme.pattern.abcb"),
+    abba: t("rhyme.pattern.abba"),
+    monorhyme: t("rhyme.pattern.monorhyme"),
+  };
+  const hints = {
+    aabb: t("spxWizard.rhymePatternHint.aabb"),
+    abab: t("spxWizard.rhymePatternHint.abab"),
+    abcb: t("spxWizard.rhymePatternHint.abcb"),
+    abba: t("spxWizard.rhymePatternHint.abba"),
+    monorhyme: t("spxWizard.rhymePatternHint.monorhyme"),
+  };
+  const samples = {
+    aabb: t("spxWizard.rhymeSampleShort.aabb"),
+    abab: t("spxWizard.rhymeSampleShort.abab"),
+    abcb: t("spxWizard.rhymeSampleShort.abcb"),
+    abba: t("spxWizard.rhymeSampleShort.abba"),
+    monorhyme: t("spxWizard.rhymeSampleShort.monorhyme"),
+  };
+  const hint = patternOnly ? hints[pattern] : "";
+  const shortSample = patternOnly ? samples[pattern] : "";
 
   const handleChange = (field, value) => {
     setRhymeSettings((prev) => ({
@@ -59,7 +72,7 @@ export default function RhymeOptions({ rhymeSettings, setRhymeSettings, patternO
           <SelectContent>
             {PATTERNS.map((id) => (
               <SelectItem key={id} value={id}>
-                {t(`rhyme.pattern.${id}`)}
+                {names[id]}
               </SelectItem>
             ))}
           </SelectContent>

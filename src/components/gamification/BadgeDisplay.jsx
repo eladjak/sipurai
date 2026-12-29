@@ -50,6 +50,7 @@ const BADGE_ID_TO_I18N_KEY = {
 };
 
 // הוספת ייצוא ברירת מחדל לפונקציה
+/** @type {React.FC<{ badgeId: string, size?: string, showLabel?: boolean, completed?: boolean, inProgress?: boolean }>} */
 const BadgeDisplay = React.memo(function BadgeDisplay({
   badgeId,
   size = "md",

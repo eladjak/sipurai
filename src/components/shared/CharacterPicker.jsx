@@ -32,22 +32,19 @@ const SURPRISE_CHARACTERS = {
   yi: ["קליינע רעדנדיקע מײַז", "אומזעיִקער פֿרײַנד", "וואָלקן גליטשער", "קינד וואָס פֿאָרט אין צײַט", "פּרינצעסין פֿון דער לבֿנה"],
 };
 
-function resolveTemplateName(template, language, t) {
-  const key = `spxWizard.characterTemplates.${template.id}`;
-  const translated = t?.(key);
-  if (translated && translated !== key) return translated;
-  if (language === "hebrew") return template.he;
-  if (language === "yiddish") return template.yi;
-  return template.en;
-}
-
-function resolveTemplateAlt(name, language, t) {
-  const key = "spxWizard.characterTemplates.alt";
-  const translated = t?.(key, { name });
-  if (translated && translated !== key) return translated;
-  if (language === "hebrew") return `איור דמות: ${name}`;
-  if (language === "yiddish") return `בילד פֿון כאַראַקטער: ${name}`;
-  return `Character illustration: ${name}`;
+function templateNames(t) {
+  return {
+    brave_hero: t("spxWizard.characterTemplates.brave_hero"),
+    smart_detective: t("spxWizard.characterTemplates.smart_detective"),
+    friendly_animal: t("spxWizard.characterTemplates.friendly_animal"),
+    magical_fairy: t("spxWizard.characterTemplates.magical_fairy"),
+    space_explorer: t("spxWizard.characterTemplates.space_explorer"),
+    princess: t("spxWizard.characterTemplates.princess"),
+    pirate: t("spxWizard.characterTemplates.pirate"),
+    robot: t("spxWizard.characterTemplates.robot"),
+    dragon: t("spxWizard.characterTemplates.dragon"),
+    wizard: t("spxWizard.characterTemplates.wizard"),
+  };
 }
 
 function TemplatePortraitCard({ template, name, alt, isSelected, onSelect, index, prefersReduced }) {
@@ -169,7 +166,7 @@ export default function CharacterPicker({
   };
 
   const toggleTemplate = (template) => {
-    const name = resolveTemplateName(template, language, t);
+    const name = templateNames(t)[template.id];
     toggleCharacter({
       id: template.id,
       name,
@@ -501,8 +498,8 @@ export default function CharacterPicker({
         >
           {CHARACTER_TEMPLATES.map((template, index) => {
             const isSelected = selectedCharacters.some((c) => c.id === template.id);
-            const name = resolveTemplateName(template, language, t);
-            const alt = resolveTemplateAlt(name, language, t);
+            const name = templateNames(t)[template.id];
+            const alt = t("spxWizard.characterTemplates.alt", { name });
             return (
               <TemplatePortraitCard
                 key={template.id}

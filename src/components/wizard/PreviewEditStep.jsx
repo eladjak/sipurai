@@ -251,10 +251,6 @@ export default function PreviewEditStep({
   const advancedPanelId = useId();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const safeT = (key, fallback) => {
-    const val = t(key);
-    return val && val !== key ? val : fallback;
-  };
 
   const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a56c36] dark:focus-visible:outline-[#f5d5a2]";
   const warmCard = "rounded-sp-md border border-[#e6dac4] bg-sp-card shadow-sp-1 dark:border-white/10 dark:bg-sp-night-800";
@@ -314,9 +310,9 @@ export default function PreviewEditStep({
             <h3 id={lengthGroupId} className="font-sp-display text-base sm:text-lg font-semibold text-sp-ink-900 dark:text-[#fff7e6]">
               {t("wizard.preview.storyLength")}
             </h3>
-            {safeT("spxWizard.preview.lengthSubtitle", "") && (
+            {t("spxWizard.preview.lengthSubtitle") && (
               <p className="text-xs sm:text-sm text-sp-ink-600 dark:text-sp-on-night-muted">
-                {safeT("spxWizard.preview.lengthSubtitle", "")}
+                {t("spxWizard.preview.lengthSubtitle")}
               </p>
             )}
           </div>
@@ -495,7 +491,7 @@ export default function PreviewEditStep({
             className={`min-h-11 rounded-sp-pill border-[#d9c6a7] bg-[#fffbf0] px-5 text-sm font-semibold text-sp-ink-900 hover:bg-[#f2e8d5] dark:border-white/15 dark:bg-sp-night-800 dark:text-[#fff7e6] dark:hover:bg-sp-night-700 gap-2 ${focusRing}`}
           >
             <Settings2 className="h-4 w-4 text-[#8a5a1e] dark:text-[#f5d5a2]" aria-hidden="true" />
-            <span>{safeT("spxWizard.preview.advancedToneToggle", t("wizard.preview.advancedToggle"))}</span>
+            <span>{t("spxWizard.preview.advancedToneToggle")}</span>
             <ChevronDown className={`h-4 w-4 motion-safe:transition-transform motion-safe:duration-200 ${showAdvanced ? "rotate-180" : ""}`} aria-hidden="true" />
           </Button>
         </div>

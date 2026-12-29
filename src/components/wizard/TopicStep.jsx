@@ -208,6 +208,12 @@ export default function TopicStep({
     setSurpriseCard((prev) => buildSurprise(prev?.idea));
   };
 
+  // The card stays mounted, so the focus stays on this button.
+  const handleAnotherIdea = () => {
+    try { playSurpriseSound(); } catch { /* silent fallback */ }
+    setSurpriseCard((prev) => buildSurprise(prev?.idea));
+  };
+
   const handleTakeSurprise = () => {
     if (!surpriseCard) return;
     const idea = surpriseCard.idea;
@@ -288,7 +294,7 @@ export default function TopicStep({
             <AnimatePresence mode="wait">
               {surpriseCard && (
                 <motion.div
-                  key={surpriseCard.seq}
+                  key="surprise-card"
                   initial={prefersReduced ? false : { opacity: 0, rotateY: isRTL ? 14 : -14, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, rotateY: 0, y: 0, scale: 1 }}
                   exit={prefersReduced ? { opacity: 0 } : { opacity: 0, rotateY: isRTL ? -10 : 10, scale: 0.98 }}
@@ -330,7 +336,7 @@ export default function TopicStep({
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={handleSurpriseMe}
+                          onClick={handleAnotherIdea}
                           className={`min-h-11 gap-2 rounded-sp-sm border-[#d9c6a7] bg-sp-paper text-sp-ink-900 hover:bg-[#f2e8d5] dark:border-white/15 dark:bg-sp-night-800 dark:text-[#fff7e6] dark:hover:bg-sp-night-700 ${focusRing}`}
                         >
                           <RefreshCw size={15} aria-hidden="true" />

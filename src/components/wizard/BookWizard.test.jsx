@@ -128,6 +128,19 @@ vi.mock("@/components/i18n/i18nProvider", () => ({
         "topicNames.travel": "Travel",
         "topicNames.custom": "My Own Idea",
         "topicNames.surpriseMe": "Surprise me!",
+        "spxWizard.save.changeField": "Change {{field}}",
+        "spxWizard.save.sizeLabel": "Size",
+        "spxWizard.save.lengthLabel": "Length",
+        "spxWizard.characterTemplates.brave_hero": "Brave Hero",
+        "spxWizard.characterTemplates.smart_detective": "Smart Detective",
+        "spxWizard.characterTemplates.friendly_animal": "Friendly Animal",
+        "spxWizard.characterTemplates.magical_fairy": "Magical Fairy",
+        "spxWizard.characterTemplates.space_explorer": "Space Explorer",
+        "spxWizard.characterTemplates.princess": "Princess",
+        "spxWizard.characterTemplates.pirate": "Pirate",
+        "spxWizard.characterTemplates.robot": "Robot Friend",
+        "spxWizard.characterTemplates.dragon": "Friendly Dragon",
+        "spxWizard.characterTemplates.wizard": "Wizard",
         "illustrationStyles.disney.name": "Disney Animation",
         "illustrationStyles.disney.desc": "Colorful & magical",
         "illustrationStyles.watercolor.name": "Watercolor",
@@ -528,6 +541,25 @@ describe("SaveStep", () => {
     expect(screen.getByText("My Adventure")).toBeDefined();
     expect(screen.getByText("Hero")).toBeDefined();
     expect(screen.getByText("Adventure")).toBeDefined();
+  });
+
+  it("changes the book size on the size step, and the length on the preview step", () => {
+    const onGoToStep = vi.fn();
+    render(
+      <SaveStep
+        bookData={{ title: "Test", art_style: "disney", length: "medium" }}
+        selectedCharacters={[]}
+        selectedTopic="animals"
+        isCreating={false}
+        onCreateBook={vi.fn()}
+        onGoToStep={onGoToStep}
+        creationProgress={null}
+        isRTL={false}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Change Size" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change Length" }));
+    expect(onGoToStep.mock.calls).toEqual([[4], [3]]);
   });
 
   it("calls onCreateBook when button is clicked", () => {
