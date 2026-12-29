@@ -22,7 +22,11 @@ export function updateCelebrations(update) {
 // A queued celebration belongs to the account that earned it: after a sign-out and
 // another sign-in in the same tab, the next account must not see it.
 export const celebrationOwner = user => user?.id ?? user?.email ?? null;
-export const celebrationsOf = (queue, user) => queue.filter(item => item.owner === celebrationOwner(user));
+// Nothing belongs to nobody: without a known account nothing is queued or shown.
+export const celebrationsOf = (queue, user) => {
+  const owner = celebrationOwner(user);
+  return owner === null ? [] : queue.filter(item => item.owner === owner);
+};
 export function dismissCelebrationOf(user) {
   updateCelebrations(queue => {
     const index = queue.findIndex(item => item.owner === celebrationOwner(user));
@@ -358,7 +362,8 @@ export default function useGamification() {
       });
     }
 
-    updateCelebrations(prev => [...prev, ...celebrations.map(item => ({ ...item, owner: celebrationOwner(earner) }))]);
+    const owner = celebrationOwner(earner);
+    if (owner !== null) updateCelebrations(prev => [...prev, ...celebrations.map(item => ({ ...item, owner }))]);
 
     return {
       xpGained: amount,
