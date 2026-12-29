@@ -332,3 +332,15 @@ describe("celebrations are shared between instances", () => {
     expect(page.result.current.pendingCelebrations).toHaveLength(queue.length);
   });
 });
+
+describe("award before the stored total is loaded", () => {
+  it("adds to the stored XP, not to zero", async () => {
+    User.me.mockResolvedValue({ id: "u1", email: "test@test.com", xp: 900, streak_days: 0 });
+    User.updateMyUserData.mockClear();
+    const { result } = renderHook(() => useGamification());
+    let out;
+    await act(async () => { out = await result.current.awardXP("page_edited"); });
+    expect(out.newXP).toBe(900 + XP_EVENTS.page_edited);
+    expect(User.updateMyUserData).toHaveBeenCalledWith(expect.objectContaining({ xp: 900 + XP_EVENTS.page_edited }));
+  });
+});

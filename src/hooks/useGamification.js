@@ -199,6 +199,8 @@ export default function useGamification() {
 
   // Ref so the streak effect can call awardXP without it being a dependency
   const awardXPRef = useRef(null);
+  // False until the stored total is in state; an award before that must not start from 0.
+  const xpLoadedRef = useRef(false);
 
   // Load user data and compute gamification state
   const loadGamificationData = useCallback(async () => {
@@ -231,6 +233,7 @@ export default function useGamification() {
       // Load user XP from entity (or default to computed)
       const userXP = currentUser.xp || books.length * XP_EVENTS.book_created;
       setXP(userXP);
+      xpLoadedRef.current = true;
 
       const computedLevel = getLevelFromXP(userXP);
       setLevel(computedLevel || 1);
@@ -314,8 +317,17 @@ export default function useGamification() {
     const amount = customAmount || XP_EVENTS[eventType] || 0;
     if (!amount) return { xpGained: 0 };
 
-    const newXP = xp + amount;
-    const oldLevel = level;
+    let base = xp;
+    let oldLevel = level;
+    if (!xpLoadedRef.current) {
+      const me = await User.me().catch(() => null);
+      if (!me) return { xpGained: 0 };
+      const books = me.xp ? [] : await Book.filter({ created_by: me.id }).catch(() => null);
+      if (!books) return { xpGained: 0 }; // unknown total: losing one award beats saving a low one
+      base = me.xp || books.length * XP_EVENTS.book_created;
+      oldLevel = getLevelFromXP(base) || 1;
+    }
+    const newXP = base + amount;
     const newLevel = getLevelFromXP(newXP);
 
     setXP(newXP);
