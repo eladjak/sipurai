@@ -1664,8 +1664,8 @@ export default {
       },
       step4: {
         title: "Get Your Book!",
-        subtitle: "Ready in under a minute",
-        description: "Our AI writes the full story and creates matching illustrations. Read it online, download as PDF, or order a printed copy!"
+        subtitle: "Story and pictures together",
+        description: "Our AI writes the full story and creates matching illustrations. Read it online or download it as a PDF."
       }
     },
     testimonials: {
