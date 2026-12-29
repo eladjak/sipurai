@@ -42,6 +42,8 @@ export default function BookEditorTab({
   onConvertToRhyme,
   onImagePromptChange,
   onRegenerateImage,
+  canRestorePreviousImage = false,
+  onRestorePreviousImage,
   onLayoutChange
 }) {
   const readerUrl = `${createPageUrl("BookView")}?id=${encodeURIComponent(bookId)}`;
@@ -127,6 +129,8 @@ export default function BookEditorTab({
               currentPageImagePrompt={currentPageImagePrompt}
               onPromptChange={onImagePromptChange}
               onRegenerateImage={onRegenerateImage}
+              canRestorePreviousImage={canRestorePreviousImage}
+              onRestorePreviousImage={onRestorePreviousImage}
               isGenerating={isGenerating}
               isRTL={isRTL}
               t={t}

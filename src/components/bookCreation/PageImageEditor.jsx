@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, RefreshCw, RotateCw } from "lucide-react";
+import { Image, RefreshCw, RotateCw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,8 @@ export default function PageImageEditor({
   currentPageImagePrompt,
   onPromptChange,
   onRegenerateImage,
+  canRestorePreviousImage = false,
+  onRestorePreviousImage,
   isGenerating,
   isRTL,
   t
@@ -119,6 +121,27 @@ export default function PageImageEditor({
                 </>
               )}
             </Button>
+
+            {canRestorePreviousImage && onRestorePreviousImage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+              >
+                <span>{t("book.imageReplaced")}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onRestorePreviousImage}
+                  disabled={isGenerating}
+                  className="min-h-11 min-w-11 px-3 motion-reduce:transition-none"
+                >
+                  <Undo2 className="h-4 w-4 me-1.5" aria-hidden="true" />
+                  {t("book.restorePreviousImage")}
+                </Button>
+              </div>
+            )}
           </div>
         </AccordionContent>
       </AccordionItem>
