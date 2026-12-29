@@ -1,3 +1,4 @@
+import { textDirection } from "@/lib/textDirection";
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -344,7 +345,7 @@ export default function BlogPost() {
           )}
 
           {/* Title */}
-          <h1 className="font-sp-display text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white leading-tight mb-6">
+          <h1 dir={textDirection(post.title)} className="font-sp-display text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white leading-tight mb-6">
             {post.title}
           </h1>
 
