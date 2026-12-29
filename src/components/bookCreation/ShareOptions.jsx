@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Book } from "@/entities/Book";
 import { Community } from "@/entities/Community";
 import { unshareBook } from "@/lib/ownerApi";
+import { isNewShell } from "@/lib/flags";
 import { createPageUrl } from "@/utils";
 import { getParentalControls, isPinSet, verifyParentalPin } from "@/utils/content-moderation";
 import { publishBookShare, readOwnerSharingState, readOwnerVisibility } from "./bookSharing";
@@ -235,7 +236,17 @@ function BookSharing({ book, bookId }) {
               {t("sharing.checkAgain")}
             </Button>
           )}
-          {visibility !== null && !controls.allowCommunitySharing && <p>{t("sharing.publicationDisabled")}</p>}
+          {visibility !== null && !controls.allowCommunitySharing && (
+            <div className="grid gap-2 justify-items-start">
+              <p>{t("sharing.publicationDisabled")}</p>
+              <a
+                href={`${isNewShell() ? "/parents/settings" : createPageUrl("Settings")}?tab=parental`}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-indigo-700 underline underline-offset-4 hover:text-indigo-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                {t("sharing.openParentalControls")}
+              </a>
+            </div>
+          )}
           {!isShared && !checking && !listingReadFailed && visibility !== null && controls.allowCommunitySharing && !cleanupRequired && (
             <Button type="button" className="min-h-11 justify-self-start" disabled={busy} aria-expanded={showLinkForm} onClick={() => toggleLinkForm(!showLinkForm)}>
               {t("sharing.enablePublicLink")}

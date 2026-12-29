@@ -121,6 +121,15 @@ describe("editor sharing", () => {
     expect(api.update).not.toHaveBeenCalled();
   });
 
+  it("links to parental controls when community sharing is disabled", async () => {
+    api.controls.mockReturnValue({ allowCommunitySharing: false, requireApprovalBeforePublish: false });
+    start();
+    await screen.findByText("sharing.publicationDisabled");
+    const settingsLink = screen.getByRole("link", { name: "sharing.openParentalControls" });
+    expect(settingsLink.getAttribute("href")).toMatch(/^\/(parents\/settings|Settings)\?tab=parental$/);
+    expect(screen.queryByRole("button", { name: "sharing.enablePublicLink" })).toBeNull();
+  });
+
   it("checks parental controls again when submitting", async () => {
     start();
     await chooseLink();

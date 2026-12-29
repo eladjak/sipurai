@@ -52,7 +52,12 @@ function selectCoverCharacter(characters, savedReference) {
   }
 }
 
-const castTextFields = ({ id, name, appearance, description, traits }) => ({ id, name, appearance, description, traits });
+const namedGender = (c) => (c?.gender === 'boy' || c?.gender === 'girl' ? c.gender : undefined);
+const castName = (c) => (namedGender(c) ? `${c.name} (${c.gender})` : c.name);
+const castTextFields = (c) => {
+  const { id, name, appearance, description, traits } = c;
+  return { id, name, appearance, description, traits, ...(namedGender(c) && { gender: c.gender }) };
+};
 
 /** Planned page count for a book's `length` setting. Cover/title page included. */
 export function pageCountFor(length) {
@@ -98,11 +103,12 @@ export function buildRecipe({
       ? 'שרייב דעם גאנצן אינהאלט אויף יידיש. '
       : 'Create all content in English only. ';
 
-  const characterNames = characters.map((c) => c.name).filter(Boolean).join(', ');
+  const characterNames = characters.filter((c) => c.name).map(castName).join(', ');
   let cast = characters;
   const describeCast = (members) => members
     .map((c) => {
-      const parts = [c.name];
+      // Hebrew and the pictures both need to know a boy from a girl.
+      const parts = [castName(c)];
       const trait = c.appearance || c.description || c.traits;
       if (trait) parts.push(trait);
       return parts.join(': ');
@@ -309,7 +315,7 @@ ${isHebrewBook ? '2. text_with_nikud: The exact same page text with full nikud (
               const c = charById[cid];
               if (!c) return null;
               const trait = c.appearance || c.description || c.traits;
-              return trait ? `${c.name}: ${trait}` : c.name;
+              return trait ? `${castName(c)}: ${trait}` : castName(c);
             })
             .filter(Boolean)
             .join('. ')

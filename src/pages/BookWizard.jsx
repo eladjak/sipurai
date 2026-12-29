@@ -432,7 +432,9 @@ function BookWizardSession() {
       setIsGeneratingOutline(true);
       setError(null);
 
-      const characterNames = selectedCharacters.map((c) => c.name).join(", ");
+      const characterNames = selectedCharacters
+        .map((c) => (["boy", "girl"].includes(c.gender) ? `${c.name} (${c.gender})` : c.name))
+        .join(", ");
       const characterTraits = selectedCharacters
         .filter((c) => c.traits)
         .map((c) => `${c.name} (${c.traits})`)
@@ -708,6 +710,7 @@ The story should be age-appropriate for children ages ${ageRange}, fun, engaging
         appearance: c.appearance || "",
         description: c.description || "",
         traits: c.traits || "",
+        ...(["boy", "girl"].includes(c.gender) && { gender: c.gender }),
       }));
 
       const { printEdition, ...storyFields } = bookData;

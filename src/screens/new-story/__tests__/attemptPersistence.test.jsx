@@ -76,6 +76,21 @@ describe('private resumable attempts',()=>{
   expect(mocks.generate.mock.calls[0][0].recipe.checkpointInputs().bookData.print_size).toBe('landscape-210x170');
  });
 
+ it('sends the chosen hero gender as child_gender and defaults to neutral when absent',async()=>{
+  mocks.reserve.mockResolvedValue({ok:true});mocks.generate.mockResolvedValue({bookId:id,status:'complete'});
+  const withGender=renderHook(()=>useNewStory('english','leave'));
+  act(()=>{withGender.result.current.setHero({id:'h1',name:'Maya',gender:'girl'});withGender.result.current.setTopic('Forest');withGender.result.current.setStep(2)});
+  await act(async()=>{await withGender.result.current.start()});
+  expect(mocks.generate.mock.calls[0][0].recipe.bookFields.child_gender).toBe('girl');
+  expect(mocks.generate.mock.calls[0][0].recipe.bookFields.selectedCharacters[0].gender).toBe('girl');
+  expect(mocks.generate.mock.calls[0][0].recipe.checkpointInputs().characters[0].gender).toBe('girl');
+  withGender.unmount();localStorage.clear();mocks.generate.mockClear();
+  const withoutGender=renderHook(()=>useNewStory('english','leave'));
+  act(()=>{withoutGender.result.current.setHero({id:'h2',name:'Noa'});withoutGender.result.current.setTopic('Sea');withoutGender.result.current.setStep(2)});
+  await act(async()=>{await withoutGender.result.current.start()});
+  expect(mocks.generate.mock.calls[0][0].recipe.bookFields.child_gender).toBe('neutral');
+ });
+
  it('does not reveal a completed result when the account changes mid-run',async()=>{
   mocks.reserve.mockResolvedValue({ok:true});let finish, emit;const pending=new Promise(resolve=>{finish=resolve});mocks.generate.mockImplementation(({onEvent})=>{emit=onEvent;return pending});
   const {result,rerender}=renderHook(()=>useNewStory('english','leave'));
