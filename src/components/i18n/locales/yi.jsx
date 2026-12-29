@@ -1165,6 +1165,7 @@ export default {
     alreadyLiked: "איר האָט שוין געלייקט דעם פּאָסט!"
   },
   sharing: {
+    openParentalControls: "עפֿענען עלטערן-קאָנטראָל",
     communityTitle: "טיילן מיט קהילה",
     communityDesc: "טיילן דיין בוך מיט אַנדערע Sipurai ניצערס",
     postTitle: "פּאָסט טיטל",

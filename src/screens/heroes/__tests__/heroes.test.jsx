@@ -45,6 +45,25 @@ describe('heroes', () => {
     expect(screen.getByText('heroes.save')).toBeEnabled();
     expect(api.get).toHaveBeenCalledTimes(1);
   });
+  it('lets the parent choose and save the hero gender with aria-pressed state', async () => {
+    api.create.mockResolvedValue({ ...fixture, gender: 'girl' });
+    show('/heroes/new');
+    const boy = screen.getByRole('button', { name: 'heroes.genderBoy' });
+    const girl = screen.getByRole('button', { name: 'heroes.genderGirl' });
+    const neutral = screen.getByRole('button', { name: 'heroes.genderNeutral' });
+    expect(neutral).toHaveAttribute('aria-pressed', 'true');
+    expect(boy).toHaveAttribute('aria-pressed', 'false');
+    expect(girl).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(girl);
+    expect(girl).toHaveAttribute('aria-pressed', 'true');
+    expect(neutral).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.change(screen.getByLabelText('heroes.name'), { target: { value: 'Noa' } });
+    fireEvent.change(screen.getByLabelText('heroes.personality'), { target: { value: 'kind' } });
+    fireEvent.change(screen.getByLabelText('heroes.appearance'), { target: { value: 'curly hair' } });
+    fireEvent.click(screen.getByText('heroes.save'));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Noa', gender: 'girl' })));
+    expect(api.create.mock.calls.at(-1)[0]).not.toHaveProperty('id');
+  });
   it('names the hero and preserves books in the delete dialog', async () => { show('/heroes/h1'); fireEvent.click(await screen.findByText('heroes.delete')); expect(screen.getByRole('alertdialog')).toHaveTextContent('Noa'); expect(screen.getByRole('alertdialog')).toHaveTextContent('heroes.deleteText'); expect(api.delete).not.toHaveBeenCalled(); fireEvent.click(screen.getByText('heroes.cancel')); });
 });
 

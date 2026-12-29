@@ -1286,6 +1286,7 @@ export default {
     listingCheckFailed: "The book is private. We couldn’t check for a leftover community listing. Try again.",
     cleanupPending: "The book is private. Try stopping sharing again to remove its community listing.",
     publicationDisabled: "Publishing is turned off in parental controls.",
+    openParentalControls: "Open parental controls",
     pinRequired: "Approval requires a valid parent PIN. If you haven’t set one, open parental controls.",
     publicLinkLabel: "Public reading link",
     manualCopy: "Automatic copying failed. Select and copy the link from the field below.",

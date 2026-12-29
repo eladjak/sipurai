@@ -222,6 +222,7 @@ export function useNewStory(language, leaveMessage) {
         appearance: c.appearance || "",
         description: c.description || "",
         traits: c.traits || "",
+        ...(["boy", "girl"].includes(c.gender) && { gender: c.gender }),
       }));
       const bookData = {
         title: topic,
@@ -234,7 +235,7 @@ export function useNewStory(language, leaveMessage) {
         language: language === "hebrew" ? "hebrew" : "english",
         child_name: hero.name,
         child_age: hero.age || 5,
-        child_gender: "neutral",
+        child_gender: ["boy", "girl"].includes(hero?.gender) ? hero.gender : "neutral",
         tone: "exciting",
         interests: "",
         family_members: "",
