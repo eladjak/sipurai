@@ -1,5 +1,4 @@
 
-import React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +17,7 @@ export default function SavedIdeas({
 
   if (ideas.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-gray-800/50 dark:to-gray-800/30 rounded-xl border border-dashed border-amber-200 dark:border-gray-700" dir={isRTL ? "rtl" : "ltr"}>
+      <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-[#fffbf0] dark:bg-[#151a39] rounded-2xl border border-dashed border-[#d9c6a7] dark:border-white/15" dir={isRTL ? "rtl" : "ltr"}>
         <div className="rounded-full bg-amber-100 dark:bg-amber-900/30 p-6 mb-6">
           <Lightbulb className="h-12 w-12 text-amber-500" />
         </div>
@@ -32,7 +31,7 @@ export default function SavedIdeas({
           <Button
             size="lg"
             onClick={onGenerateNew}
-            className="bg-purple-600 hover:bg-purple-700 gap-2 text-base px-8 py-3 h-auto"
+            className="min-h-11 bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] gap-2 text-base px-8 py-3 h-auto rounded-xl"
           >
             <Lightbulb className="h-5 w-5" />
             {t("savedIdeas.generateNewIdea")}
@@ -51,7 +50,7 @@ export default function SavedIdeas({
       <ScrollArea className="h-[calc(100vh-200px)] pr-4">
         <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${isRTL ? 'rtl' : ''}`}>
           {ideas.map((idea) => (
-            <Card key={idea.id} className={`flex flex-col justify-between hover:shadow-lg transition-shadow overflow-hidden ${isRTL ? 'rtl' : ''}`}>
+            <Card key={idea.id} className={`flex flex-col justify-between border-[#e6dac4] dark:border-white/10 bg-[#fffbf0] dark:bg-[#151a39] hover:shadow-lg transition-shadow overflow-hidden ${isRTL ? 'rtl' : ''}`}>
               <CardHeader className="pb-2">
                 <CardTitle className={`text-lg text-gray-900 dark:text-white line-clamp-2 ${isRTL ? 'text-right' : 'text-left'}`}>
                   {idea.title}
@@ -67,16 +66,16 @@ export default function SavedIdeas({
                   </Badge>
                 </div>
               </CardContent>
-              <CardFooter className={`flex justify-between items-center bg-gray-50 dark:bg-gray-800/50 p-3 border-t border-gray-100 dark:border-gray-700 ${isRTL ? 'flex-row-reverse' : ''}`}>
+              <CardFooter className={`flex justify-between items-center bg-[#fff7e6] dark:bg-[#1d234a] p-3 border-t border-[#e6dac4] dark:border-white/10 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <div className={`flex gap-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                   <Button variant="ghost" size="icon" onClick={() => onEditIdea && onEditIdea(idea)} title={t("savedIdeas.edit")} aria-label={t("savedIdeas.edit")}>
-                      <Edit className="h-4 w-4 text-blue-500" />
+                   <Button variant="ghost" size="icon" className="min-h-11 min-w-11 text-[#784b0f] hover:bg-[#f2e8d5] dark:text-[#f5d5a2] dark:hover:bg-[#2b3158]" onClick={() => onEditIdea && onEditIdea(idea)} title={t("savedIdeas.edit")} aria-label={t("savedIdeas.edit")}>
+                      <Edit className="h-4 w-4" aria-hidden="true" />
                    </Button>
-                   <Button variant="ghost" size="icon" onClick={() => onDeleteIdea && onDeleteIdea(idea.id)} className="text-red-500 hover:text-red-600" title={t("savedIdeas.delete")} aria-label={t("savedIdeas.delete")}>
+                   <Button variant="ghost" size="icon" onClick={() => onDeleteIdea && onDeleteIdea(idea.id)} className="min-h-11 min-w-11 text-red-700 hover:text-red-800 hover:bg-red-50 dark:text-red-400" title={t("savedIdeas.delete")} aria-label={t("savedIdeas.delete")}>
                       <Trash2 className="h-4 w-4" />
                    </Button>
                 </div>
-                <Button onClick={() => onUseIdea && onUseIdea(idea)} size="sm" className="bg-purple-600 hover:bg-purple-700">
+                <Button onClick={() => onUseIdea && onUseIdea(idea)} size="sm" className="min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39] rounded-xl">
                   <Rocket className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   {t("savedIdeas.use")}
                 </Button>

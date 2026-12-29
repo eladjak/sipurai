@@ -1,7 +1,7 @@
 export const sipuraiCredit = 'נוצר בסיפוראי';
 
 const hebrew = {
-  bookEntry: 'מהדורת הדפוס והגהה',
+  bookEntry: 'הכנה להדפסה',
   saveFromReview: 'שמירה',
   spreadHelp: 'איך עובדת כפולה?',
   reviewText: 'טקסט הסיפור',

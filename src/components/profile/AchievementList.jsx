@@ -1,24 +1,18 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 import {
-  Trophy, BookOpen, Star, Award, Users, Calendar, Zap,
-  Heart, MessageCircle, PenTool, Globe, Bookmark, Crown,
-  Target, Flame, Sparkles, Lightbulb, Palette,
-  Brush, Music, Laptop, Coffee, Gift, Wand2,
-  LayoutGrid, // שימוש ב-LayoutGrid במקום Layers
-  Filter
+  Trophy, BookOpen, Users, Calendar, Bookmark, Palette,
+  LayoutGrid
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription
+  CardHeader
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -27,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import BadgeDisplay from "../gamification/BadgeDisplay";
 import { useI18n } from "@/components/i18n/i18nProvider";
 
@@ -46,7 +39,7 @@ export default function AchievementList({
   const categoryIcons = {
     books: <BookOpen className="h-5 w-5 text-blue-500" />,
     activity: <Calendar className="h-5 w-5 text-green-500" />,
-    creativity: <Palette className="h-5 w-5 text-purple-500" />,
+    creativity: <Palette className="h-5 w-5 text-[#d99b26]" />,
     community: <Users className="h-5 w-5 text-amber-500" />
   };
   
@@ -148,10 +141,10 @@ export default function AchievementList({
                   key={category.id}
                   variant={categoryFilter === category.id ? "default" : "outline"}
                   size="sm"
-                  className={`flex items-center gap-2 whitespace-nowrap ${
-                    categoryFilter === category.id 
-                      ? 'bg-purple-600 hover:bg-purple-700 text-white' 
-                      : ''
+                  className={`min-h-11 flex items-center gap-2 whitespace-nowrap ${
+                    categoryFilter === category.id
+                      ? 'bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39]'
+                      : 'border-[#d9c6a7] dark:border-white/15 text-[#784b0f] dark:text-[#fff7e6]'
                   }`}
                   onClick={() => setCategoryFilter(category.id)}
                 >

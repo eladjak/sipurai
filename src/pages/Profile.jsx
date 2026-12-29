@@ -215,7 +215,7 @@ export default function Profile() {
       description: book.title || t("profile.activity.untitled"),
       date: new Date(book.created_date || Date.now()),
       icon: BookOpen,
-      iconColor: "text-blue-500"
+      iconColor: "text-[#784b0f] dark:text-[#e7b249]"
     }));
 
     setRecentActivity(activities);
@@ -285,7 +285,7 @@ export default function Profile() {
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
           >
-            <Loader2 className="h-10 w-10 text-purple-600 mx-auto mb-4" />
+            <Loader2 className="h-10 w-10 text-[#d99b26] mx-auto mb-4" />
           </motion.div>
           <p className="text-gray-600 dark:text-gray-300">{t("profile.loading")}</p>
         </div>
@@ -297,27 +297,16 @@ export default function Profile() {
   const xpPercent = Math.max(0, Math.min(100, Math.round((userData.xp / (userData.next_level_xp || 200)) * 100)));
 
   // Static Tailwind color maps — dynamic class strings break JIT
+  const warmStatStyle = {
+    card: "bg-[#fffbf0] dark:bg-[#151a39]/80 border border-[#e6dac4] dark:border-white/10",
+    icon: "bg-[#fff7e6] dark:bg-[#151a39] border border-[#d9c6a7] dark:border-[#e7b249]/30",
+    iconText: "text-[#784b0f] dark:text-[#e7b249]"
+  };
   const colorClasses = {
-    purple: {
-      card: "bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-900/20 dark:to-purple-900/10 border border-purple-100/50 dark:border-purple-800/20",
-      icon: "bg-purple-100 dark:bg-purple-900/30",
-      iconText: "text-purple-600 dark:text-purple-400"
-    },
-    blue: {
-      card: "bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-900/20 dark:to-blue-900/10 border border-blue-100/50 dark:border-blue-800/20",
-      icon: "bg-blue-100 dark:bg-blue-900/30",
-      iconText: "text-blue-600 dark:text-blue-400"
-    },
-    amber: {
-      card: "bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-900/20 dark:to-amber-900/10 border border-amber-100/50 dark:border-amber-800/20",
-      icon: "bg-amber-100 dark:bg-amber-900/30",
-      iconText: "text-amber-600 dark:text-amber-400"
-    },
-    green: {
-      card: "bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-900/20 dark:to-green-900/10 border border-green-100/50 dark:border-green-800/20",
-      icon: "bg-green-100 dark:bg-green-900/30",
-      iconText: "text-green-600 dark:text-green-400"
-    }
+    purple: warmStatStyle,
+    blue: warmStatStyle,
+    amber: warmStatStyle,
+    green: warmStatStyle
   };
 
   return (
@@ -330,14 +319,14 @@ export default function Profile() {
           <div className="flex items-start gap-3 sm:gap-5">
             <button ref={avatarButton} type="button" onClick={() => setAvatarEditorOpen(true)}
               aria-label={t("profile.avatar.studio")}
-              className="relative -mt-5 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sp-violet-700">
+              className="relative -mt-5 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d99b26]">
               <Avatar className="size-20 border-4 border-sp-card shadow-md sm:size-24">
                 <AvatarImage src={userData.avatar_url} alt="" />
-                <AvatarFallback className="bg-sp-violet-100 text-2xl font-bold text-sp-violet-700">
+                <AvatarFallback className="bg-[#151a39] text-2xl font-bold text-[#fff7e6]">
                   {userData.display_name?.charAt(0) || "U"}
                 </AvatarFallback>
               </Avatar>
-              <span className="absolute bottom-0 end-0 grid size-8 place-items-center rounded-full border-2 border-sp-card bg-sp-violet-700 text-white">
+              <span className="absolute bottom-0 end-0 grid size-8 place-items-center rounded-full border-2 border-sp-card bg-[#e7b249] text-[#151a39]">
                 <Camera aria-hidden="true" size={15} />
               </span>
             </button>
@@ -370,8 +359,8 @@ export default function Profile() {
                   <AlertDialogDescription>{t("settings.logoutConfirmDesc")}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter className="gap-2 sm:space-x-0">
-                  <AlertDialogCancel>{t("settings.logoutCancel")}</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => logout(true)}>{t("settings.logoutConfirmBtn")}</AlertDialogAction>
+                  <AlertDialogCancel className="min-h-11">{t("settings.logoutCancel")}</AlertDialogCancel>
+                  <AlertDialogAction className="min-h-11 bg-[#151a39] text-[#fff7e6] hover:bg-[#1f2752] dark:bg-[#e7b249] dark:text-[#151a39] dark:hover:bg-[#d99b26]" onClick={() => logout(true)}>{t("settings.logoutConfirmBtn")}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -381,8 +370,8 @@ export default function Profile() {
               <span className="flex items-center gap-1"><Zap size={14} aria-hidden="true" />{t("profile.level")} <bdi>{userData.level}</bdi></span>
               <bdi dir="ltr">{userData.xp} / {userData.next_level_xp} XP</bdi>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-sp-violet-100" role="progressbar" aria-label="XP" aria-valuenow={xpPercent}>
-              <div className="h-full rounded-full bg-sp-violet-700" style={{ width: `${xpPercent}%` }} />
+            <div className="h-2 overflow-hidden rounded-full bg-[#f2e8d5] dark:bg-white/10" role="progressbar" aria-label="XP" aria-valuenow={xpPercent}>
+              <div className="h-full rounded-full bg-[#d99b26] dark:bg-[#e7b249]" style={{ width: `${xpPercent}%` }} />
             </div>
           </div>
         </div>
@@ -390,7 +379,7 @@ export default function Profile() {
 
       {/* Tabs */}
       <Tabs dir={dir} value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-white dark:bg-gray-800 p-1.5 rounded-2xl shadow-sm border border-purple-100/50 dark:border-purple-900/20 grid h-auto grid-cols-3 gap-1 sm:inline-flex">
+        <TabsList className="bg-[#f2e8d5] dark:bg-[#151a39] p-1.5 rounded-2xl shadow-sm border border-[#e6dac4] dark:border-white/10 grid h-auto grid-cols-3 gap-1 sm:inline-flex">
           {[
             { value: "overview", label: t("profile.tabs.overview"), icon: BarChart3 },
             { value: "achievements", label: t("profile.tabs.achievements"), icon: Trophy },
@@ -399,9 +388,9 @@ export default function Profile() {
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="flex min-h-11 items-center gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-sm sm:px-4
-                data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-500
-                data-[state=active]:text-white data-[state=active]:shadow-md transition-all"
+              className="flex min-h-11 items-center gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-sm sm:px-4 text-[#784b0f] dark:text-[#fff7e6]
+                data-[state=active]:bg-[#151a39] data-[state=active]:text-[#fff7e6] dark:data-[state=active]:bg-[#e7b249] dark:data-[state=active]:text-[#151a39]
+                data-[state=active]:shadow-sm transition-all"
             >
               <tab.icon aria-hidden="true" className="hidden size-4 sm:block" />
               {tab.label}
@@ -424,8 +413,8 @@ export default function Profile() {
               />
               <CardHeader className="relative">
                 <CardTitle className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/20">
-                    <Trophy className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                  <div className="p-2 rounded-xl bg-[#fff7e6] dark:bg-[#151a39] border border-[#e6dac4] dark:border-[#e7b249]/30">
+                    <Trophy className="h-5 w-5 text-[#d99b26] dark:text-[#e7b249]" />
                   </div>
                   {t("profile.recentAchievements")}
                 </CardTitle>
@@ -449,8 +438,8 @@ export default function Profile() {
                             transition={{ delay: index * 0.1 }}
                             className={`rounded-2xl overflow-hidden border-2 p-4 text-center
                               ${achievement.completed
-                                ? "border-green-200 dark:border-green-800/40 bg-gradient-to-br from-green-50 to-emerald-50/50 dark:from-green-900/20 dark:to-emerald-900/10"
-                                : "border-gray-200 dark:border-gray-700 bg-gradient-to-br from-gray-50 to-gray-100/40 dark:from-gray-800/40 dark:to-gray-800/20"
+                                ? "border-[#e7b249] dark:border-[#e7b249]/50 bg-[#fffbf0] dark:bg-[#151a39]/80"
+                                : "border-[#e6dac4] dark:border-white/10 bg-[#fffbf0]/60 dark:bg-[#151a39]/40"
                               }`}
                           >
                             <BadgeDisplay
@@ -464,7 +453,7 @@ export default function Profile() {
                               {achievementText.title}
                             </h4>
                             {achievement.completed ? (
-                              <Badge className="mt-1 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 text-xs">
+                              <Badge className="mt-1 bg-[#fff7e6] text-[#784b0f] border border-[#d9c6a7] dark:bg-[#e7b249]/20 dark:text-[#e7b249] dark:border-[#e7b249]/40 text-xs">
                                 {t("profile.achievements.completed")}
                               </Badge>
                             ) : (
@@ -475,7 +464,7 @@ export default function Profile() {
                                 </div>
                                 <div className="h-1.5 w-full bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
                                   <motion.div
-                                    className="h-full rounded-full bg-gradient-to-r from-purple-400 to-indigo-400"
+                                    className="h-full rounded-full bg-[#d99b26] dark:bg-[#e7b249]"
                                     initial={{ width: 0 }}
                                     animate={{ width: `${(achievement.progress / achievement.max_progress) * 100}%` }}
                                     transition={{ duration: 0.8, delay: 0.3 + index * 0.1 }}
@@ -489,8 +478,8 @@ export default function Profile() {
                     </div>
                   ) : (
                     <div className="text-center py-6">
-                      <div className="p-4 rounded-full bg-amber-50 dark:bg-amber-900/20 inline-flex mb-3">
-                        <Trophy className="h-10 w-10 text-amber-300" />
+                      <div className="p-4 rounded-full bg-[#fff7e6] dark:bg-[#151a39] border border-[#e6dac4] dark:border-white/10 inline-flex mb-3">
+                        <Trophy className="h-10 w-10 text-[#d99b26]" />
                       </div>
                       <p className="text-gray-500 dark:text-gray-400">
                         {t("profile.achievements.earnMore")}
@@ -500,7 +489,7 @@ export default function Profile() {
 
                   <Button
                     variant="ghost"
-                    className="w-full rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                    className="min-h-11 w-full rounded-xl text-[#784b0f] dark:text-[#e7b249] hover:bg-[#fff7e6] dark:hover:bg-white/5"
                     onClick={() => setActiveTab("achievements")}
                   >
                     {t("profile.viewAll")}
@@ -514,8 +503,8 @@ export default function Profile() {
             <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-purple-100 to-indigo-100 dark:from-purple-900/30 dark:to-indigo-900/20">
-                    <BarChart3 className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                  <div className="p-2 rounded-xl bg-[#fff7e6] dark:bg-[#151a39] border border-[#e6dac4] dark:border-[#e7b249]/30">
+                    <BarChart3 className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" />
                   </div>
                   {t("profile.readingStats.title")}
                 </CardTitle>
@@ -584,17 +573,17 @@ export default function Profile() {
             {/* Styled activity timeline */}
             <div className="relative space-y-0">
               {recentActivity.length > 0 ? (
-                <div className="border border-purple-100 dark:border-purple-900/20 rounded-2xl overflow-hidden bg-white dark:bg-gray-800 shadow-sm divide-y divide-purple-50 dark:divide-purple-900/10">
+                <div className="border border-[#e6dac4] dark:border-white/10 rounded-2xl overflow-hidden bg-[#fffbf0] dark:bg-[#151a39]/80 shadow-sm divide-y divide-[#e6dac4]/70 dark:divide-white/10">
                   {recentActivity.slice(0, 8).map((activity, i) => (
                     <motion.div
                       key={activity.id}
                       initial={{ opacity: 0, x: isRTL ? 20 : -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.06, duration: 0.3 }}
-                      className="flex items-center gap-4 px-5 py-4 hover:bg-purple-50/50 dark:hover:bg-purple-900/10 transition-colors"
+                      className="flex items-center gap-4 px-5 py-4 hover:bg-[#fff7e6] dark:hover:bg-white/5 transition-colors"
                     >
-                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900/30 dark:to-indigo-900/20 flex items-center justify-center shadow-sm">
-                        <BookOpen className="h-5 w-5 text-blue-500" />
+                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-[#fff7e6] dark:bg-[#151a39] border border-[#d9c6a7] dark:border-[#e7b249]/30 flex items-center justify-center shadow-sm">
+                        <BookOpen className="h-5 w-5 text-[#784b0f] dark:text-[#e7b249]" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-900 dark:text-white text-sm truncate">
@@ -652,13 +641,13 @@ export default function Profile() {
             </div>
           </div>
           <DialogFooter className="gap-2 sm:space-x-0">
-            <Button variant="outline" onClick={() => setEditMode(false)} className="rounded-xl">
+            <Button variant="outline" onClick={() => setEditMode(false)} className="min-h-11 rounded-xl border-[#d9c6a7] dark:border-white/15">
               {t("profile.cancel")}
             </Button>
             <Button
               onClick={saveProfile}
               disabled={isSaving}
-              className="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 rounded-xl"
+              className="min-h-11 bg-[#151a39] hover:bg-[#1f2752] text-[#fff7e6] dark:bg-[#e7b249] dark:hover:bg-[#d99b26] dark:text-[#151a39] rounded-xl"
             >
               {isSaving ? (
                 <>

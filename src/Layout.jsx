@@ -158,7 +158,7 @@ export default function Layout({ children }) {
     <div className={`sp-shell min-h-screen w-full bg-[#f8f3e8] dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans transition-colors duration-300 ${fontSizeClass} ${textDensityClass}`.trim()}>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:start-4 focus:z-50 focus:bg-purple-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:start-4 focus:z-50 focus:bg-[#151a39] focus:text-[#fff7e6] focus:px-4 focus:py-2 focus:rounded-lg"
       >
         {t("common.skipToMainContent")}
       </a>
@@ -211,7 +211,7 @@ export default function Layout({ children }) {
               <div className={`flex items-center gap-3 p-2 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-lg transition-colors`}>
                 <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-md">
                   <AvatarImage src={user?.avatar_url} alt={user?.full_name} />
-<AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
+<AvatarFallback className="bg-[#151a39] text-[#fff7e6]">
                       {user?.full_name?.charAt(0) || "G"}
                     </AvatarFallback>
                 </Avatar>
@@ -230,7 +230,7 @@ export default function Layout({ children }) {
               <Link to="/welcome" className="w-full">
                 <Button
                   variant="ghost"
-                  className={`w-full justify-start py-5 px-4 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-900/20 text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-300`}
+                  className="w-full min-h-11 justify-start py-3 px-4 rounded-xl hover:bg-[#fff7e6] dark:hover:bg-white/5 text-gray-600 dark:text-gray-300 hover:text-[#784b0f] dark:hover:text-[#e7b249]"
                 >
                   <Globe className={`h-4 w-4 me-3 opacity-70`} />
                   <span className="text-sm">{t("spxLibrary.about")}</span>
@@ -239,7 +239,7 @@ export default function Layout({ children }) {
 
               <Button
                 variant="ghost"
-                className={`w-full justify-start py-5 px-4 rounded-xl text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20`}
+                className="w-full min-h-11 justify-start py-3 px-4 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                 onClick={handleLogout}
               >
                 <LogOut className={`h-5 w-5 me-3`} />
@@ -258,10 +258,10 @@ export default function Layout({ children }) {
 
               <div className="flex items-center gap-1">
                 <NotificationBell />
-                <Link to="/profile" aria-label={t("common.myProfile")}>
+                <Link to="/profile" aria-label={t("common.myProfile")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full">
                   <Avatar className="h-10 w-10 border-2 border-white dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
                     <AvatarImage src={user?.avatar_url} alt={user?.full_name} />
-<AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-500 text-white">
+<AvatarFallback className="bg-[#151a39] text-[#fff7e6]">
                         {user?.full_name?.charAt(0) || "G"}
                       </AvatarFallback>
                   </Avatar>

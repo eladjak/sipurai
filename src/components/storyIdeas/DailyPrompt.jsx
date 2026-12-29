@@ -1,4 +1,3 @@
-import React from "react";
 import { Lightbulb, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +14,7 @@ export default function DailyPrompt({
   if (!prompt) return null;
 
   return (
-    <Card className="bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700 mb-6">
+    <Card className="bg-[#fffbf0] border-[#e6dac4] dark:bg-[#151a39] dark:border-white/10 mb-6 rounded-2xl">
       <CardHeader>
         {/* Title row with refresh button — positioned at the logical end (right in LTR, left in RTL) */}
         <div className="flex items-center justify-between" dir={isRTL ? "rtl" : "ltr"}>
@@ -44,7 +43,7 @@ export default function DailyPrompt({
         </div>
         <div className={`flex gap-2 ${isRTL ? "flex-row-reverse justify-end" : ""}`}>
           <Button
-            className="bg-amber-500 hover:bg-amber-600 text-white"
+            className="min-h-11 bg-[#e7b249] hover:bg-[#d99b26] text-[#151a39] font-semibold border border-[#c9922b] rounded-xl"
             onClick={onUse}
           >
             <Lightbulb className={`h-4 w-4 ${isRTL ? "ms-2" : "me-2"}`} />
@@ -52,7 +51,7 @@ export default function DailyPrompt({
           </Button>
           <Button
             variant="outline"
-            className="border-amber-200 text-amber-700 hover:bg-amber-100"
+            className="min-h-11 border-[#d9c6a7] text-[#784b0f] hover:bg-[#fff7e6] dark:border-white/15 dark:text-[#fff7e6] dark:hover:bg-[#1d234a] rounded-xl"
             onClick={onDismiss}
           >
             {t("dailyPrompt.dismiss")}
