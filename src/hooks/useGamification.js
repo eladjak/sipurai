@@ -1,9 +1,23 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { User } from "@/entities/User";
 import { Book } from "@/entities/Book";
 import { UserBadge } from "@/entities/UserBadge";
 import { trackEvent } from "@/lib/analytics";
 import { captureError } from "@/lib/errorTracking";
+
+// One celebration queue for the whole app: the page that awards XP and the layout
+// that shows it each call this hook, so the queue cannot live in one instance.
+let celebrationQueue = [];
+const celebrationListeners = new Set();
+const getCelebrations = () => celebrationQueue;
+function subscribeCelebrations(listener) {
+  celebrationListeners.add(listener);
+  return () => celebrationListeners.delete(listener);
+}
+export function updateCelebrations(update) {
+  celebrationQueue = update(celebrationQueue);
+  celebrationListeners.forEach(listener => listener());
+}
 
 // XP rewards for different actions
 const XP_EVENTS = {
@@ -166,7 +180,7 @@ export default function useGamification() {
     uniqueLanguages: 0
   });
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingCelebrations, setPendingCelebrations] = useState([]);
+  const pendingCelebrations = useSyncExternalStore(subscribeCelebrations, getCelebrations);
 
   // Ref so the streak effect can call awardXP without it being a dependency
   const awardXPRef = useRef(null);
@@ -331,7 +345,7 @@ export default function useGamification() {
       });
     }
 
-    setPendingCelebrations(prev => [...prev, ...celebrations]);
+    updateCelebrations(prev => [...prev, ...celebrations]);
 
     return {
       xpGained: amount,
@@ -425,7 +439,7 @@ export default function useGamification() {
    * Dismiss a celebration from the pending queue
    */
   const dismissCelebration = useCallback(() => {
-    setPendingCelebrations(prev => prev.slice(1));
+    updateCelebrations(prev => prev.slice(1));
   }, []);
 
   /**
