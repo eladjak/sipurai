@@ -19,7 +19,9 @@ export default {
       "empty": "No plan yet. Click \"Generate Scene Plan\" to begin.",
       "errorTitle": "Couldn't generate plan",
       "previewError": "Preview failed",
-      "unknownError": "unknown"
+      "unknownError": "unknown",
+      "editScene": "Edit scene",
+      "closeEdit": "Done editing"
     },
     "sceneCard": {
       "missing": "Character missing",

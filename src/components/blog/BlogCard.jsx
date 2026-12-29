@@ -1,3 +1,4 @@
+import { textDirection } from "@/lib/textDirection";
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -94,7 +95,7 @@ function BlogCard({ post, featured = false, index = 0 }) {
               )}
 
               <Link to={postUrl} className="group/title">
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white leading-tight group-hover/title:text-purple-600 dark:group-hover/title:text-purple-400 transition-colors">
+                <h2 dir={textDirection(post.title)} className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white leading-tight group-hover/title:text-purple-600 dark:group-hover/title:text-purple-400 transition-colors">
                   {post.title}
                 </h2>
               </Link>
@@ -179,7 +180,7 @@ function BlogCard({ post, featured = false, index = 0 }) {
           )}
 
           <Link to={postUrl} className="group/title">
-            <h3 className="font-bold text-lg text-gray-900 dark:text-white leading-snug line-clamp-2 group-hover/title:text-purple-600 dark:group-hover/title:text-purple-400 transition-colors">
+            <h3 dir={textDirection(post.title)} className="font-bold text-lg text-gray-900 dark:text-white leading-snug line-clamp-2 group-hover/title:text-purple-600 dark:group-hover/title:text-purple-400 transition-colors">
               {post.title}
             </h3>
           </Link>

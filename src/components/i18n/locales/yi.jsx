@@ -788,7 +788,8 @@ export default {
     noBook: {
       title: "בוך ניט געפֿונען",
       description: "דער בוך װאָס איר זוכט קען זײַן אַראָפּגענומען אָדער עקזיסטירט ניט.",
-      goToLibrary: "גיין צו ביבליאָטעק"
+      goToLibrary: "גיין צו ביבליאָטעק",
+      sampleStory: "אַ בײַשפּיל-געשיכטע"
     }
   },
   wizard: {

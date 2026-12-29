@@ -19,7 +19,9 @@ export default {
       "empty": "עדיין לא נוצר מתווה. לחץ על \"צור מתווה סצנות\" כדי להתחיל.",
       "errorTitle": "כשל ביצירת המתווה",
       "previewError": "כשל ביצירת תצוגה מקדימה",
-      "unknownError": "שגיאה לא ידועה"
+      "unknownError": "שגיאה לא ידועה",
+      "editScene": "עריכת סצנה",
+      "closeEdit": "סיום עריכה"
     },
     "sceneCard": {
       "missing": "דמות לא נמצאה",
@@ -65,7 +67,9 @@ export default {
       "empty": "נאָך נישט קיין פּלאַן. דריקט אויף 'מאַך אַ פּלאַן'.",
       "errorTitle": "פּלאַן-דורכפֿאַל",
       "previewError": "פאָרשוי דורכפֿאַל",
-      "unknownError": "unknown"
+      "unknownError": "unknown",
+      "editScene": "רעדאַקטירן סצענע",
+      "closeEdit": "פֿאַרענדיקן רעדאַקטירונג"
     },
     "unknownError": "שגיאה לא ידועה"
   }
