@@ -327,7 +327,7 @@ export default function FeedbackPage() {
                 size="icon"
                 className="min-h-11 min-w-11 text-white/80 hover:text-white hover:bg-white/15 rounded-xl"
                 onClick={() => navigate(createPageUrl("Library"))}
-                aria-label={t("common.back")}
+                aria-label={t("legal.back")}
               >
                 {isRTL ? (
                   <ArrowRight className="h-5 w-5" aria-hidden="true" />
