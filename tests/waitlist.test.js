@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   CONFIRM_TTL_MS,
+  PENDING_PURGE_TTL_MS,
   RESEND_COOLDOWN_MS,
   WAITLIST_MESSAGES,
   buildConfirmationEmail,
   createMemoryRateLimiter,
   createMemoryWaitlistStore,
+  deriveUnsubscribeToken,
   extractClientIp,
   generateToken,
   hashClientIp,
@@ -20,14 +22,26 @@ import {
 import signupHandler from '../api/waitlist/index.js';
 import confirmHandler from '../api/waitlist/confirm.js';
 import unsubscribeHandler from '../api/waitlist/unsubscribe.js';
+import cleanupHandler from '../api/cron/waitlist-cleanup.js';
+
+const TEST_ENV = {
+  WAITLIST_BASE_URL: 'https://www.sipurai.ai',
+  WAITLIST_RATE_LIMIT_SALT: 's1',
+  WAITLIST_TOKEN_SECRET: 'test-token-secret-32-chars-minimum-ok',
+};
 
 function mkRes() {
-  const r = { code: 200, body: null, headers: {}, ended: false };
+  const r = { code: 200, body: null, html: null, headers: {}, ended: false };
   r.status = (c) => { r.code = c; return r; };
   r.json = (b) => { r.body = b; return r; };
+  r.send = (h) => { r.html = h; r.ended = true; return r; };
   r.setHeader = (k, v) => { r.headers[k] = v; };
-  r.end = () => { r.ended = true; return r; };
+  r.end = (h) => { if (h !== undefined) r.html = h; r.ended = true; return r; };
   return r;
+}
+
+function extractTokenFromUrl(url) {
+  return new URL(url).searchParams.get('token');
 }
 
 describe('waitlist email validation & normalization', () => {
@@ -60,6 +74,16 @@ describe('waitlist token generation & hashing', () => {
     expect(h1).not.toContain(t1);
     expect(hashToken(t1)).toBe(h1);
   });
+
+  it('derives deterministic HMAC unsubscribe token per record and fails closed without secret', () => {
+    const a = deriveUnsubscribeToken('rec-1', TEST_ENV.WAITLIST_TOKEN_SECRET);
+    const b = deriveUnsubscribeToken('rec-1', TEST_ENV.WAITLIST_TOKEN_SECRET);
+    const c = deriveUnsubscribeToken('rec-2', TEST_ENV.WAITLIST_TOKEN_SECRET);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(a.length).toBeGreaterThanOrEqual(43);
+    expect(() => deriveUnsubscribeToken('rec-1', '')).toThrow(/WAITLIST_TOKEN_SECRET/);
+  });
 });
 
 describe('waitlist rate limiting without raw IP storage', () => {
@@ -82,7 +106,6 @@ describe('waitlist rate limiting without raw IP storage', () => {
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
 
-    // Ensure raw IP is never stored as a key
     for (const key of limiter._hits.keys()) {
       expect(key).not.toContain(rawIp);
     }
@@ -96,8 +119,8 @@ describe('waitlist rate limiting without raw IP storage', () => {
   });
 });
 
-describe('waitlist double opt-in flow, duplicates, uniform response & hard-delete unsubscribe', () => {
-  it('creates pending signup, sends RTL email with List-Unsubscribe, confirms, and hard-deletes on unsubscribe', async () => {
+describe('waitlist double opt-in flow, stable unsubscribe, uniform response & hard-delete', () => {
+  it('creates pending signup, sends RTL email without body unsubscribe link, keeps stable unsubscribe token across resend, confirms, and hard-deletes', async () => {
     let clock = Date.parse('2026-12-31T16:00:00.000Z');
     const store = createMemoryWaitlistStore();
     const sent = [];
@@ -113,7 +136,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: limiter,
-      env: { WAITLIST_BASE_URL: 'https://www.sipurai.ai', WAITLIST_RATE_LIMIT_SALT: 's1' },
+      env: TEST_ENV,
       now: () => clock,
       tokenGenerator,
     });
@@ -126,17 +149,21 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
     const row = store._rows[0];
     expect(row.email).toBe('parent@example.com');
     expect(row.status).toBe('pending');
+    expect(row.last_email_sent_at).toBe(new Date(clock).toISOString());
     expect(row.confirm_token_hash).toBe(hashToken(`tok_${'1'.padStart(40, 'a')}`));
-    expect(row.unsubscribe_token_hash).toBe(hashToken(`tok_${'2'.padStart(40, 'a')}`));
-    // Plaintext tokens are NOT stored in DB
     expect(row.confirm_token_hash).not.toContain('tok_');
-    expect(row.unsubscribe_token_hash).not.toContain('tok_');
 
-    // Verify email has RTL, confirm link, unsubscribe link, and List-Unsubscribe header
+    // First confirmation email has RTL, confirm link, List-Unsubscribe header, and NO clickable unsubscribe link in body
     expect(sent[0].html).toContain('dir="rtl"');
     expect(sent[0].html).toContain('/api/waitlist/confirm?token=');
-    expect(sent[0].html).toContain('/api/waitlist/unsubscribe?token=');
+    expect(sent[0].html).not.toContain('/api/waitlist/unsubscribe?token=');
+    expect(sent[0].text).not.toContain('/api/waitlist/unsubscribe?token=');
     expect(sent[0].headers['List-Unsubscribe']).toContain('/api/waitlist/unsubscribe?token=');
+    expect(sent[0].headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+
+    const firstUnsubUrl = sent[0].headers['List-Unsubscribe'].replace(/^<|>$/g, '');
+    const firstUnsubToken = extractTokenFromUrl(firstUnsubUrl);
+    expect(row.unsubscribe_token_hash).toBe(hashToken(firstUnsubToken));
 
     // Duplicate signup within 10-minute cooldown: uniform response, no extra email
     clock += 2 * 60 * 1000;
@@ -146,7 +173,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: limiter,
-      env: { WAITLIST_RATE_LIMIT_SALT: 's1' },
+      env: TEST_ENV,
       now: () => clock,
       tokenGenerator,
     });
@@ -154,7 +181,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
     expect(resDupSoon.body).toEqual(res1.body);
     expect(sendEmail).toHaveBeenCalledTimes(1);
 
-    // Duplicate signup AFTER 10-minute cooldown: rotates tokens & resends
+    // Duplicate signup AFTER 10-minute cooldown: rotates confirm token, keeps STABLE unsubscribe token
     clock += RESEND_COOLDOWN_MS + 1000;
     const resDupLater = await processWaitlistSignup({
       body: { email: 'parent@example.com' },
@@ -162,7 +189,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: limiter,
-      env: { WAITLIST_RATE_LIMIT_SALT: 's1' },
+      env: TEST_ENV,
       now: () => clock,
       tokenGenerator,
     });
@@ -170,13 +197,19 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
     expect(resDupLater.body).toEqual(res1.body);
     expect(sendEmail).toHaveBeenCalledTimes(2);
 
-    // Confirm with the newest token
-    const latestConfirmToken = `tok_${'3'.padStart(40, 'a')}`;
-    const latestUnsubToken = `tok_${'4'.padStart(40, 'a')}`;
+    const secondUnsubUrl = sent[1].headers['List-Unsubscribe'].replace(/^<|>$/g, '');
+    const secondUnsubToken = extractTokenFromUrl(secondUnsubUrl);
+    expect(secondUnsubToken).toBe(firstUnsubToken);
+
+    // Confirm with the newest confirm token
+    const latestConfirmToken = `tok_${'2'.padStart(40, 'a')}`;
     const conf = await processWaitlistConfirm({ store, token: latestConfirmToken, now: () => clock + 5000 });
     expect(conf).toEqual({ ok: true, state: 'confirmed' });
     expect(store._rows[0].status).toBe('confirmed');
-    expect(store._rows[0].confirm_token_hash).toBeNull();
+
+    // Second click on the same confirmation link still returns "confirmed", NOT error (QA #4)
+    const confSecond = await processWaitlistConfirm({ store, token: latestConfirmToken, now: () => clock + 60_000 });
+    expect(confSecond).toEqual({ ok: true, state: 'confirmed' });
 
     // Confirmed email re-signup: uniform response, zero extra emails
     const resConfirmedDup = await processWaitlistSignup({
@@ -185,7 +218,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: limiter,
-      env: { WAITLIST_RATE_LIMIT_SALT: 's1' },
+      env: TEST_ENV,
       now: () => clock + 10_000,
       tokenGenerator,
     });
@@ -193,10 +226,16 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
     expect(resConfirmedDup.body).toEqual(res1.body);
     expect(sendEmail).toHaveBeenCalledTimes(2);
 
-    // Unsubscribe = FULL HARD DELETE
-    const unsub = await processWaitlistUnsubscribe({ store, token: latestUnsubToken });
-    expect(unsub).toEqual({ ok: true, state: 'unsubscribed', deleted: true });
+    // Unsubscribe using the FIRST email's unsubscribe link still hard-deletes the row (QA #2)
+    const unsub = await processWaitlistUnsubscribe({ store, token: firstUnsubToken });
+    expect(unsub).toEqual({ ok: true, state: 'unsubscribed', deleted: true, code: 'deleted' });
     expect(store._rows).toHaveLength(0);
+
+    // Repeating unsubscribe when nothing exists does NOT claim success (QA #2)
+    const unsubAgain = await processWaitlistUnsubscribe({ store, token: firstUnsubToken });
+    expect(unsubAgain.ok).toBe(false);
+    expect(unsubAgain.deleted).toBe(false);
+    expect(unsubAgain.state).toBe('unsub-error');
 
     // Re-signing up after deletion starts fresh as pending with double opt-in
     const resRejoin = await processWaitlistSignup({
@@ -205,7 +244,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: limiter,
-      env: { WAITLIST_RATE_LIMIT_SALT: 's1' },
+      env: TEST_ENV,
       now: () => clock + 20_000,
       tokenGenerator,
     });
@@ -245,12 +284,29 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       store,
       sendEmail,
       rateLimiter: createMemoryRateLimiter(),
-      env: { RESEND_API_KEY: 're_test_dummy' },
+      env: { ...TEST_ENV, RESEND_API_KEY: 're_test_dummy' },
     });
     expect(res.http).toBe(200);
     expect(res.body).toEqual({ ok: true, message: WAITLIST_MESSAGES.uniformSuccess });
     expect(store._rows).toHaveLength(0);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('fails closed (503) when WAITLIST_TOKEN_SECRET is missing', async () => {
+    const store = createMemoryWaitlistStore();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await processWaitlistSignup({
+      body: { email: 'nosecret@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.10' } },
+      store,
+      sendEmail: vi.fn(),
+      rateLimiter: createMemoryRateLimiter(),
+      env: { RESEND_API_KEY: 're_test_dummy' },
+    });
+    errSpy.mockRestore();
+    expect(res.http).toBe(503);
+    expect(res.body.ok).toBe(false);
+    expect(store._rows).toHaveLength(0);
   });
 
   it('fails closed (503) when RESEND_API_KEY is missing and does not store fake success', async () => {
@@ -261,7 +317,7 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
       req: { headers: { 'x-forwarded-for': '198.51.100.10' } },
       store,
       rateLimiter: createMemoryRateLimiter(),
-      env: {},
+      env: { WAITLIST_TOKEN_SECRET: TEST_ENV.WAITLIST_TOKEN_SECRET },
     });
     errSpy.mockRestore();
     expect(res.http).toBe(503);
@@ -269,25 +325,138 @@ describe('waitlist double opt-in flow, duplicates, uniform response & hard-delet
     expect(store._rows).toHaveLength(0);
   });
 
-  it('rolls back newly inserted pending row if email send throws', async () => {
+  it('returns identical uniform response on email send failure for new and confirmed addresses and rolls back new row (QA #7)', async () => {
     const store = createMemoryWaitlistStore();
+    const confirmedRow = await store.insertPending({
+      email: 'already-confirmed@example.com',
+      confirmTokenHash: hashToken(generateToken(32)),
+      confirmExpiresAt: new Date(Date.now() + CONFIRM_TTL_MS).toISOString(),
+      unsubscribeTokenHash: hashToken(generateToken(32)),
+      lastEmailSentAt: new Date(Date.now() - 3600_000).toISOString(),
+    });
+    await store.markConfirmed(confirmedRow.id, new Date().toISOString());
+
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const res = await processWaitlistSignup({
+    const failingSend = async () => { throw new Error('Resend API error: HTTP 500'); };
+    const limiter = createMemoryRateLimiter({ maxRequests: 10 });
+
+    const resNew = await processWaitlistSignup({
       body: { email: 'failmail@example.com' },
       req: { headers: { 'x-forwarded-for': '198.51.100.11' } },
       store,
-      sendEmail: async () => { throw new Error('Resend API error: HTTP 500'); },
-      rateLimiter: createMemoryRateLimiter(),
-      env: {},
+      sendEmail: failingSend,
+      rateLimiter: limiter,
+      env: TEST_ENV,
+    });
+    const resConfirmed = await processWaitlistSignup({
+      body: { email: 'already-confirmed@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.12' } },
+      store,
+      sendEmail: failingSend,
+      rateLimiter: limiter,
+      env: TEST_ENV,
     });
     errSpy.mockRestore();
-    expect(res.http).toBe(503);
-    expect(res.body.ok).toBe(false);
-    expect(store._rows).toHaveLength(0);
+
+    expect(resNew.http).toBe(200);
+    expect(resNew.body).toEqual(resConfirmed.body);
+    expect(resNew.http).toBe(resConfirmed.http);
+    expect(store._rows).toHaveLength(1);
+    expect(store._rows[0].email).toBe('already-confirmed@example.com');
+  });
+
+  it('updates last_email_sent_at ONLY after successful send so retry after failed resend actually sends (QA #3)', async () => {
+    let clock = Date.parse('2026-12-31T16:00:00.000Z');
+    const store = createMemoryWaitlistStore();
+    const limiter = createMemoryRateLimiter({ maxRequests: 10, now: () => clock });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    let shouldFail = false;
+    const sendEmail = vi.fn(async () => {
+      if (shouldFail) throw new Error('Resend temporary 503');
+    });
+
+    await processWaitlistSignup({
+      body: { email: 'retry@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.20' } },
+      store,
+      sendEmail,
+      rateLimiter: limiter,
+      env: TEST_ENV,
+      now: () => clock,
+    });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const firstSentAt = store._rows[0].last_email_sent_at;
+    expect(firstSentAt).toBe(new Date(clock).toISOString());
+
+    clock += RESEND_COOLDOWN_MS + 1000;
+    shouldFail = true;
+    const failedRes = await processWaitlistSignup({
+      body: { email: 'retry@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.21' } },
+      store,
+      sendEmail,
+      rateLimiter: limiter,
+      env: TEST_ENV,
+      now: () => clock,
+    });
+    expect(failedRes.http).toBe(200);
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(store._rows[0].last_email_sent_at).toBe(firstSentAt);
+
+    clock += 5000;
+    shouldFail = false;
+    await processWaitlistSignup({
+      body: { email: 'retry@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.22' } },
+      store,
+      sendEmail,
+      rateLimiter: limiter,
+      env: TEST_ENV,
+      now: () => clock,
+    });
+    errSpy.mockRestore();
+    expect(sendEmail).toHaveBeenCalledTimes(3);
+    expect(store._rows[0].last_email_sent_at).toBe(new Date(clock).toISOString());
+  });
+
+  it('enforces global daily email cap uniformly before email lookup (QA #6)', async () => {
+    const clock = Date.parse('2026-12-31T16:00:00.000Z');
+    const store = createMemoryWaitlistStore();
+    const sendEmail = vi.fn(async () => {});
+    const limiter = createMemoryRateLimiter({ maxRequests: 20, now: () => clock });
+    const envWithCap = { ...TEST_ENV, WAITLIST_DAILY_EMAIL_CAP: '2' };
+
+    for (const addr of ['a@example.com', 'b@example.com']) {
+      const r = await processWaitlistSignup({
+        body: { email: addr },
+        req: { headers: { 'x-forwarded-for': '198.51.100.30' } },
+        store,
+        sendEmail,
+        rateLimiter: limiter,
+        env: envWithCap,
+        now: () => clock,
+      });
+      expect(r.http).toBe(200);
+    }
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+
+    const blocked = await processWaitlistSignup({
+      body: { email: 'c@example.com' },
+      req: { headers: { 'x-forwarded-for': '198.51.100.31' } },
+      store,
+      sendEmail,
+      rateLimiter: limiter,
+      env: envWithCap,
+      now: () => clock,
+    });
+    expect(blocked.http).toBe(429);
+    expect(blocked.body.code).toBe('daily_cap_reached');
+    expect(sendEmail).toHaveBeenCalledTimes(2);
   });
 });
 
-describe('waitlist HTTP handlers & Resend payload', () => {
+describe('waitlist HTTP handlers, scanner protection (QA #1), cron cleanup (QA #5) & Resend payload', () => {
   it('POST /api/waitlist fails closed (503) when Supabase env is missing', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = mkRes();
@@ -301,28 +470,176 @@ describe('waitlist HTTP handlers & Resend payload', () => {
     expect(res.body.ok).toBe(false);
   });
 
-  it('GET /api/waitlist/confirm and unsubscribe redirect to designed state URLs', async () => {
+  it('GET /confirm and GET /unsubscribe only render RTL confirmation pages without mutating DB; POST executes (QA #1)', async () => {
     const store = createMemoryWaitlistStore();
+    const recordId = '11111111-1111-4111-8111-111111111111';
     const cTok = generateToken(32);
-    const uTok = generateToken(32);
+    const uTok = deriveUnsubscribeToken(recordId, TEST_ENV.WAITLIST_TOKEN_SECRET);
     await store.insertPending({
-      email: 'redirect@example.com',
+      id: recordId,
+      email: 'scanner@example.com',
       confirmTokenHash: hashToken(cTok),
       confirmExpiresAt: new Date(Date.now() + CONFIRM_TTL_MS).toISOString(),
       unsubscribeTokenHash: hashToken(uTok),
       lastEmailSentAt: new Date().toISOString(),
     });
 
-    const resConfirm = mkRes();
-    await confirmHandler({ method: 'GET', query: { token: cTok } }, resConfirm, { store });
-    expect(resConfirm.code).toBe(302);
-    expect(resConfirm.headers.Location).toBe('/waitlist/?state=confirmed');
+    // Simulate an email security scanner prefetching BOTH GET URLs in order
+    const getConfirmRes = mkRes();
+    await confirmHandler({ method: 'GET', query: { token: cTok } }, getConfirmRes, { store });
+    expect(getConfirmRes.code).toBe(200);
+    expect(getConfirmRes.headers['Content-Type']).toContain('text/html');
+    expect(getConfirmRes.html).toContain('dir="rtl"');
+    expect(getConfirmRes.html).toContain('method="POST"');
+    expect(getConfirmRes.html).toContain('action="/api/waitlist/confirm"');
+    expect(store._rows).toHaveLength(1);
+    expect(store._rows[0].status).toBe('pending');
 
-    const resUnsub = mkRes();
-    await unsubscribeHandler({ method: 'GET', query: { token: uTok } }, resUnsub, { store });
-    expect(resUnsub.code).toBe(302);
-    expect(resUnsub.headers.Location).toBe('/waitlist/?state=unsubscribed');
+    const getUnsubRes = mkRes();
+    await unsubscribeHandler({ method: 'GET', query: { token: uTok } }, getUnsubRes, { store });
+    expect(getUnsubRes.code).toBe(200);
+    expect(getUnsubRes.headers['Content-Type']).toContain('text/html');
+    expect(getUnsubRes.html).toContain('dir="rtl"');
+    expect(getUnsubRes.html).toContain('method="POST"');
+    expect(getUnsubRes.html).toContain('action="/api/waitlist/unsubscribe"');
+    expect(store._rows).toHaveLength(1);
+    expect(store._rows[0].status).toBe('pending');
+
+    // Real user submits the confirmation button (POST)
+    const postConfirmRes = mkRes();
+    await confirmHandler(
+      { method: 'POST', body: { token: cTok, confirm: '1' }, headers: { accept: 'text/html' } },
+      postConfirmRes,
+      { store },
+    );
+    expect(postConfirmRes.code).toBe(303);
+    expect(postConfirmRes.headers.Location).toBe('/waitlist/?state=confirmed');
+    expect(store._rows[0].status).toBe('confirmed');
+
+    // Second POST confirmation click still redirects to confirmed (QA #4)
+    const postConfirmAgain = mkRes();
+    await confirmHandler(
+      { method: 'POST', body: { token: cTok, confirm: '1' }, headers: { accept: 'text/html' } },
+      postConfirmAgain,
+      { store },
+    );
+    expect(postConfirmAgain.code).toBe(303);
+    expect(postConfirmAgain.headers.Location).toBe('/waitlist/?state=confirmed');
+
+    // Real user clicks unsubscribe button (POST browser form)
+    const postUnsubRes = mkRes();
+    await unsubscribeHandler(
+      { method: 'POST', body: { token: uTok, confirm: '1' }, headers: { accept: 'text/html' } },
+      postUnsubRes,
+      { store },
+    );
+    expect(postUnsubRes.code).toBe(303);
+    expect(postUnsubRes.headers.Location).toBe('/waitlist/?state=unsubscribed');
     expect(store._rows).toHaveLength(0);
+
+    // Repeating POST browser form after deletion redirects to unsub-error, NOT unsubscribed (QA #2)
+    const postUnsubMissing = mkRes();
+    await unsubscribeHandler(
+      { method: 'POST', body: { token: uTok, confirm: '1' }, headers: { accept: 'text/html' } },
+      postUnsubMissing,
+      { store },
+    );
+    expect(postUnsubMissing.code).toBe(303);
+    expect(postUnsubMissing.headers.Location).toBe('/waitlist/?state=unsub-error');
+  });
+
+  it('supports RFC 8058 List-Unsubscribe-Post one-click POST and returns 404 when not found', async () => {
+    const store = createMemoryWaitlistStore();
+    const recordId = '22222222-2222-4222-8222-222222222222';
+    const uTok = deriveUnsubscribeToken(recordId, TEST_ENV.WAITLIST_TOKEN_SECRET);
+    await store.insertPending({
+      id: recordId,
+      email: 'oneclick@example.com',
+      confirmTokenHash: hashToken(generateToken(32)),
+      confirmExpiresAt: new Date(Date.now() + CONFIRM_TTL_MS).toISOString(),
+      unsubscribeTokenHash: hashToken(uTok),
+      lastEmailSentAt: new Date().toISOString(),
+    });
+
+    const res1 = mkRes();
+    await unsubscribeHandler(
+      {
+        method: 'POST',
+        query: { token: uTok },
+        body: 'List-Unsubscribe=One-Click',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      },
+      res1,
+      { store },
+    );
+    expect(res1.code).toBe(200);
+    expect(res1.body).toEqual({ ok: true, deleted: true });
+    expect(store._rows).toHaveLength(0);
+
+    const res2 = mkRes();
+    await unsubscribeHandler(
+      {
+        method: 'POST',
+        query: { token: uTok },
+        body: 'List-Unsubscribe=One-Click',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      },
+      res2,
+      { store },
+    );
+    expect(res2.code).toBe(404);
+    expect(res2.body).toEqual({ ok: false, deleted: false });
+  });
+
+  it('cron /api/cron/waitlist-cleanup requires CRON_SECRET and purges only pending rows older than 30 days (QA #5)', async () => {
+    const nowMs = Date.parse('2026-12-31T16:00:00.000Z');
+    const store = createMemoryWaitlistStore();
+
+    await store.insertPending({
+      email: 'old-pending@example.com',
+      confirmTokenHash: hashToken(generateToken(32)),
+      confirmExpiresAt: new Date(nowMs - 29 * 86400_000).toISOString(),
+      unsubscribeTokenHash: hashToken(generateToken(32)),
+      createdAt: new Date(nowMs - PENDING_PURGE_TTL_MS - 86400_000).toISOString(),
+    });
+    await store.insertPending({
+      email: 'fresh-pending@example.com',
+      confirmTokenHash: hashToken(generateToken(32)),
+      confirmExpiresAt: new Date(nowMs - 3 * 86400_000).toISOString(),
+      unsubscribeTokenHash: hashToken(generateToken(32)),
+      createdAt: new Date(nowMs - 5 * 86400_000).toISOString(),
+    });
+    const oldConfirmed = await store.insertPending({
+      email: 'old-confirmed@example.com',
+      confirmTokenHash: hashToken(generateToken(32)),
+      confirmExpiresAt: new Date(nowMs - 43 * 86400_000).toISOString(),
+      unsubscribeTokenHash: hashToken(generateToken(32)),
+      createdAt: new Date(nowMs - 45 * 86400_000).toISOString(),
+    });
+    await store.markConfirmed(oldConfirmed.id, new Date(nowMs - 44 * 86400_000).toISOString());
+
+    const unauth1 = mkRes();
+    await cleanupHandler({ method: 'GET', headers: {} }, unauth1, { store, env: { CRON_SECRET: 'cron-s3cr3t' }, now: () => nowMs });
+    expect(unauth1.code).toBe(401);
+
+    const unauth2 = mkRes();
+    await cleanupHandler({ method: 'GET', headers: { authorization: 'Bearer wrong' } }, unauth2, { store, env: { CRON_SECRET: 'cron-s3cr3t' }, now: () => nowMs });
+    expect(unauth2.code).toBe(401);
+
+    const unauth3 = mkRes();
+    await cleanupHandler({ method: 'GET', headers: { authorization: 'Bearer cron-s3cr3t' } }, unauth3, { store, env: {}, now: () => nowMs });
+    expect(unauth3.code).toBe(401);
+
+    const okRes = mkRes();
+    await cleanupHandler(
+      { method: 'GET', headers: { authorization: 'Bearer cron-s3cr3t' } },
+      okRes,
+      { store, env: { CRON_SECRET: 'cron-s3cr3t' }, now: () => nowMs },
+    );
+    expect(okRes.code).toBe(200);
+    expect(okRes.body.ok).toBe(true);
+    expect(okRes.body.deleted).toBe(1);
+    expect(store._rows.map((r) => r.email).sort()).toEqual(['fresh-pending@example.com', 'old-confirmed@example.com']);
   });
 
   it('sendResendEmail sends correct From, Reply-To, and List-Unsubscribe via mocked fetch', async () => {

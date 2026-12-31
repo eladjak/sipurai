@@ -43,6 +43,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS waitlist_signups_unsubscribe_token_uidx
 CREATE INDEX IF NOT EXISTS waitlist_signups_status_created_idx
   ON public.waitlist_signups (status, created_at);
 
+CREATE INDEX IF NOT EXISTS waitlist_signups_last_email_sent_idx
+  ON public.waitlist_signups (last_email_sent_at)
+  WHERE last_email_sent_at IS NOT NULL;
+
 -- Server-only access via service_role. RLS enabled with zero public policies.
 ALTER TABLE public.waitlist_signups ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.waitlist_signups FROM PUBLIC, anon, authenticated;

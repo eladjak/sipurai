@@ -1,9 +1,14 @@
-// GET/POST /api/waitlist/unsubscribe?token=... — permanently deletes the waitlist signup row.
+// GET /api/waitlist/unsubscribe?token=...  — renders confirmation button page (no deletion, safe for email scanners).
+// POST /api/waitlist/unsubscribe           — permanently deletes the waitlist signup row (supports browser form & RFC 8058 one-click).
 import {
   defaultWaitlistStore,
   getQueryToken,
+  isValidTokenFormat,
+  parseRequestBody,
   processWaitlistUnsubscribe,
   redirectWaitlistState,
+  renderUnsubscribeActionPage,
+  sendHtmlPage,
 } from '../_lib/waitlist.js';
 
 export default async function handler(req, res, overrides = {}) {
@@ -15,20 +20,36 @@ export default async function handler(req, res, overrides = {}) {
     return res.status(405).end();
   }
 
-  const token = getQueryToken(req) || (typeof req.body?.token === 'string' ? req.body.token : '');
+  if (req.method === 'GET') {
+    const token = getQueryToken(req);
+    if (!isValidTokenFormat(token)) {
+      return redirectWaitlistState(res, 'unsub-error', 302);
+    }
+    return sendHtmlPage(res, renderUnsubscribeActionPage(token), 200);
+  }
+
+  const bodyObj = parseRequestBody(req);
+  const token = (typeof bodyObj.token === 'string' && bodyObj.token) || getQueryToken(req);
+  const isOneClick =
+    bodyObj['List-Unsubscribe'] === 'One-Click' ||
+    (typeof req.body === 'string' && req.body.includes('List-Unsubscribe=One-Click'));
+  const accept = String(req.headers?.accept || req.headers?.Accept || '');
+  const isBrowserForm = !isOneClick && (bodyObj.confirm === '1' || accept.includes('text/html'));
+
   const env = overrides.env || process.env;
   try {
     const store = overrides.store || (await defaultWaitlistStore(env));
     const result = await processWaitlistUnsubscribe({ store, token });
-    if (req.method === 'POST') {
-      return res.status(result.ok ? 200 : 400).json({ ok: result.ok });
+    if (isBrowserForm) {
+      return redirectWaitlistState(res, result.state, 303);
     }
-    return redirectWaitlistState(res, result.state);
+    const status = result.ok ? 200 : (result.code === 'not_found' ? 404 : 400);
+    return res.status(status).json({ ok: result.ok, deleted: result.deleted });
   } catch (err) {
     console.error('[waitlist/unsubscribe] failed closed:', String(err?.message || 'error').slice(0, 80));
-    if (req.method === 'POST') {
-      return res.status(503).json({ ok: false });
+    if (isBrowserForm) {
+      return redirectWaitlistState(res, 'unsub-error', 303);
     }
-    return redirectWaitlistState(res, 'error');
+    return res.status(503).json({ ok: false });
   }
 }

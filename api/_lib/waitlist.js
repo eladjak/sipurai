@@ -3,12 +3,19 @@
  *
  * Security & privacy invariants:
  * - Only parent email is stored (no raw IP, no name, no phone, no child details).
- * - Confirm & unsubscribe tokens are 32 random bytes, stored ONLY as SHA-256 hex digests.
- * - POST /api/waitlist always returns the exact same 200 response for new, pending,
- *   confirmed, and honeypot submissions so existence of an address is never leaked.
- * - Unsubscribe permanently deletes the row from waitlist_signups.
- * - Fails closed (503) if Supabase service-role credentials or RESEND_API_KEY are missing.
- * - Logs never contain email addresses, tokens, or API keys.
+ * - Confirm tokens are 32 random bytes; unsubscribe tokens are stable HMAC-SHA256
+ *   derived from the record ID and WAITLIST_TOKEN_SECRET. Both are stored ONLY as
+ *   SHA-256 hex digests (never plaintext).
+ * - GET /api/waitlist/confirm and GET /api/waitlist/unsubscribe NEVER mutate state
+ *   (safe against email link scanners / prefetchers); mutations happen only on POST.
+ * - POST /api/waitlist returns the exact same 200 response for new, pending,
+ *   confirmed, honeypot, and transient send-failure cases so existence of an address
+ *   is never leaked.
+ * - Unsubscribe permanently deletes the row from waitlist_signups and never claims
+ *   success if no row was deleted.
+ * - Fails closed (503) if Supabase service-role credentials, RESEND_API_KEY, or
+ *   WAITLIST_TOKEN_SECRET are missing.
+ * - Logs never contain email addresses, tokens, or secrets.
  */
 import crypto from 'node:crypto';
 
@@ -16,6 +23,9 @@ export const CONFIRM_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
 export const RESEND_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 export const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 export const RATE_LIMIT_MAX_REQUESTS = 5;
+export const PENDING_PURGE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const DAILY_CAP_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const DEFAULT_DAILY_EMAIL_CAP = 80;
 export const DEFAULT_BASE_URL = 'https://www.sipurai.ai';
 export const DEFAULT_FROM_EMAIL = 'סיפוראי <hello@sipurai.ai>';
 export const DEFAULT_REPLY_TO = 'hello@sipurai.ai';
@@ -78,8 +88,43 @@ export function hashToken(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex');
 }
 
+export function getTokenSecret(env = process.env) {
+  const secret = typeof env?.WAITLIST_TOKEN_SECRET === 'string' ? env.WAITLIST_TOKEN_SECRET.trim() : '';
+  return secret || null;
+}
+
+export function deriveUnsubscribeToken(recordId, secret) {
+  if (!secret || typeof secret !== 'string' || !secret.trim()) {
+    throw new Error('WAITLIST_TOKEN_SECRET is not configured');
+  }
+  if (!recordId || typeof recordId !== 'string') {
+    throw new Error('recordId is required to derive unsubscribe token');
+  }
+  return crypto
+    .createHmac('sha256', secret.trim())
+    .update(`waitlist:unsubscribe:${recordId}`)
+    .digest('base64url');
+}
+
 export function isValidTokenFormat(token) {
   return typeof token === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(token);
+}
+
+export function getDailyEmailCap(env = process.env) {
+  const raw = env?.WAITLIST_DAILY_EMAIL_CAP;
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_DAILY_EMAIL_CAP;
+  const parsed = Number.parseInt(String(raw), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return DEFAULT_DAILY_EMAIL_CAP;
+  return parsed;
+}
+
+export function verifyCronSecret(authHeader, secret) {
+  if (!secret || typeof secret !== 'string') return false;
+  const match = /^Bearer\s+(.+)$/i.exec(String(authHeader || ''));
+  if (!match) return false;
+  const provided = Buffer.from(match[1]);
+  const expected = Buffer.from(secret);
+  return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
 }
 
 export function extractClientIp(req) {
@@ -136,6 +181,164 @@ export function getBaseUrl(env = process.env) {
   return String(raw).trim().replace(/\/+$/, '');
 }
 
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function renderActionConfirmationPage({
+  title,
+  eyebrow,
+  heading,
+  intro,
+  hint,
+  actionPath,
+  buttonLabel,
+  token,
+  badgeVariant = 'badge-violet',
+  badgeIconSvg,
+  secondaryHref = '/',
+  secondaryLabel = 'חזרה לאתר סיפוראי',
+}) {
+  const safeToken = escapeHtml(token);
+  const safeAction = escapeHtml(actionPath);
+  return `<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, noarchive">
+  <title>${escapeHtml(title)}</title>
+  <meta name="theme-color" content="#1e0b3a">
+  <link rel="icon" type="image/svg+xml" href="/icons/storybook-favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/waitlist/style.css">
+</head>
+<body>
+  <div class="sky-backdrop" aria-hidden="true">
+    <span class="sparkle sparkle-1">✦</span>
+    <span class="sparkle sparkle-2">✧</span>
+    <span class="sparkle sparkle-3">✦</span>
+    <span class="sparkle sparkle-4">✧</span>
+    <div class="glow glow-top"></div>
+    <div class="glow glow-bottom"></div>
+  </div>
+
+  <div class="page-shell">
+    <header class="brand-header">
+      <a href="/" class="brand-link" aria-label="חזרה לאתר סיפוראי">
+        <img src="/images/brand/storybook-emblem.webp" alt="" class="brand-emblem" width="44" height="44">
+        <img src="/images/brand/sipurai-he-light.svg" alt="סיפוראי" class="brand-wordmark" width="128" height="27">
+      </a>
+    </header>
+
+    <main class="card">
+      <div class="card-banner" aria-hidden="true">
+        <div class="banner-stars">
+          <span class="b-star b-star-1">✦</span>
+          <span class="b-star b-star-2">✧</span>
+          <span class="b-star b-star-3">✦</span>
+        </div>
+        <div class="banner-moon-book">
+          <svg viewBox="0 0 120 76" width="120" height="76" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="88" cy="22" r="13" fill="#fcd34d" opacity="0.95"/>
+            <circle cx="94" cy="19" r="11" fill="#231048"/>
+            <path d="M60 44c-10-8-24-11-38-9l-7 24c16-2 31 0 45 9 14-9 29-11 45-9l-7-24c-14-2-28 1-38 9Z" fill="#fffbf0" stroke="#fcd34d" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M60 44v24" stroke="#d49d58" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M31 44c7-1 14 0 21 4M89 44c-7-1-14 0-21 4" stroke="#d49d58" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+            <circle cx="34" cy="22" r="2.2" fill="#fde38a"/>
+            <circle cx="52" cy="14" r="1.6" fill="#cdbef0"/>
+            <circle cx="67" cy="24" r="2" fill="#fcd34d"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <section class="view is-active">
+          <div class="state-badge ${escapeHtml(badgeVariant)}" aria-hidden="true">
+            ${badgeIconSvg}
+          </div>
+          <p class="eyebrow">${escapeHtml(eyebrow)}</p>
+          <h1>${escapeHtml(heading)}</h1>
+          <p class="intro">${escapeHtml(intro)}</p>
+          <p class="hint">${escapeHtml(hint)}</p>
+
+          <form method="POST" action="${safeAction}" class="waitlist-form">
+            <input type="hidden" name="token" value="${safeToken}">
+            <input type="hidden" name="confirm" value="1">
+            <button type="submit" class="btn-primary">
+              <span class="btn-label">${escapeHtml(buttonLabel)}</span>
+              <span class="btn-arrow" aria-hidden="true">←</span>
+            </button>
+          </form>
+
+          <div class="actions">
+            <a href="${escapeHtml(secondaryHref)}" class="btn-secondary">${escapeHtml(secondaryLabel)}</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="page-footer">
+      <p>חלומות קטנים. סיפורים גדולים.</p>
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+export function renderConfirmActionPage(token) {
+  return renderActionConfirmationPage({
+    title: 'אישור הצטרפות לבטא של סיפוראי',
+    eyebrow: 'בטא סגורה · סיפוראי',
+    heading: 'לחיצה אחת להשלמת האישור',
+    intro: 'כדי להבטיח שרק אתם מאשרים את כתובת המייל שלכם (ולא סורק קישורים אוטומטי), לחצו על הכפתור למטה.',
+    hint: 'המייל ישמש רק לעדכונים על הבטא של סיפוראי, ואפשר להסיר את עצמכם בכל רגע.',
+    actionPath: '/api/waitlist/confirm',
+    buttonLabel: 'מאשרים הצטרפות לבטא',
+    token,
+    badgeVariant: 'badge-success',
+    badgeIconSvg: `<svg viewBox="0 0 48 48" width="32" height="32" fill="none">
+      <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="2.6"/>
+      <path d="M16 24.5l5.5 5.5 11-12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+  });
+}
+
+export function renderUnsubscribeActionPage(token) {
+  return renderActionConfirmationPage({
+    title: 'הסרה מרשימת ההמתנה של סיפוראי',
+    eyebrow: 'הסרה מרשימת ההמתנה · סיפוראי',
+    heading: 'להסיר את הכתובת מהרשימה?',
+    intro: 'לחיצה על הכפתור למטה תמחק לצמיתות את כתובת המייל שלכם מרשימת ההמתנה לבטא של סיפוראי.',
+    hint: 'אם הגעתם לכאן בטעות, אפשר פשוט לסגור את הדף והכתובת תישאר ברשימה.',
+    actionPath: '/api/waitlist/unsubscribe',
+    buttonLabel: 'כן, להסיר אותי מהרשימה',
+    token,
+    badgeVariant: 'badge-neutral',
+    badgeIconSvg: `<svg viewBox="0 0 48 48" width="32" height="32" fill="none">
+      <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="2.6"/>
+      <path d="M17 24h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>`,
+  });
+}
+
+export function sendHtmlPage(res, html, status = 200) {
+  res.setHeader?.('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader?.('Cache-Control', 'no-store');
+  res.setHeader?.('Referrer-Policy', 'no-referrer');
+  res.setHeader?.('X-Robots-Tag', 'noindex, noarchive');
+  const s = res.status(status);
+  if (typeof s.send === 'function') return s.send(html);
+  return s.end(html);
+}
+
 export function buildConfirmationEmail({
   baseUrl = DEFAULT_BASE_URL,
   confirmToken,
@@ -155,8 +358,7 @@ export function buildConfirmationEmail({
     confirmUrl,
     '',
     'הקישור בתוקף ל-48 שעות.',
-    'אם לא ביקשתם להירשם, אפשר פשוט להתעלם מהמייל הזה או להסיר את הכתובת מיד:',
-    unsubscribeUrl,
+    'אם לא ביקשתם להירשם, אפשר פשוט להתעלם מהמייל הזה — הכתובת לא תיכנס לרשימה ללא אישור.',
     '',
     'המייל ישמש רק לעדכונים על הבטא של סיפוראי. לשאלות או הסרה: hello@sipurai.ai',
     'סיפוראי',
@@ -204,9 +406,7 @@ export function buildConfirmationEmail({
               </p>
               <hr style="border:0;border-top:1px solid #ece6f5;margin:22px 0;">
               <p style="margin:0;font-size:12px;line-height:1.6;color:#6e6889;">
-                המייל ישמש רק לעדכונים על הבטא של סיפוראי. לא ביקשתם להירשם? אפשר להתעלם מהמייל הזה או
-                <a href="${unsubscribeUrl}" style="color:#6d28d9;text-decoration:underline;">להסיר את הכתובת מרשימת ההמתנה</a>
-                בכל רגע, או לכתוב ל־<a href="mailto:hello@sipurai.ai" style="color:#6d28d9;text-decoration:underline;">hello@sipurai.ai</a>.
+                המייל ישמש רק לעדכונים על הבטא של סיפוראי. לא ביקשתם להירשם? אפשר פשוט להתעלם מהמייל הזה — הכתובת לא תיכנס לרשימה ללא אישור. לשאלות או הסרה: <a href="mailto:hello@sipurai.ai" style="color:#6d28d9;text-decoration:underline;">hello@sipurai.ai</a>.
               </p>
             </td>
           </tr>
@@ -270,18 +470,19 @@ export async function sendResendEmail({
 
 export function createMemoryWaitlistStore() {
   const rows = [];
-  let seq = 1;
   return {
     _rows: rows,
     async findByEmail(email) {
       return rows.find((r) => r.email === email) || null;
     },
     async insertPending({
+      id,
       email,
       confirmTokenHash,
       confirmExpiresAt,
       unsubscribeTokenHash,
-      lastEmailSentAt,
+      lastEmailSentAt = null,
+      createdAt,
       locale = 'he',
       source = null,
     }) {
@@ -291,14 +492,14 @@ export function createMemoryWaitlistStore() {
         throw err;
       }
       const row = {
-        id: `mem-${seq++}`,
+        id: id || crypto.randomUUID(),
         email,
         status: 'pending',
         confirm_token_hash: confirmTokenHash,
         confirm_expires_at: confirmExpiresAt,
         unsubscribe_token_hash: unsubscribeTokenHash,
         last_email_sent_at: lastEmailSentAt,
-        created_at: lastEmailSentAt,
+        created_at: createdAt || lastEmailSentAt || new Date().toISOString(),
         confirmed_at: null,
         locale,
         source,
@@ -306,14 +507,23 @@ export function createMemoryWaitlistStore() {
       rows.push(row);
       return { ...row };
     },
-    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt, unsubscribeTokenHash, lastEmailSentAt }) {
+    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt }) {
       const row = rows.find((r) => r.id === id && r.status === 'pending');
       if (!row) return null;
       row.confirm_token_hash = confirmTokenHash;
       row.confirm_expires_at = confirmExpiresAt;
-      row.unsubscribe_token_hash = unsubscribeTokenHash;
+      return { ...row };
+    },
+    async markEmailSent(id, lastEmailSentAt) {
+      const row = rows.find((r) => r.id === id);
+      if (!row) return null;
       row.last_email_sent_at = lastEmailSentAt;
       return { ...row };
+    },
+    async countEmailsSentSince(sinceIso) {
+      const cutoffMs = Date.parse(sinceIso);
+      if (!Number.isFinite(cutoffMs)) return 0;
+      return rows.filter((r) => r.last_email_sent_at && Date.parse(r.last_email_sent_at) >= cutoffMs).length;
     },
     async deleteById(id) {
       const idx = rows.findIndex((r) => r.id === id);
@@ -331,7 +541,7 @@ export function createMemoryWaitlistStore() {
       if (!row) return null;
       row.status = 'confirmed';
       row.confirmed_at = confirmedAt;
-      row.confirm_token_hash = null;
+      // Keep confirm_token_hash so a second click on the confirm link still shows "confirmed".
       row.confirm_expires_at = null;
       return { ...row };
     },
@@ -342,6 +552,19 @@ export function createMemoryWaitlistStore() {
         return { deleted: true };
       }
       return { deleted: false };
+    },
+    async deleteExpiredPending(cutoffIso) {
+      const cutoffMs = Date.parse(cutoffIso);
+      if (!Number.isFinite(cutoffMs)) return { deleted: 0 };
+      let deleted = 0;
+      for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const r = rows[i];
+        if (r.status === 'pending' && Date.parse(r.created_at) < cutoffMs) {
+          rows.splice(i, 1);
+          deleted += 1;
+        }
+      }
+      return { deleted };
     },
   };
 }
@@ -358,26 +581,29 @@ export function createSupabaseWaitlistStore(db) {
       return data || null;
     },
     async insertPending({
+      id,
       email,
       confirmTokenHash,
       confirmExpiresAt,
       unsubscribeTokenHash,
-      lastEmailSentAt,
+      lastEmailSentAt = null,
       locale = 'he',
       source = null,
     }) {
+      const payload = {
+        email,
+        status: 'pending',
+        confirm_token_hash: confirmTokenHash,
+        confirm_expires_at: confirmExpiresAt,
+        unsubscribe_token_hash: unsubscribeTokenHash,
+        last_email_sent_at: lastEmailSentAt,
+        locale,
+        source,
+      };
+      if (id) payload.id = id;
       const { data, error } = await db
         .from('waitlist_signups')
-        .insert({
-          email,
-          status: 'pending',
-          confirm_token_hash: confirmTokenHash,
-          confirm_expires_at: confirmExpiresAt,
-          unsubscribe_token_hash: unsubscribeTokenHash,
-          last_email_sent_at: lastEmailSentAt,
-          locale,
-          source,
-        })
+        .insert(payload)
         .select('*')
         .single();
       if (error) {
@@ -387,14 +613,12 @@ export function createSupabaseWaitlistStore(db) {
       }
       return data;
     },
-    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt, unsubscribeTokenHash, lastEmailSentAt }) {
+    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt }) {
       const { data, error } = await db
         .from('waitlist_signups')
         .update({
           confirm_token_hash: confirmTokenHash,
           confirm_expires_at: confirmExpiresAt,
-          unsubscribe_token_hash: unsubscribeTokenHash,
-          last_email_sent_at: lastEmailSentAt,
         })
         .eq('id', id)
         .eq('status', 'pending')
@@ -402,6 +626,24 @@ export function createSupabaseWaitlistStore(db) {
         .maybeSingle();
       if (error) throw new Error(`waitlist update failed: ${error.code || 'db_error'}`);
       return data || null;
+    },
+    async markEmailSent(id, lastEmailSentAt) {
+      const { data, error } = await db
+        .from('waitlist_signups')
+        .update({ last_email_sent_at: lastEmailSentAt })
+        .eq('id', id)
+        .select('*')
+        .maybeSingle();
+      if (error) throw new Error(`waitlist sent-time update failed: ${error.code || 'db_error'}`);
+      return data || null;
+    },
+    async countEmailsSentSince(sinceIso) {
+      const { count, error } = await db
+        .from('waitlist_signups')
+        .select('id', { count: 'exact', head: true })
+        .gte('last_email_sent_at', sinceIso);
+      if (error) throw new Error(`waitlist daily count failed: ${error.code || 'db_error'}`);
+      return typeof count === 'number' ? count : 0;
     },
     async deleteById(id) {
       const { error } = await db.from('waitlist_signups').delete().eq('id', id);
@@ -423,7 +665,6 @@ export function createSupabaseWaitlistStore(db) {
         .update({
           status: 'confirmed',
           confirmed_at: confirmedAt,
-          confirm_token_hash: null,
           confirm_expires_at: null,
         })
         .eq('id', id)
@@ -440,6 +681,16 @@ export function createSupabaseWaitlistStore(db) {
         .select('id');
       if (error) throw new Error(`waitlist unsubscribe delete failed: ${error.code || 'db_error'}`);
       return { deleted: Array.isArray(data) && data.length > 0 };
+    },
+    async deleteExpiredPending(cutoffIso) {
+      const { data, error } = await db
+        .from('waitlist_signups')
+        .delete()
+        .eq('status', 'pending')
+        .lt('created_at', cutoffIso)
+        .select('id');
+      if (error) throw new Error(`waitlist cleanup delete failed: ${error.code || 'db_error'}`);
+      return { deleted: Array.isArray(data) ? data.length : 0 };
     },
   };
 }
@@ -492,7 +743,16 @@ export async function processWaitlistSignup({
     };
   }
 
-  // Fail closed before writing if default Resend sender lacks RESEND_API_KEY.
+  // Fail closed BEFORE looking up the email if required secrets are missing.
+  const tokenSecret = getTokenSecret(env);
+  if (!tokenSecret) {
+    console.error('[waitlist] WAITLIST_TOKEN_SECRET is not configured');
+    return {
+      http: 503,
+      body: { ok: false, code: 'service_unavailable', message: WAITLIST_MESSAGES.unavailable },
+    };
+  }
+
   if (!sendEmail && !env.RESEND_API_KEY) {
     console.error('[waitlist] email sender not configured (RESEND_API_KEY missing)');
     return {
@@ -501,9 +761,24 @@ export async function processWaitlistSignup({
     };
   }
 
-  const mailer = sendEmail || ((payload) => sendResendEmail({ env, ...payload }));
   const currentMs = now();
   const currentIso = new Date(currentMs).toISOString();
+
+  // Global daily email cap (checked BEFORE email lookup so existence is never leaked).
+  if (typeof store.countEmailsSentSince === 'function') {
+    const dailyCap = getDailyEmailCap(env);
+    const dayAgoIso = new Date(currentMs - DAILY_CAP_WINDOW_MS).toISOString();
+    const sentLast24h = await store.countEmailsSentSince(dayAgoIso);
+    if (sentLast24h >= dailyCap) {
+      return {
+        http: 429,
+        headers: { 'Retry-After': '3600' },
+        body: { ok: false, code: 'daily_cap_reached', message: WAITLIST_MESSAGES.rateLimited },
+      };
+    }
+  }
+
+  const mailer = sendEmail || ((payload) => sendResendEmail({ env, ...payload }));
   const expiresIso = new Date(currentMs + CONFIRM_TTL_MS).toISOString();
   const locale = sanitizeLocale(body?.locale);
   const source = sanitizeSource(body?.source);
@@ -512,16 +787,19 @@ export async function processWaitlistSignup({
   let existing = await store.findByEmail(email);
 
   if (!existing) {
+    const recordId = crypto.randomUUID();
     const confirmToken = tokenGenerator(32);
-    const unsubscribeToken = tokenGenerator(32);
+    const unsubscribeToken = deriveUnsubscribeToken(recordId, tokenSecret);
     let inserted;
     try {
       inserted = await store.insertPending({
+        id: recordId,
         email,
         confirmTokenHash: hashToken(confirmToken),
         confirmExpiresAt: expiresIso,
         unsubscribeTokenHash: hashToken(unsubscribeToken),
-        lastEmailSentAt: currentIso,
+        lastEmailSentAt: null,
+        createdAt: currentIso,
         locale,
         source,
       });
@@ -537,6 +815,7 @@ export async function processWaitlistSignup({
       const msg = buildConfirmationEmail({ baseUrl, confirmToken, unsubscribeToken });
       try {
         await mailer({ to: email, subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers });
+        await store.markEmailSent(inserted.id, currentIso);
       } catch (err) {
         console.error('[waitlist] confirmation email failed:', String(err?.message || 'send_error').slice(0, 80));
         try {
@@ -544,9 +823,10 @@ export async function processWaitlistSignup({
         } catch {
           console.error('[waitlist] rollback delete failed after email error');
         }
+        // Return the same uniform 200 response so send failures never reveal address existence.
         return {
-          http: 503,
-          body: { ok: false, code: 'email_send_failed', message: WAITLIST_MESSAGES.unavailable },
+          http: 200,
+          body: { ok: true, message: WAITLIST_MESSAGES.uniformSuccess },
         };
       }
       return {
@@ -565,30 +845,40 @@ export async function processWaitlistSignup({
   }
 
   if (existing?.status === 'pending') {
-    const lastSentMs = Date.parse(existing.last_email_sent_at || existing.created_at || 0);
+    const lastSentMs = existing.last_email_sent_at ? Date.parse(existing.last_email_sent_at) : NaN;
     const expiresMs = Date.parse(existing.confirm_expires_at || 0);
     const isExpired = !Number.isFinite(expiresMs) || expiresMs <= currentMs;
     const withinCooldown = Number.isFinite(lastSentMs) && currentMs - lastSentMs < RESEND_COOLDOWN_MS;
 
     if (!withinCooldown || isExpired) {
       const confirmToken = tokenGenerator(32);
-      const unsubscribeToken = tokenGenerator(32);
+      const unsubscribeToken = deriveUnsubscribeToken(existing.id, tokenSecret);
       const msg = buildConfirmationEmail({ baseUrl, confirmToken, unsubscribeToken });
+      const prevConfirmHash = existing.confirm_token_hash;
+      const prevExpiresAt = existing.confirm_expires_at;
 
       await store.updatePendingTokens(existing.id, {
         confirmTokenHash: hashToken(confirmToken),
         confirmExpiresAt: expiresIso,
-        unsubscribeTokenHash: hashToken(unsubscribeToken),
-        lastEmailSentAt: currentIso,
       });
 
       try {
         await mailer({ to: email, subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers });
+        await store.markEmailSent(existing.id, currentIso);
       } catch (err) {
         console.error('[waitlist] resend confirmation email failed:', String(err?.message || 'send_error').slice(0, 80));
+        try {
+          await store.updatePendingTokens(existing.id, {
+            confirmTokenHash: prevConfirmHash,
+            confirmExpiresAt: prevExpiresAt,
+          });
+        } catch {
+          console.error('[waitlist] restore previous confirm token failed after email error');
+        }
+        // Return the same uniform 200 response so send failures never reveal address existence.
         return {
-          http: 503,
-          body: { ok: false, code: 'email_send_failed', message: WAITLIST_MESSAGES.unavailable },
+          http: 200,
+          body: { ok: true, message: WAITLIST_MESSAGES.uniformSuccess },
         };
       }
     }
@@ -621,10 +911,19 @@ export async function processWaitlistConfirm({ store, token, now = () => Date.no
 
 export async function processWaitlistUnsubscribe({ store, token }) {
   if (!isValidTokenFormat(token)) {
-    return { ok: false, state: 'error', deleted: false };
+    return { ok: false, state: 'unsub-error', deleted: false, code: 'invalid_token' };
   }
   const { deleted } = await store.deleteByUnsubscribeTokenHash(hashToken(token));
-  return { ok: true, state: 'unsubscribed', deleted };
+  if (!deleted) {
+    return { ok: false, state: 'unsub-error', deleted: false, code: 'not_found' };
+  }
+  return { ok: true, state: 'unsubscribed', deleted: true, code: 'deleted' };
+}
+
+export async function processWaitlistCleanup({ store, now = () => Date.now() }) {
+  const cutoffIso = new Date(now() - PENDING_PURGE_TTL_MS).toISOString();
+  const { deleted } = await store.deleteExpiredPending(cutoffIso);
+  return { ok: true, deleted, cutoffIso };
 }
 
 export function getQueryToken(req) {
@@ -640,10 +939,34 @@ export function getQueryToken(req) {
   return '';
 }
 
-export function redirectWaitlistState(res, state) {
+export function parseRequestBody(req) {
+  const raw = req?.body;
+  if (!raw) return {};
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return {};
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+    try {
+      return Object.fromEntries(new URLSearchParams(trimmed).entries());
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+export function redirectWaitlistState(res, state, status = 302) {
   const safeState = encodeURIComponent(state);
   res.setHeader?.('Cache-Control', 'no-store');
   res.setHeader?.('Referrer-Policy', 'no-referrer');
   res.setHeader?.('Location', `/waitlist/?state=${safeState}`);
-  return res.status(302).end();
+  return res.status(status).end();
 }

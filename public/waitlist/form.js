@@ -1,5 +1,5 @@
 (() => {
-  const VALID_STATES = new Set(['form', 'check-email', 'confirmed', 'unsubscribed', 'expired', 'error']);
+  const VALID_STATES = new Set(['form', 'check-email', 'confirmed', 'unsubscribed', 'unsub-error', 'expired', 'error']);
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const views = Array.from(document.querySelectorAll('[data-view]'));
