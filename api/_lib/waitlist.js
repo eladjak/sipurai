@@ -21,6 +21,7 @@ import crypto from 'node:crypto';
 
 export const CONFIRM_TTL_MS = 48 * 60 * 60 * 1000; // 48 hours
 export const RESEND_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
+export const SEND_IN_FLIGHT_TTL_MS = 2 * 60 * 1000; // 2 minutes
 export const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 export const RATE_LIMIT_MAX_REQUESTS = 5;
 export const PENDING_PURGE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -116,6 +117,24 @@ export function getDailyEmailCap(env = process.env) {
   const parsed = Number.parseInt(String(raw), 10);
   if (!Number.isFinite(parsed) || parsed < 1) return DEFAULT_DAILY_EMAIL_CAP;
   return parsed;
+}
+
+export function getUtcDayKey(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export function extractSafeErrorCode(err) {
+  if (typeof err?.code === 'string' && /^[a-z0-9_:-]{1,48}$/i.test(err.code)) {
+    return err.code;
+  }
+  if (Number.isInteger(err?.status) && err.status >= 100 && err.status <= 599) {
+    return `http_${err.status}`;
+  }
+  const statusMatch = /\bHTTP\s+(\d{3})\b/i.exec(String(err?.message || ''));
+  if (statusMatch) {
+    return `resend_http_${statusMatch[1]}`;
+  }
+  return 'send_error';
 }
 
 export function verifyCronSecret(authHeader, secret) {
@@ -360,7 +379,9 @@ export function buildConfirmationEmail({
     'הקישור בתוקף ל-48 שעות.',
     'אם לא ביקשתם להירשם, אפשר פשוט להתעלם מהמייל הזה — הכתובת לא תיכנס לרשימה ללא אישור.',
     '',
-    'המייל ישמש רק לעדכונים על הבטא של סיפוראי. לשאלות או הסרה: hello@sipurai.ai',
+    `להסרה מהרשימה: ${unsubscribeUrl}`,
+    '',
+    'המייל ישמש רק לעדכונים על הבטא של סיפוראי. לשאלות: hello@sipurai.ai',
     'סיפוראי',
   ].join('\n');
 
@@ -405,8 +426,11 @@ export function buildConfirmationEmail({
                 <a href="${confirmUrl}" style="color:#6d28d9;text-decoration:underline;">${confirmUrl}</a>
               </p>
               <hr style="border:0;border-top:1px solid #ece6f5;margin:22px 0;">
+              <p style="margin:0 0 10px;font-size:12px;line-height:1.6;color:#6e6889;">
+                המייל ישמש רק לעדכונים על הבטא של סיפוראי. לא ביקשתם להירשם? אפשר פשוט להתעלם מהמייל הזה — הכתובת לא תיכנס לרשימה ללא אישור. לשאלות: <a href="mailto:hello@sipurai.ai" style="color:#6d28d9;text-decoration:underline;">hello@sipurai.ai</a>.
+              </p>
               <p style="margin:0;font-size:12px;line-height:1.6;color:#6e6889;">
-                המייל ישמש רק לעדכונים על הבטא של סיפוראי. לא ביקשתם להירשם? אפשר פשוט להתעלם מהמייל הזה — הכתובת לא תיכנס לרשימה ללא אישור. לשאלות או הסרה: <a href="mailto:hello@sipurai.ai" style="color:#6d28d9;text-decoration:underline;">hello@sipurai.ai</a>.
+                להסרה מהרשימה: <a href="${unsubscribeUrl}" target="_blank" rel="noopener noreferrer" style="color:#6d28d9;text-decoration:underline;word-break:break-all;">${unsubscribeUrl}</a>
               </p>
             </td>
           </tr>
@@ -463,17 +487,23 @@ export async function sendResendEmail({
     }),
   });
   if (!res.ok) {
-    throw new Error(`Resend API error: HTTP ${res.status}`);
+    const err = new Error(`Resend API error: HTTP ${res.status}`);
+    err.code = `resend_http_${res.status}`;
+    err.status = res.status;
+    throw err;
   }
   return { ok: true };
 }
 
 export function createMemoryWaitlistStore() {
   const rows = [];
+  const dailyCounts = new Map();
   return {
     _rows: rows,
+    _dailyCounts: dailyCounts,
     async findByEmail(email) {
-      return rows.find((r) => r.email === email) || null;
+      const row = rows.find((r) => r.email === email);
+      return row ? { ...row } : null;
     },
     async insertPending({
       id,
@@ -482,6 +512,7 @@ export function createMemoryWaitlistStore() {
       confirmExpiresAt,
       unsubscribeTokenHash,
       lastEmailSentAt = null,
+      sendingStartedAt = null,
       createdAt,
       locale = 'he',
       source = null,
@@ -499,6 +530,7 @@ export function createMemoryWaitlistStore() {
         confirm_expires_at: confirmExpiresAt,
         unsubscribe_token_hash: unsubscribeTokenHash,
         last_email_sent_at: lastEmailSentAt,
+        sending_started_at: sendingStartedAt,
         created_at: createdAt || lastEmailSentAt || new Date().toISOString(),
         confirmed_at: null,
         locale,
@@ -507,23 +539,68 @@ export function createMemoryWaitlistStore() {
       rows.push(row);
       return { ...row };
     },
-    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt }) {
+    async claimPendingSend(
+      id,
+      {
+        confirmTokenHash,
+        confirmExpiresAt,
+        sendingStartedAt,
+        cooldownCutoffIso,
+        lockCutoffIso,
+        currentIso,
+      },
+    ) {
+      const row = rows.find((r) => r.id === id && r.status === 'pending');
+      if (!row) return false;
+      const lockCutoffMs = Date.parse(lockCutoffIso);
+      const cooldownCutoffMs = Date.parse(cooldownCutoffIso);
+      const nowMs = Date.parse(currentIso);
+      const inFlightMs = row.sending_started_at ? Date.parse(row.sending_started_at) : NaN;
+      if (Number.isFinite(inFlightMs) && inFlightMs > lockCutoffMs) {
+        return false;
+      }
+      const lastSentMs = row.last_email_sent_at ? Date.parse(row.last_email_sent_at) : NaN;
+      const expiresMs = row.confirm_expires_at ? Date.parse(row.confirm_expires_at) : NaN;
+      const eligible =
+        !Number.isFinite(lastSentMs)
+        || lastSentMs <= cooldownCutoffMs
+        || !Number.isFinite(expiresMs)
+        || expiresMs <= nowMs;
+      if (!eligible) return false;
+      row.confirm_token_hash = confirmTokenHash;
+      row.confirm_expires_at = confirmExpiresAt;
+      row.sending_started_at = sendingStartedAt;
+      return true;
+    },
+    async releasePendingSend(id, { confirmTokenHash, confirmExpiresAt }) {
       const row = rows.find((r) => r.id === id && r.status === 'pending');
       if (!row) return null;
       row.confirm_token_hash = confirmTokenHash;
       row.confirm_expires_at = confirmExpiresAt;
+      row.sending_started_at = null;
+      return { ...row };
+    },
+    async clearSendInFlight(id) {
+      const row = rows.find((r) => r.id === id);
+      if (!row) return null;
+      row.sending_started_at = null;
       return { ...row };
     },
     async markEmailSent(id, lastEmailSentAt) {
       const row = rows.find((r) => r.id === id);
       if (!row) return null;
       row.last_email_sent_at = lastEmailSentAt;
+      row.sending_started_at = null;
       return { ...row };
     },
-    async countEmailsSentSince(sinceIso) {
-      const cutoffMs = Date.parse(sinceIso);
-      if (!Number.isFinite(cutoffMs)) return 0;
-      return rows.filter((r) => r.last_email_sent_at && Date.parse(r.last_email_sent_at) >= cutoffMs).length;
+    async getDailyEmailCount(dayUtc) {
+      return dailyCounts.get(dayUtc) || 0;
+    },
+    async claimDailyEmailSlot(dayUtc, cap) {
+      const current = dailyCounts.get(dayUtc) || 0;
+      if (current >= cap) return false;
+      dailyCounts.set(dayUtc, current + 1);
+      return true;
     },
     async deleteById(id) {
       const idx = rows.findIndex((r) => r.id === id);
@@ -587,6 +664,7 @@ export function createSupabaseWaitlistStore(db) {
       confirmExpiresAt,
       unsubscribeTokenHash,
       lastEmailSentAt = null,
+      sendingStartedAt = null,
       locale = 'he',
       source = null,
     }) {
@@ -597,6 +675,7 @@ export function createSupabaseWaitlistStore(db) {
         confirm_expires_at: confirmExpiresAt,
         unsubscribe_token_hash: unsubscribeTokenHash,
         last_email_sent_at: lastEmailSentAt,
+        sending_started_at: sendingStartedAt,
         locale,
         source,
       };
@@ -613,37 +692,79 @@ export function createSupabaseWaitlistStore(db) {
       }
       return data;
     },
-    async updatePendingTokens(id, { confirmTokenHash, confirmExpiresAt }) {
+    async claimPendingSend(
+      id,
+      {
+        confirmTokenHash,
+        confirmExpiresAt,
+        sendingStartedAt,
+        cooldownCutoffIso,
+        lockCutoffIso,
+        currentIso,
+      },
+    ) {
+      const { data, error } = await db.rpc('waitlist_claim_pending_send', {
+        p_id: id,
+        p_confirm_token_hash: confirmTokenHash,
+        p_confirm_expires_at: confirmExpiresAt,
+        p_now: sendingStartedAt || currentIso,
+        p_cooldown_cutoff: cooldownCutoffIso,
+        p_lock_cutoff: lockCutoffIso,
+      });
+      if (error) throw new Error(`waitlist claim pending send failed: ${error.code || 'db_error'}`);
+      return data === true;
+    },
+    async releasePendingSend(id, { confirmTokenHash, confirmExpiresAt }) {
       const { data, error } = await db
         .from('waitlist_signups')
         .update({
           confirm_token_hash: confirmTokenHash,
           confirm_expires_at: confirmExpiresAt,
+          sending_started_at: null,
         })
         .eq('id', id)
         .eq('status', 'pending')
         .select('*')
         .maybeSingle();
-      if (error) throw new Error(`waitlist update failed: ${error.code || 'db_error'}`);
+      if (error) throw new Error(`waitlist release pending send failed: ${error.code || 'db_error'}`);
+      return data || null;
+    },
+    async clearSendInFlight(id) {
+      const { data, error } = await db
+        .from('waitlist_signups')
+        .update({ sending_started_at: null })
+        .eq('id', id)
+        .select('*')
+        .maybeSingle();
+      if (error) throw new Error(`waitlist clear send lock failed: ${error.code || 'db_error'}`);
       return data || null;
     },
     async markEmailSent(id, lastEmailSentAt) {
       const { data, error } = await db
         .from('waitlist_signups')
-        .update({ last_email_sent_at: lastEmailSentAt })
+        .update({ last_email_sent_at: lastEmailSentAt, sending_started_at: null })
         .eq('id', id)
         .select('*')
         .maybeSingle();
       if (error) throw new Error(`waitlist sent-time update failed: ${error.code || 'db_error'}`);
       return data || null;
     },
-    async countEmailsSentSince(sinceIso) {
-      const { count, error } = await db
-        .from('waitlist_signups')
-        .select('id', { count: 'exact', head: true })
-        .gte('last_email_sent_at', sinceIso);
+    async getDailyEmailCount(dayUtc) {
+      const { data, error } = await db
+        .from('waitlist_daily_email_counts')
+        .select('sent_count')
+        .eq('day_utc', dayUtc)
+        .maybeSingle();
       if (error) throw new Error(`waitlist daily count failed: ${error.code || 'db_error'}`);
-      return typeof count === 'number' ? count : 0;
+      return typeof data?.sent_count === 'number' ? data.sent_count : 0;
+    },
+    async claimDailyEmailSlot(dayUtc, cap) {
+      const { data, error } = await db.rpc('waitlist_claim_daily_email_slot', {
+        p_day: dayUtc,
+        p_cap: cap,
+      });
+      if (error) throw new Error(`waitlist daily slot claim failed: ${error.code || 'db_error'}`);
+      return data === true;
     },
     async deleteById(id) {
       const { error } = await db.from('waitlist_signups').delete().eq('id', id);
@@ -763,13 +884,13 @@ export async function processWaitlistSignup({
 
   const currentMs = now();
   const currentIso = new Date(currentMs).toISOString();
+  const dailyCap = getDailyEmailCap(env);
+  const dayUtc = getUtcDayKey(currentMs);
 
-  // Global daily email cap (checked BEFORE email lookup so existence is never leaked).
-  if (typeof store.countEmailsSentSince === 'function') {
-    const dailyCap = getDailyEmailCap(env);
-    const dayAgoIso = new Date(currentMs - DAILY_CAP_WINDOW_MS).toISOString();
-    const sentLast24h = await store.countEmailsSentSince(dayAgoIso);
-    if (sentLast24h >= dailyCap) {
+  // Global daily email cap pre-check BEFORE email lookup so existence is never leaked.
+  if (typeof store.getDailyEmailCount === 'function') {
+    const sentToday = await store.getDailyEmailCount(dayUtc);
+    if (sentToday >= dailyCap) {
       return {
         http: 429,
         headers: { 'Retry-After': '3600' },
@@ -799,6 +920,7 @@ export async function processWaitlistSignup({
         confirmExpiresAt: expiresIso,
         unsubscribeTokenHash: hashToken(unsubscribeToken),
         lastEmailSentAt: null,
+        sendingStartedAt: currentIso,
         createdAt: currentIso,
         locale,
         source,
@@ -812,16 +934,33 @@ export async function processWaitlistSignup({
     }
 
     if (inserted) {
+      if (typeof store.claimDailyEmailSlot === 'function') {
+        const slotClaimed = await store.claimDailyEmailSlot(dayUtc, dailyCap);
+        if (!slotClaimed) {
+          try {
+            await store.clearSendInFlight?.(inserted.id);
+          } catch {
+            console.error('[waitlist] clear_send_lock_failed');
+          }
+          return {
+            http: 429,
+            headers: { 'Retry-After': '3600' },
+            body: { ok: false, code: 'daily_cap_reached', message: WAITLIST_MESSAGES.rateLimited },
+          };
+        }
+      }
+
       const msg = buildConfirmationEmail({ baseUrl, confirmToken, unsubscribeToken });
       try {
         await mailer({ to: email, subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers });
         await store.markEmailSent(inserted.id, currentIso);
       } catch (err) {
-        console.error('[waitlist] confirmation email failed:', String(err?.message || 'send_error').slice(0, 80));
+        // Log error code only (never email, token, or secret); keep row pending so resend works.
+        console.error('[waitlist] confirmation_email_failed', extractSafeErrorCode(err));
         try {
-          await store.deleteById(inserted.id);
+          await store.clearSendInFlight?.(inserted.id);
         } catch {
-          console.error('[waitlist] rollback delete failed after email error');
+          console.error('[waitlist] clear_send_lock_failed');
         }
         // Return the same uniform 200 response so send failures never reveal address existence.
         return {
@@ -846,34 +985,69 @@ export async function processWaitlistSignup({
 
   if (existing?.status === 'pending') {
     const lastSentMs = existing.last_email_sent_at ? Date.parse(existing.last_email_sent_at) : NaN;
+    const sendingStartedMs = existing.sending_started_at ? Date.parse(existing.sending_started_at) : NaN;
     const expiresMs = Date.parse(existing.confirm_expires_at || 0);
     const isExpired = !Number.isFinite(expiresMs) || expiresMs <= currentMs;
     const withinCooldown = Number.isFinite(lastSentMs) && currentMs - lastSentMs < RESEND_COOLDOWN_MS;
+    const isInFlight = Number.isFinite(sendingStartedMs) && currentMs - sendingStartedMs < SEND_IN_FLIGHT_TTL_MS;
 
-    if (!withinCooldown || isExpired) {
+    if (!isInFlight && (!withinCooldown || isExpired)) {
       const confirmToken = tokenGenerator(32);
       const unsubscribeToken = deriveUnsubscribeToken(existing.id, tokenSecret);
-      const msg = buildConfirmationEmail({ baseUrl, confirmToken, unsubscribeToken });
       const prevConfirmHash = existing.confirm_token_hash;
       const prevExpiresAt = existing.confirm_expires_at;
+      const cooldownCutoffIso = new Date(currentMs - RESEND_COOLDOWN_MS).toISOString();
+      const lockCutoffIso = new Date(currentMs - SEND_IN_FLIGHT_TTL_MS).toISOString();
 
-      await store.updatePendingTokens(existing.id, {
+      const claimedSend = await store.claimPendingSend(existing.id, {
         confirmTokenHash: hashToken(confirmToken),
         confirmExpiresAt: expiresIso,
+        sendingStartedAt: currentIso,
+        cooldownCutoffIso,
+        lockCutoffIso,
+        currentIso,
       });
 
+      if (!claimedSend) {
+        return {
+          http: 200,
+          body: { ok: true, message: WAITLIST_MESSAGES.uniformSuccess },
+        };
+      }
+
+      if (typeof store.claimDailyEmailSlot === 'function') {
+        const slotClaimed = await store.claimDailyEmailSlot(dayUtc, dailyCap);
+        if (!slotClaimed) {
+          try {
+            await store.releasePendingSend(existing.id, {
+              confirmTokenHash: prevConfirmHash,
+              confirmExpiresAt: prevExpiresAt,
+            });
+          } catch {
+            console.error('[waitlist] release_pending_send_failed');
+          }
+          return {
+            http: 429,
+            headers: { 'Retry-After': '3600' },
+            body: { ok: false, code: 'daily_cap_reached', message: WAITLIST_MESSAGES.rateLimited },
+          };
+        }
+      }
+
+      const msg = buildConfirmationEmail({ baseUrl, confirmToken, unsubscribeToken });
       try {
         await mailer({ to: email, subject: msg.subject, html: msg.html, text: msg.text, headers: msg.headers });
         await store.markEmailSent(existing.id, currentIso);
       } catch (err) {
-        console.error('[waitlist] resend confirmation email failed:', String(err?.message || 'send_error').slice(0, 80));
+        // Log error code only (never email, token, or secret).
+        console.error('[waitlist] resend_confirmation_email_failed', extractSafeErrorCode(err));
         try {
-          await store.updatePendingTokens(existing.id, {
+          await store.releasePendingSend(existing.id, {
             confirmTokenHash: prevConfirmHash,
             confirmExpiresAt: prevExpiresAt,
           });
         } catch {
-          console.error('[waitlist] restore previous confirm token failed after email error');
+          console.error('[waitlist] release_pending_send_failed');
         }
         // Return the same uniform 200 response so send failures never reveal address existence.
         return {

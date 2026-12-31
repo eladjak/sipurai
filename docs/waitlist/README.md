@@ -10,7 +10,7 @@
 - `api/waitlist/confirm.js` — `GET` מציג דף אישור עם כפתור (בלי לשנות מצב); `POST` מאשר ומפנה ל־`/waitlist/?state=confirmed|expired|error`
 - `api/waitlist/unsubscribe.js` — `GET` מציג דף אישור הסרה עם כפתור (בלי למחוק); `POST` מוחק לצמיתות (תומך בטופס דפדפן וב־`List-Unsubscribe-Post: List-Unsubscribe=One-Click`)
 - `api/cron/waitlist-cleanup.js` — cron יומי מוגן ב־`Authorization: Bearer <CRON_SECRET>` המוחק רשומות `pending` מעל 30 יום
-- `migrations/20261231_waitlist_signups.sql` ו־`migrations/rollbacks/20261231_waitlist_signups.rollback.sql` — מיגרציה ו־rollback לטבלת `public.waitlist_signups`
+- `migrations/20261231_waitlist_signups.sql` ו־`migrations/rollbacks/20261231_waitlist_signups.rollback.sql` — מיגרציה ו־rollback לטבלאות `public.waitlist_signups` ו־`public.waitlist_daily_email_counts` ולפונקציות האטומיות `waitlist_claim_daily_email_slot` ו־`waitlist_claim_pending_send` (עם RLS וללא policies, הרשאות `service_role` בלבד)
 - `vercel.json` — שני rewrites מפורשים ל־`/waitlist` ו־`/waitlist/` לפני ה־rewrite הכללי `/(.*) -> /index.html`, ו־cron יומי ל־`/api/cron/waitlist-cleanup`
 - `tests/waitlist.test.js` — בדיקות יחידה (vitest, mocks בלבד, כתובות `@example.com` בלבד)
 
@@ -23,7 +23,7 @@
 | `SUPABASE_URL` (או `VITE_SUPABASE_URL`) | חובה | כתובת פרויקט ה־Supabase הקיים של סיפוראי |
 | `SUPABASE_SERVICE_ROLE_KEY` | חובה | מפתח service role בצד השרת בלבד (נכשל סגור 503 אם חסר) |
 | `RESEND_API_KEY` | חובה | מפתח שליחה ב־Resend (נכשל סגור 503 אם חסר) |
-| `WAITLIST_TOKEN_SECRET` | חובה | סוד שרת לגזירת טוקן הסרה יציב ב־HMAC-SHA256 לכל רשומה (נכשל סגור 503 אם חסר) |
+| `WAITLIST_TOKEN_SECRET` | חובה | סוד שרת לגזירת טוקן הסרה יציב ב־HMAC-SHA256 לכל רשומה (נכשל סגור 503 אם חסר). **אין להחליף אחרי עלייה לאוויר** — החלפתו תשבור קישורי הסרה קיימים |
 | `CRON_SECRET` | חובה ל־cron | סוד Bearer להפעלת `api/cron/waitlist-cleanup` (נכשל סגור 401 אם חסר) |
 | `WAITLIST_DAILY_EMAIL_CAP` | אופציונלי | תקרה יומית כוללת למיילי אישור (ברירת מחדל: `80`, שומר מרווח מתחת למכסת 100 ביום ב־Resend) |
 | `WAITLIST_RATE_LIMIT_SALT` | מומלץ | מלח אקראי ל־HMAC-SHA256 של כתובת ה־IP בהגבלת הקצב |
@@ -31,12 +31,17 @@
 | `WAITLIST_FROM_EMAIL` | אופציונלי | שולח (ברירת מחדל: `סיפוראי <hello@sipurai.ai>`) |
 | `WAITLIST_REPLY_TO` | אופציונלי | כתובת תגובה (ברירת מחדל: `hello@sipurai.ai`) |
 
+> **אזהרה חשובה לגבי `WAITLIST_TOKEN_SECRET`:** אסור להחליף את הערך של `WAITLIST_TOKEN_SECRET` אחרי העלייה לאוויר. טוקן ההסרה של כל נרשם נגזר ב־HMAC-SHA256 ממזהה הרשומה והסוד הזה, ונשמר במסד כ־SHA-256 בלבד; החלפת הסוד תגרום לכך שקישורי הסרה קיימים (וכן קישורי הסרה במיילים חוזרים לרשומות קיימות) יפסיקו לעבוד.
+
 ## תהליך האישור הכפול והפרטיות
 
 1. **הרשמה (`POST /api/waitlist`)**:
-   - בודק הגבלת קצב (5 בקשות ב־15 דקות לכל hash של IP), honeypot (`website`), תקינות מייל, קיום סודות (`WAITLIST_TOKEN_SECRET`, `RESEND_API_KEY`), ותקרה יומית כוללת (`last_email_sent_at` ב־24 השעות האחרונות) — לפני בדיקת קיום הכתובת.
-   - כתובת חדשה: נשמרת כ־`pending` עם `confirm_token_hash` (תוקף 48 שעות) ו־`unsubscribe_token_hash` יציב (HMAC של מזהה הרשומה). `last_email_sent_at` מתעדכן רק אחרי שליחה מוצלחת. אם שליחת המייל נכשלת, הרשומה נמחקת מיד ומוחזרת אותה תשובת `200` אחידה כדי לא לחשוף קיום כתובת.
-   - כתובת `pending` קיימת: שולחת מייל אישור חדש רק אם עברו לפחות 10 דקות מהשליחה המוצלחת הקודמת או שהטוקן פג תוקף. טוקן ההסרה נשאר יציב, ו־`last_email_sent_at` מתעדכן רק אחרי שליחה מוצלחת.
+   - בודק הגבלת קצב (5 בקשות ב־15 דקות לכל hash של IP), honeypot (`website`), תקינות מייל, קיום סודות (`WAITLIST_TOKEN_SECRET`, `RESEND_API_KEY`), ובדיקה מוקדמת של התקרה היומית (`waitlist_daily_email_counts`) — לפני בדיקת קיום הכתובת.
+   - **תקרה יומית אטומית:** לפני כל שליחת מייל בפועל (חדש או חוזר) נתפס מקום אטומית בטבלת `waitlist_daily_email_counts` דרך `waitlist_claim_daily_email_slot`, כך שגם שליחות חוזרות וגם בקשות מקבילות נספרות במדויק.
+   - **מניעת שליחות מקבילות לאותה כתובת:** נשמרת נעילת שליחה בתהליך (`sending_started_at`, עם תפוגה אוטומטית של 2 דקות) ונתפסת אטומית דרך `waitlist_claim_pending_send` לפני החלפת טוקן האישור ולפני שליחה. בקשות מקבילות לא מחליפות את הטוקן ולא שולחות מיילים כפולים.
+   - כתובת חדשה: נשמרת כ־`pending` עם `confirm_token_hash` (תוקף 48 שעות), `unsubscribe_token_hash` יציב (HMAC של מזהה הרשומה) ו־`sending_started_at`. `last_email_sent_at` מתעדכן רק אחרי שליחה מוצלחת. אם שליחת המייל ב־Resend נכשלת, הרשומה נשארת `pending` (לא נמחקת) ונעילת השליחה משוחררת כדי שאפשר יהיה לשלוח שוב, נרשם בלוג קוד שגיאה בלבד (ללא מייל וללא סוד), ומוחזרת אותה תשובת `200` אחידה.
+   - כתובת `pending` קיימת: שולחת מייל אישור חדש רק אם אין שליחה בתהליך ועברו לפחות 10 דקות מהשליחה המוצלחת הקודמת (או שלא נשלח מייל עדיין, או שהטוקן פג תוקף). טוקן ההסרה נשאר יציב, ו־`last_email_sent_at` מתעדכן רק אחרי שליחה מוצלחת.
+   - גוף מייל האישור (HTML וטקסט) כולל קישור הסרה גלוי (`להסרה מהרשימה: <קישור>`) בנוסף לכותרות `List-Unsubscribe` ו־`List-Unsubscribe-Post`.
    - כתובת `confirmed` קיימת: לא נשלח מייל נוסף.
    - **תשובה אחידה**: בכל המקרים התקינים (חדש, pending, confirmed, honeypot, וכשל שליחה זמני) מוחזר `200` עם אותה הודעה בדיוק.
 2. **אישור (`GET` + `POST /api/waitlist/confirm`)**:
