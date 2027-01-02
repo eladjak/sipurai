@@ -19,6 +19,7 @@ export function useNightReader(id) {
   useEffect(() => {
     let active = true, timer;
     let wasLive = isRunLive(id);
+    let started = 0, applied = 0;
     let savedBookmark = null;
     try {
       const raw = localStorage.getItem(`book_${id}_page`);
@@ -27,12 +28,15 @@ export function useNightReader(id) {
     pendingBookmarkRef.current = savedBookmark;
     setBook(null); setRows([]); setLoadedId(null); setIndex(0); setLoading(true); setFailed(false);
     async function load(first) {
+      const turn = ++started;
       const liveBeforeFetch = isRunLive(id);
       if (liveBeforeFetch) wasLive = true;
       try {
         const b = await Book.get(id);
         const p = await Page.filter({ book_id: id }, 'page_number');
-        if (!active) return;
+        // A slower, older request must not overwrite a newer page list.
+        if (!active || turn < applied) return;
+        applied = turn;
         const list = Array.isArray(p) ? p : [];
         const readableCount = readablePages(list).length;
         setBook(b); setRows(list); setLoadedId(id); setFailed(!b);

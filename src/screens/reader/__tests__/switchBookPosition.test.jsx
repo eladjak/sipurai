@@ -77,6 +77,30 @@ describe('useNightReader switching books', () => {
     }
   });
 
+  it("ignores a slower, older page list that arrives after the final one", async () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem("book_book-slow_page", "3");
+      const make = (k) => Array.from({ length: k }, (_, n) => ({ id: `p-${n}`, page_number: n, text_content: `Page ${n}` }));
+      mocks.isLive.mockReturnValue(true);
+      mocks.getBook.mockResolvedValue({ id: "book-slow", title: "Slow", status: "generating" });
+      let releaseOld;
+      let call = 0;
+      mocks.filterPages.mockImplementation(() => {
+        call += 1;
+        return call === 1 ? new Promise((r) => { releaseOld = () => r(make(2)); }) : Promise.resolve(make(4));
+      });
+      const { result } = renderHook(() => useNightReader("book-slow"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(result.current.index).toBe(3);
+      await act(async () => { releaseOld(); await vi.advanceTimersByTimeAsync(0); });
+      expect(result.current.pages).toHaveLength(4);
+      expect(result.current.index).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("performs one final load and restores the bookmarked page when generation finishes between two polls", async () => {
     vi.useFakeTimers();
     try {

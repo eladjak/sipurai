@@ -211,6 +211,12 @@ export function useNewStory(language, leaveMessage) {
       }
       if (ownerRef.current !== ownerId) throw new Error("account_changed");
       const isNewBook = !savedBook.current;
+      let counted = false;
+      const countNewBook = () => {
+        if (!user || !isNewBook || counted) return;
+        counted = true;
+        recordBookCreation(user);
+      };
       if (user && isNewBook) {
         const rateCheck = canCreateBook(user);
         if (!rateCheck.allowed) {
@@ -287,6 +293,8 @@ export function useNewStory(language, leaveMessage) {
           ) {
             savedBook.current = event.bookId;
             setBookId(event.bookId);
+            // Counted when the book is saved: a refresh later continues it and must not skip the count.
+            countNewBook();
           }
         },
       });
@@ -297,9 +305,7 @@ export function useNewStory(language, leaveMessage) {
       }
       if (result.status === "failed" || !result.bookId)
         throw new Error("Story not readable");
-      if (user && isNewBook) {
-        recordBookCreation(user);
-      }
+      countNewBook();
       if (result.status === "complete") {
         key.current = null;
         savedBook.current = null;
