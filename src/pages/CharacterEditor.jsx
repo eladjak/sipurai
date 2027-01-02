@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { useI18n } from '@/components/i18n/i18nProvider';
@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import {
   AlertDialog,
@@ -35,7 +34,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Loader2, Sparkles, Wand2, User, Save, ArrowLeft, Trash2, Camera, Eye, Palette, Star } from 'lucide-react';
+import { Loader2, Sparkles, Wand2, User, Save, ArrowLeft, Trash2, Eye, Palette, Star } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import '@/styles/sp-tokens.css';
 import '@/styles/sp-fonts.css';
@@ -127,6 +126,7 @@ export default function CharacterEditor() {
             const safetyPrefix = buildSafetyPromptPrefix('5-10');
             const prompt = safetyPrefix + `A ${character.gender === 'boy' ? 'boy' : character.gender === 'girl' ? 'girl' : 'child'} character named ${character.name}, age ${character.age}, with ${character.appearance}. Style: ${character.art_style}. Child-friendly, wholesome illustration.`;
             const response = await GenerateImage({
+              bookKey: "",
                 prompt: prompt,
                 quality: 'standard',
                 size: '1024x1024'
@@ -155,6 +155,7 @@ export default function CharacterEditor() {
             const prompt = safetyPrefix + `Generate a name, age (a number between 4 and 10), gender (boy/girl/neutral), personality, and appearance for a fictional child character. Focus on positive, child-friendly traits. Provide the output as a JSON object with keys: "name", "age", "gender", "personality", "appearance". Example: {"name": "Lily", "age": 7, "gender": "girl", "personality": "Brave and adventurous, loves to explore.", "appearance": "Long brown hair, big blue eyes, wears a red dress."}`;
 
             const parsedDetails = await InvokeLLM({
+              bookKey: "",
                 prompt: prompt,
                 temperature: 0.7,
                 max_tokens: 500,

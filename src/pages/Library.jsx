@@ -81,7 +81,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
     }
     setLoading(true);
     try {
-      const found = await Book.filter({ created_by: ownerId });
+      const found = await Book.filter({ created_by: ownerId }, "-created_date");
       if (isCurrent()) {
         setBooks(Array.isArray(found) ? found.filter(book => book?.created_by === ownerId) : []);
         setLoadError(false);
@@ -132,6 +132,7 @@ function FamilyLibrary({ ownerId, copyPlans, pendingCopies }) {
       results = results.filter(book => book.language === filters.language);
     }
 
+    results.sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
     return results;
   };
 

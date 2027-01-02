@@ -1,5 +1,5 @@
 import { imageAspectForBook } from "@/lib/printSpec";
-import React, { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -151,6 +151,7 @@ export default function ScenePlanStep({
     try {
       const sceneCount = book?.length === "short" ? 5 : book?.length === "long" ? 8 : 6;
       const result = await generateScenePlan({
+        bookKey: book?.id ?? "",
         storyIdea: buildStoryIdea(),
         characters: buildCharacters(),
         language: book?.language || "english",
@@ -188,7 +189,7 @@ export default function ScenePlanStep({
       if (!scene?.prompt_for_image) return;
       setPreviewIndex(index);
       try {
-        const result = await GenerateImage({ prompt: scene.prompt_for_image, aspectRatio: imageAspectForBook(book) });
+        const result = await GenerateImage({ prompt: scene.prompt_for_image, aspectRatio: imageAspectForBook(book), bookKey: book?.id ?? "" });
         if (result?.url) {
           setPreviewUrls((p) => ({ ...p, [scene.id]: result.url }));
         }

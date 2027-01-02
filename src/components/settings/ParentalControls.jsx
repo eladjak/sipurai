@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ import {
   removeParentalPin,
 } from "@/utils/content-moderation";
 import { useI18n } from "@/components/i18n/i18nProvider";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 /**
  * ParentalControls - Parental controls settings panel with PIN protection.
@@ -30,7 +31,13 @@ import { useI18n } from "@/components/i18n/i18nProvider";
 export default function ParentalControls() {
   const { t, isRTL } = useI18n();
   const { toast } = useToast();
-  const [controls, setControls] = useState(getParentalControls());
+  const { user } = useCurrentUser();
+  const ownerId = user?.id || null;
+  const [controls, setControls] = useState(() => getParentalControls(ownerId));
+
+  useEffect(() => {
+    setControls(getParentalControls(ownerId));
+  }, [ownerId]);
   const [isSaving, setIsSaving] = useState(false);
 
   // PIN state
@@ -55,7 +62,7 @@ export default function ParentalControls() {
 
   const handleSave = () => {
     setIsSaving(true);
-    saveParentalControls(controls);
+    saveParentalControls(controls, ownerId);
     setTimeout(() => {
       setIsSaving(false);
       toast({

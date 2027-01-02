@@ -52,6 +52,6 @@ describe('library artwork states', () => {
     await act(async () => resolvePrevious([{ id: 'old', created_by: 'owner-a', title: 'Previous private story' }]));
     expect(screen.queryByText('Previous private story')).toBeNull();
     expect(screen.getByText('New owner story')).toBeInTheDocument();
-    expect(fixtures.filter.mock.calls).toEqual([[{ created_by: 'owner-a' }], [{ created_by: 'owner-b' }]]);
+    expect(fixtures.filter.mock.calls).toEqual([[{ created_by: 'owner-a' }, '-created_date'], [{ created_by: 'owner-b' }, '-created_date']]);
   });
 });

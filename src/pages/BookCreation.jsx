@@ -11,7 +11,7 @@ import { normalizePages, readablePages } from "@/lib/bookProgress";
 import { GenerateImage, InvokeLLM } from "@/integrations/Core";
 import { buildSafetyPromptPrefix, sanitizeAIOutput } from "@/utils/content-moderation";
 import { canCreateBook, recordBookCreation } from "@/utils/bookRateLimit";
-import { reserveBookSlot, QuotaError } from "@/lib/bookQuota";
+import { reserveBookSlot, clearActiveBookKey, QuotaError } from "@/lib/bookQuota";
 import { createPageUrl } from "@/utils";
 import { Edit, Eye, Printer, Share2, ArrowLeft, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
@@ -359,7 +359,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
     // --- Rate limit check ---
     try {
       const currentUser = await User.me();
-      const rateCheck = canCreateBook(currentUser.email);
+      const rateCheck = canCreateBook(currentUser);
       if (!rateCheck.allowed) {
         toast({
           variant: "destructive",
@@ -391,6 +391,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       setGeneratingStep(2);
 
       const outlineResult = await InvokeLLM({
+        bookKey: bookId,
         prompt: outlinePrompt,
         response_json_schema: {
           type: "object",
@@ -427,6 +428,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
 
         const pageTextPrompt = getPageTextPrompt(pageOutline.description, i);
         const pageTextResult = await InvokeLLM({
+          bookKey: bookId,
           prompt: pageTextPrompt,
           response_json_schema: {
             type: "object",
@@ -445,7 +447,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
         let imageFailed = false;
 
         try {
-          const imageResult = await GenerateImage({ prompt: imagePrompt, aspectRatio: imageAspectForBook(book) });
+          const imageResult = await GenerateImage({ prompt: imagePrompt, aspectRatio: imageAspectForBook(book), bookKey: bookId });
           imageUrl = imageResult?.url || "";
           if (imageUrl) {
             imageSuccessCount++;
@@ -487,7 +489,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       // Record successful book creation for rate limiting
       try {
         const currentUser = await User.me();
-        recordBookCreation(currentUser.email);
+        recordBookCreation(currentUser);
       } catch {
         // Non-critical — ignore if user fetch fails
       }
@@ -508,8 +510,9 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
         variant: "destructive",
         description: t("book.bookGenerateError")
       });
-      await Book.update(bookId, { status: "draft" });
+      await Book.update(bookId, { status: "draft" }).catch(() => {});
     } finally {
+      clearActiveBookKey(bookId);
       setIsGenerating(false);
     }
   };
@@ -661,7 +664,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
     try {
       setEditorBusy(true);
       const enhancedPrompt = getEnhancedImagePrompt(currentPageImagePrompt, currentPageIndex);
-      const imageResult = await GenerateImage({ prompt: enhancedPrompt, aspectRatio: imageAspectForBook(book) });
+      const imageResult = await GenerateImage({ prompt: enhancedPrompt, aspectRatio: imageAspectForBook(book), bookKey: bookId });
       const patch = { image_url: imageResult.url, image_prompt: enhancedPrompt };
       const updated = await Page.update(pageId, patch);
       if (updated?.id !== pageId || updated.image_prompt !== enhancedPrompt) throw new Error("Save unconfirmed");
@@ -746,6 +749,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
 
     try {
       const result = await InvokeLLM({
+        bookKey: bookId,
         prompt: `Add correct Hebrew nikud (vocalization) to the following text. Only return the text with added nikud. Text: "${currentPageText}"`,
         response_json_schema: {
           type: "object",
@@ -774,6 +778,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       setEditorBusy(true);
 
       const result = await InvokeLLM({
+        bookKey: bookId,
         prompt: `Convert the following text to a rhyming format in the same language.
         Use rhyme pattern: ${rhymeSettings.pattern},
         meter: ${rhymeSettings.meter},

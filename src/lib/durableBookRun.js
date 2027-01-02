@@ -74,8 +74,12 @@ export async function generateDurableBook({
   let book;
   let seed;
   let createBook;
+  const runAI = {
+    InvokeLLM: (params) => ai.InvokeLLM({ bookKey: id, ...params }),
+    GenerateImage: (params) => ai.GenerateImage({ bookKey: id, ...params }),
+  };
   if (fresh) {
-    const outline = await callOutline(ai.InvokeLLM, recipe);
+    const outline = await callOutline(runAI.InvokeLLM, recipe);
     recipe.applyCastSheet?.(outline.cast);
     const title = resolveBookTitle(recipe, outline.title);
     const plan = normalizeOutline(outline.outline, recipe.pageCount);
@@ -202,7 +206,7 @@ export async function generateDurableBook({
         // A failed shared service pauses this book. The original private plan
         // remains on the server for the next attempt with the same reservation.
         manuscript = editedPages(
-          await ai.InvokeLLM(lockedRecipe.manuscriptRequest(plan, book.title)),
+          await runAI.InvokeLLM(lockedRecipe.manuscriptRequest(plan, book.title)),
           total,
         );
         if (!manuscript)
@@ -314,7 +318,7 @@ export async function generateDurableBook({
         checkLease();
         return ai.GenerateImage({ ...params, bookKey: lease.quotaKey, modelId: "gemini-2-5-flash-image" });
       },
-    } : ai;
+    } : runAI;
     return await generateBookIncremental({
       entities: storedEntities,
       ai: recoveryAI,

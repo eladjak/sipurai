@@ -189,6 +189,7 @@ export default function StoryIdeas() {
       }
 
       const result = await InvokeLLM({
+        bookKey: "",
         prompt: prompt,
         response_json_schema: {
           type: "object",
@@ -318,6 +319,7 @@ export default function StoryIdeas() {
           : "Generate a creative, child-friendly, short story prompt for children aged 5-10. Include a story title and a brief (1-2 sentence) description. Return as JSON with title and description fields.";
 
       const result = await InvokeLLM({
+        bookKey: "",
         prompt: safetyPrefix + languagePrompt,
         response_json_schema: {
           type: "object",

@@ -250,6 +250,7 @@ Return the scenes as a JSON object with key "scenes" (array of ${roles.length} s
       };
 
       const result = await InvokeLLM({
+        bookKey: "",
         prompt,
         response_json_schema: {
           type: "object",
@@ -339,6 +340,7 @@ Allowed character ids: [${allowedIds}].
 Return JSON with: role, title (max 60), description (max 300), characters (array of allowed ids), illustration_prompt (max 400, no text-in-image, child-friendly).`;
 
         const result = await InvokeLLM({
+          bookKey: "",
           prompt,
           response_json_schema: {
             type: "object",

@@ -137,6 +137,7 @@ export default function AvatarSelector({
       const prompt = `Create a professional profile picture avatar of a ${generationPrompt}. Style: ${selectedStyle}. Square format with face clearly visible, centered composition, high quality.`;
       
       const result = await GenerateImage({
+        bookKey: "",
         prompt: prompt
       });
 

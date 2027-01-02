@@ -13,6 +13,8 @@ import {
 import { initialEditionFields } from "@/lib/printEdition/model";
 import { moderateInput } from "@/utils/content-moderation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { canCreateBook, recordBookCreation } from "@/utils/bookRateLimit";
+import { getBookTranslation } from "@/utils/book-translations";
 
 export function newStoryStorageKey(ownerId) {
   const encoded = encodeURIComponent(ownerId);
@@ -193,22 +195,42 @@ export function useNewStory(language, leaveMessage) {
     setWaiting(null);
     setState("queued");
     const previousKey = key.current || savedBook.current;
-    key.current ||= newBookKey();
+    let activeRunKey = previousKey || null;
     const timer = setTimeout(
       () => setState((s) => (s === "queued" ? "slow" : s)),
       30000,
     );
     try {
-      if (!writeDraft(key.current)) throw new Error("draft_unavailable");
       if (previousKey && !savedBook.current && Book.generationStore) {
-        const matches = await Book.filter({ id: key.current });
+        const matches = await Book.filter({ id: previousKey });
         savedBook.current = matches.some(
-          (book) => book.id === key.current && book.created_by === ownerId,
+          (book) => book.id === previousKey && book.created_by === ownerId,
         )
-          ? key.current
+          ? previousKey
           : null;
       }
       if (ownerRef.current !== ownerId) throw new Error("account_changed");
+      const isNewBook = !savedBook.current;
+      let counted = false;
+      const countNewBook = () => {
+        if (!user || !isNewBook || counted) return;
+        counted = true;
+        recordBookCreation(user);
+      };
+      if (user && isNewBook) {
+        const rateCheck = canCreateBook(user);
+        if (!rateCheck.allowed) {
+          const bookT = getBookTranslation(language);
+          throw new QuotaError({
+            code: "parental_daily_limit",
+            message_he: bookT("book.rateLimit", { limit: rateCheck.limit }),
+            canUpgrade: false,
+          });
+        }
+      }
+      key.current ||= newBookKey();
+      activeRunKey = key.current;
+      if (!writeDraft(key.current)) throw new Error("draft_unavailable");
       if (!savedBook.current || !Book.generationStore) {
         const reservation = await reserveBookSlot(key.current);
         if (Book.generationStore && reservation?.skipped)
@@ -221,7 +243,7 @@ export function useNewStory(language, leaveMessage) {
         name: c.name,
         appearance: c.appearance || "",
         description: c.description || "",
-        traits: c.traits || "",
+        traits: c.traits || c.personality || "",
         ...(["boy", "girl"].includes(c.gender) && { gender: c.gender }),
       }));
       const bookData = {
@@ -232,7 +254,7 @@ export function useNewStory(language, leaveMessage) {
         length,
         genre: "adventure",
         age_range: user?.preferred_age_range || "5-7",
-        language: language === "hebrew" ? "hebrew" : "english",
+        language: language === "hebrew" || language === "yiddish" ? language : "english",
         child_name: hero.name,
         child_age: hero.age || 5,
         child_gender: ["boy", "girl"].includes(hero?.gender) ? hero.gender : "neutral",
@@ -271,6 +293,8 @@ export function useNewStory(language, leaveMessage) {
           ) {
             savedBook.current = event.bookId;
             setBookId(event.bookId);
+            // Counted when the book is saved: a refresh later continues it and must not skip the count.
+            countNewBook();
           }
         },
       });
@@ -281,6 +305,7 @@ export function useNewStory(language, leaveMessage) {
       }
       if (result.status === "failed" || !result.bookId)
         throw new Error("Story not readable");
+      countNewBook();
       if (result.status === "complete") {
         key.current = null;
         savedBook.current = null;
@@ -301,7 +326,7 @@ export function useNewStory(language, leaveMessage) {
       }
     } finally {
       clearTimeout(timer);
-      clearActiveBookKey();
+      if (activeRunKey) clearActiveBookKey(activeRunKey);
       lock.current = false;
       setInFlight(false);
     }

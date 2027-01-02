@@ -329,9 +329,13 @@ export const DEFAULT_PARENTAL_CONTROLS = {
  * Get parental controls from localStorage, or return defaults.
  * @returns {object} Parental control settings
  */
-export function getParentalControls() {
+export function parentalControlsStorageKey(userId = null) {
+  return userId ? `parentalControls.v2.${encodeURIComponent(userId)}` : 'parentalControls';
+}
+
+export function getParentalControls(userId = null) {
   try {
-    const stored = localStorage.getItem('parentalControls');
+    const stored = localStorage.getItem(parentalControlsStorageKey(userId));
     if (stored) {
       return { ...DEFAULT_PARENTAL_CONTROLS, ...JSON.parse(stored) };
     }
@@ -344,9 +348,10 @@ export function getParentalControls() {
 /**
  * Save parental controls to localStorage.
  * @param {object} controls - Parental control settings
+ * @param {string|null} [userId] - Account owner ID for per-account isolation
  */
-export function saveParentalControls(controls) {
-  localStorage.setItem('parentalControls', JSON.stringify({
+export function saveParentalControls(controls, userId = null) {
+  localStorage.setItem(parentalControlsStorageKey(userId), JSON.stringify({
     ...DEFAULT_PARENTAL_CONTROLS,
     ...controls,
   }));

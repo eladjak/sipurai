@@ -2,19 +2,20 @@ import { EDIT_INSTRUCTION_LIMIT, isSafeStoryText, STORY_TEXT_LIMIT, TEXT_LIMITS 
 
 const responseSchema = { type: 'OBJECT', properties: { text: { type: 'STRING' } }, required: ['text'] };
 
-async function requestRewrite(prompt, maxTokens, maxLength) {
+async function requestRewrite(prompt, maxTokens, maxLength, bookKey = '') {
   const { InvokeLLM } = await import('@/integrations/Core');
   const result = await InvokeLLM({
     prompt,
     response_json_schema: responseSchema,
     max_tokens: maxTokens,
     thinking_budget: 0,
+    bookKey,
   });
   if (!isSafeStoryText(result?.text) || result.text.trim().length > maxLength) throw new Error('Invalid rewrite response');
   return result.text.trim();
 }
 
-export async function suggestEditionRewrite({ text, instruction, language }) {
+export async function suggestEditionRewrite({ text, instruction, language, bookId }) {
   if (!isSafeStoryText(text) || !instruction.trim() || instruction.length > EDIT_INSTRUCTION_LIMIT) {
     throw new Error('Invalid rewrite request');
   }
@@ -23,7 +24,7 @@ export async function suggestEditionRewrite({ text, instruction, language }) {
     `Use the original language (${language}). Preserve character names, the events and facts of this scene, and the connection to the surrounding story.`,
     'Keep the length close to the original so the result can fit on the same printed page. Return only the replacement page text in JSON.',
     JSON.stringify({ text, instruction: instruction.trim() }),
-  ].join('\n'), 2048, STORY_TEXT_LIMIT);
+  ].join('\n'), 2048, STORY_TEXT_LIMIT, bookId ?? '');
 }
 
 const matterDirections = {
@@ -37,7 +38,7 @@ export function canSuggestEditionMatter(field, text, seed) {
   return text.trim() ? isSafeStoryText(text) : isSafeStoryText(seed) && seed.length <= TEXT_LIMITS.blurb;
 }
 
-export async function suggestEditionMatter({ field, text, seed, language }) {
+export async function suggestEditionMatter({ field, text, seed, language, bookId }) {
   if (!canSuggestEditionMatter(field, text, seed)) throw new Error('Invalid suggestion request');
   const maxLength = TEXT_LIMITS[field];
   return requestRewrite([
@@ -45,5 +46,5 @@ export async function suggestEditionMatter({ field, text, seed, language }) {
     matterDirections[field],
     `Use the book language. Keep the result at or below ${maxLength} characters and return only a JSON object with the text field.`,
     JSON.stringify(text.trim() ? { language, text } : { language, seed }),
-  ].join('\n'), 500, maxLength);
+  ].join('\n'), 500, maxLength, bookId ?? '');
 }

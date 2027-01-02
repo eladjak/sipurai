@@ -1,5 +1,5 @@
 {
-  "total": 162,
+  "total": 161,
   "files": {
     "src/components/blog/BlogCard.jsx": {
       "TS2741: Property 'variant' is missing in type '{ children: any; className: string; }' but required in type '{ [x: string]: any; className: any; variant: any; }'.": 1
@@ -116,8 +116,7 @@
     },
     "src/lib/aiProvider.js": {
       "TS1064: The return type of an async function or method must be the global Promise<T> type. Did you mean to write 'Promise<{ base64: string; mimeType: string; }>'?": 1,
-      "TS1064: The return type of an async function or method must be the global Promise<T> type. Did you mean to write 'Promise<any>'?": 1,
-      "TS2339: Property 'thinking_budget' does not exist on type '{ prompt: string; response_json_schema?: any; response_format?: any; temperature?: number; max_tokens?: number; }'.": 1
+      "TS1064: The return type of an async function or method must be the global Promise<T> type. Did you mean to write 'Promise<any>'?": 1
     },
     "src/lib/AuthContext.jsx": {
       "TS2322: Type 'unknown' is not assignable to type 'string'.": 1,

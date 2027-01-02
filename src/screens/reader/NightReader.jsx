@@ -5,6 +5,9 @@ import { useNightReader } from './useNightReader';
 import ReaderPage from './ReaderPage';
 import ReaderControls from './ReaderControls';
 import AdultExit from './AdultExit';
+import { textDirection } from '@/lib/textDirection';
+
+const BOOK_LANG_CODE = { hebrew: 'he', english: 'en', yiddish: 'yi' };
 import '@/styles/sp-tokens.css';
 import '@/styles/sp-fonts.css';
 
@@ -25,7 +28,7 @@ const readerStyles = `
 export default function NightReader() {
   const { id } = useParams(), navigate = useNavigate(), { t, isRTL } = useI18n();
   const { book, pages, index, setIndex, state } = useNightReader(id);
-  const startX = useRef(null);
+  const touchStart = useRef(null);
   const go = (i) => { if (i >= 0 && i < pages.length && i !== index) { setIndex(i); } };
   useEffect(() => {
     const handleKey = event => {
@@ -38,10 +41,10 @@ export default function NightReader() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [index, pages.length, isRTL, setIndex]);
   const status = state === 'loading' ? 'loading' : state === 'failed' || state === 'missing' ? 'failed' : state === 'starting' ? 'building' : state === 'empty' ? 'failed' : state === 'interrupted' ? 'paused' : state === 'building' ? 'building' : null;
-  return <main className="sp-shell night-reader" dir={isRTL ? 'rtl' : 'ltr'} onTouchStart={e => {startX.current = e.touches[0]?.clientX;}} onTouchEnd={e => {const delta = e.changedTouches[0]?.clientX - startX.current; if (Math.abs(delta) > 60) go(index + ((delta > 0) === isRTL ? 1 : -1)); startX.current = null;}}>
+  return <main className="sp-shell night-reader" dir={isRTL ? 'rtl' : 'ltr'} onTouchStart={e => { touchStart.current = e.touches?.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }} onTouchMove={e => { if (e.touches?.length !== 1) touchStart.current = null; }} onTouchCancel={() => { touchStart.current = null; }} onTouchEnd={e => { const start = touchStart.current; touchStart.current = null; if (!start || (e.touches?.length || 0) > 0 || e.changedTouches?.length !== 1) return; const dx = e.changedTouches[0].clientX - start.x; const dy = e.changedTouches[0].clientY - start.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(index + ((dx > 0) === isRTL ? 1 : -1)); }}>
     <style dangerouslySetInnerHTML={{ __html: readerStyles }} />
-    <header className="reader-top"><h1 className="reader-title">{book?.title || t('nightReader.title')}</h1><AdultExit t={t} onExit={() => navigate('/shelf')} /></header>
+    <header className="reader-top"><h1 className="reader-title" dir={book?.title ? (book.language === 'english' ? 'ltr' : textDirection(book.title)) : undefined} lang={book?.title ? BOOK_LANG_CODE[book.language] : undefined}>{book?.title || t('nightReader.title')}</h1><AdultExit t={t} onExit={() => navigate('/shelf')} /></header>
     {status && <div className={pages.length ? 'reader-status' : 'reader-empty'} role="status"><h2>{({loading: t('nightReader.loading'), building: t('nightReader.building'), paused: t('nightReader.paused'), failed: t('nightReader.failed')})[status]}</h2>{!pages.length && <p>{t('nightReader.askAdult')}</p>}</div>}
-    {pages.length > 0 && <><ReaderPage page={pages[index]} t={t}/><ReaderControls index={index} count={pages.length} go={go} t={t} rtl={isRTL}/></>}
+    {pages.length > 0 && <><ReaderPage page={pages[index]} bookLanguage={book?.language} t={t}/><ReaderControls index={index} count={pages.length} go={go} t={t} rtl={isRTL}/></>}
   </main>;
 }
