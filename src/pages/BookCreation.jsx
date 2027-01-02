@@ -11,7 +11,7 @@ import { normalizePages, readablePages } from "@/lib/bookProgress";
 import { GenerateImage, InvokeLLM } from "@/integrations/Core";
 import { buildSafetyPromptPrefix, sanitizeAIOutput } from "@/utils/content-moderation";
 import { canCreateBook, recordBookCreation } from "@/utils/bookRateLimit";
-import { reserveBookSlot, QuotaError } from "@/lib/bookQuota";
+import { reserveBookSlot, clearActiveBookKey, QuotaError } from "@/lib/bookQuota";
 import { createPageUrl } from "@/utils";
 import { Edit, Eye, Printer, Share2, ArrowLeft, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
@@ -359,7 +359,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
     // --- Rate limit check ---
     try {
       const currentUser = await User.me();
-      const rateCheck = canCreateBook(currentUser.email);
+      const rateCheck = canCreateBook(currentUser.id || currentUser.email);
       if (!rateCheck.allowed) {
         toast({
           variant: "destructive",
@@ -487,7 +487,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       // Record successful book creation for rate limiting
       try {
         const currentUser = await User.me();
-        recordBookCreation(currentUser.email);
+        recordBookCreation(currentUser.id || currentUser.email);
       } catch {
         // Non-critical — ignore if user fetch fails
       }
@@ -508,8 +508,9 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
         variant: "destructive",
         description: t("book.bookGenerateError")
       });
-      await Book.update(bookId, { status: "draft" });
+      await Book.update(bookId, { status: "draft" }).catch(() => {});
     } finally {
+      clearActiveBookKey();
       setIsGenerating(false);
     }
   };

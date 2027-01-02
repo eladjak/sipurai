@@ -221,7 +221,7 @@ export function useNewStory(language, leaveMessage) {
         name: c.name,
         appearance: c.appearance || "",
         description: c.description || "",
-        traits: c.traits || "",
+        traits: c.traits || c.personality || "",
         ...(["boy", "girl"].includes(c.gender) && { gender: c.gender }),
       }));
       const bookData = {
@@ -232,7 +232,7 @@ export function useNewStory(language, leaveMessage) {
         length,
         genre: "adventure",
         age_range: user?.preferred_age_range || "5-7",
-        language: language === "hebrew" ? "hebrew" : "english",
+        language: language === "hebrew" || language === "yiddish" ? language : "english",
         child_name: hero.name,
         child_age: hero.age || 5,
         child_gender: ["boy", "girl"].includes(hero?.gender) ? hero.gender : "neutral",

@@ -152,6 +152,25 @@ const BADGE_DEFINITIONS = {
 /**
  * Calculate level from total XP
  */
+export function israelStreakDays(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jerusalem",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (t) => Number(parts.find((p) => p.type === t)?.value);
+  const y = get("year");
+  const m = get("month");
+  const d = get("day");
+  const fmt = (yr, mo, da) => `${yr}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+  const prev = new Date(Date.UTC(y, m - 1, d - 1));
+  return {
+    today: fmt(y, m, d),
+    yesterday: fmt(prev.getUTCFullYear(), prev.getUTCMonth() + 1, prev.getUTCDate()),
+  };
+}
+
 function getLevelFromXP(xp) {
   let level = 0;
   for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
@@ -300,21 +319,23 @@ export default function useGamification() {
     if (!user) return;
 
     const updateStreak = async () => {
-      const lastActive = localStorage.getItem(`streak_last_active_${user.email}`);
-      const today = new Date().toDateString();
+      const streakKey = `streak_last_active_${user.id || user.email}`;
+      const lastActive = localStorage.getItem(streakKey) || (user.email ? localStorage.getItem(`streak_last_active_${user.email}`) : null);
+      const { today, yesterday } = israelStreakDays();
+      const legacyToday = new Date().toDateString();
+      const legacyYesterday = new Date(Date.now() - 86400000).toDateString();
 
-      if (lastActive === today) return; // Already counted today
+      if (lastActive === today || lastActive === legacyToday) return; // Already counted today
 
-      const yesterday = new Date(Date.now() - 86400000).toDateString();
       let newStreak = streakDays;
 
-      if (lastActive === yesterday) {
+      if (lastActive === yesterday || lastActive === legacyYesterday) {
         newStreak = streakDays + 1;
-      } else if (lastActive !== today) {
+      } else {
         newStreak = 1; // Reset streak
       }
 
-      localStorage.setItem(`streak_last_active_${user.email}`, today);
+      localStorage.setItem(streakKey, today);
 
       if (newStreak !== streakDays) {
         setStreakDays(newStreak);

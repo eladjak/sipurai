@@ -55,7 +55,8 @@ function selectCoverCharacter(characters, savedReference) {
 const namedGender = (c) => (c?.gender === 'boy' || c?.gender === 'girl' ? c.gender : undefined);
 const castName = (c) => (namedGender(c) ? `${c.name} (${c.gender})` : c.name);
 const castTextFields = (c) => {
-  const { id, name, appearance, description, traits } = c;
+  const { id, name, appearance, description } = c;
+  const traits = c.traits || c.personality;
   return { id, name, appearance, description, traits, ...(namedGender(c) && { gender: c.gender }) };
 };
 
@@ -109,8 +110,8 @@ export function buildRecipe({
     .map((c) => {
       // Hebrew and the pictures both need to know a boy from a girl.
       const parts = [castName(c)];
-      const trait = c.appearance || c.description || c.traits;
-      if (trait) parts.push(trait);
+      const details = [...new Set([c.appearance, c.description, c.traits || c.personality].map((v) => String(v || "").trim()).filter(Boolean))];
+      if (details.length) parts.push(details.join(", "));
       return parts.join(': ');
     })
     .join('. ');

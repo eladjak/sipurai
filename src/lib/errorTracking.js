@@ -164,7 +164,10 @@ export function captureError(error, context = {}) {
  * @param {{ id?: string, email?: string, name?: string }} user
  */
 export function setUser(user) {
-  if (!user) return;
+  if (!user) {
+    if (_sentry) _sentry.setUser(null);
+    return;
+  }
 
   if (_sentry) {
     // COPPA compliance: send only the anonymous ID, never email or name
