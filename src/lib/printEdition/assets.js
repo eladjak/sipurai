@@ -132,6 +132,7 @@ async function generateEditionArt(book, characterSheet, prompt, aspectRatio, spr
     quality: undefined,
     size: undefined,
     modelId: spreadRatio ? 'gemini-2-5-flash-image' : undefined,
+    bookKey: book?.id ?? '',
   });
   if (!url?.startsWith('/api/img?')) throw new Error('Generated illustration could not be stored');
   if (spreadRatio) {

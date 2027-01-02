@@ -664,7 +664,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
     try {
       setEditorBusy(true);
       const enhancedPrompt = getEnhancedImagePrompt(currentPageImagePrompt, currentPageIndex);
-      const imageResult = await GenerateImage({ prompt: enhancedPrompt, aspectRatio: imageAspectForBook(book) });
+      const imageResult = await GenerateImage({ prompt: enhancedPrompt, aspectRatio: imageAspectForBook(book), bookKey: bookId });
       const patch = { image_url: imageResult.url, image_prompt: enhancedPrompt };
       const updated = await Page.update(pageId, patch);
       if (updated?.id !== pageId || updated.image_prompt !== enhancedPrompt) throw new Error("Save unconfirmed");
@@ -749,6 +749,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
 
     try {
       const result = await InvokeLLM({
+        bookKey: bookId,
         prompt: `Add correct Hebrew nikud (vocalization) to the following text. Only return the text with added nikud. Text: "${currentPageText}"`,
         response_json_schema: {
           type: "object",
@@ -777,6 +778,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       setEditorBusy(true);
 
       const result = await InvokeLLM({
+        bookKey: bookId,
         prompt: `Convert the following text to a rhyming format in the same language.
         Use rhyme pattern: ${rhymeSettings.pattern},
         meter: ${rhymeSettings.meter},

@@ -126,6 +126,7 @@ const STORY_BIBLE_SCHEMA = {
  * @param {string} [input.style='warm watercolor'] - Art style hint
  * @param {'bedtime'|'playful'|'dramatic-lite'} [input.preset='playful']
  * @param {string} [input.safetyDirective] - Safety prefix to prepend
+ * @param {string} [input.bookKey] - Optional explicit book reservation key
  */
 export async function generateStoryBible(input) {
   const {
@@ -164,6 +165,7 @@ ${language === 'hebrew' ? hebrewTitleInstruction : ''}
 Return ONLY the JSON matching the provided schema.`;
 
   const result = await InvokeLLM({
+    bookKey: input?.bookKey ?? '',
     prompt,
     response_json_schema: STORY_BIBLE_SCHEMA,
     temperature: 0.7,

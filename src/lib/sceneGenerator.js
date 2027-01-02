@@ -189,6 +189,7 @@ function normalizeRawScene(raw, fallbackTitle) {
  */
 export async function generateScenePlan({
   storyIdea,
+  bookKey = "",
   characters = [],
   language = "english",
   ageRange = "5-7",
@@ -236,6 +237,7 @@ export async function generateScenePlan({
 
   try {
     const result = await InvokeLLM({
+      bookKey,
       prompt,
       response_json_schema: {
         type: "object",
@@ -318,6 +320,7 @@ Return JSON: { "prompt_for_image": "..." }`;
 
   try {
     const result = await InvokeLLM({
+      bookKey: "",
       prompt,
       response_json_schema: {
         type: "object",

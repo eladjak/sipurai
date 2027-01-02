@@ -59,6 +59,7 @@ export default function AvatarStudio({ currentAvatar, onAvatarSelected, onClose 
       const prompt = safetyPrefix + `Create a ${stylePrompts[generationStyle]} avatar showing a ${typePrompts[characterType]}. ${safePrompt.sanitized || ''} Child-friendly, wholesome illustration.`;
 
       const result = await GenerateImage({
+        bookKey: "",
         prompt: prompt
       });
       

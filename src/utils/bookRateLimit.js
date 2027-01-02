@@ -39,11 +39,16 @@ function migrateLegacyEmailEntries(log, primaryKey, legacyEmail) {
   const normalizedEmail = legacyEmail.trim().toLowerCase();
   let migrated = false;
   const nextLog = log.map((entry) => {
-    if (
-      entry &&
-      !entry.userId &&
+    if (!entry || typeof entry !== "object") return entry;
+    const emailMatches =
       typeof entry.email === "string" &&
-      entry.email.trim().toLowerCase() === normalizedEmail
+      entry.email.trim().toLowerCase() === normalizedEmail;
+    const userIdMatchesEmail =
+      typeof entry.userId === "string" &&
+      entry.userId.trim().toLowerCase() === normalizedEmail;
+    if (
+      userIdMatchesEmail ||
+      (emailMatches && (!entry.userId || entry.userId === primaryKey))
     ) {
       migrated = true;
       const day =

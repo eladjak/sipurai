@@ -9,7 +9,7 @@ import ReadyStep from './ReadyStep';
 import StartStates from './StartStates';
 import { useNewStory } from './useNewStory';
 export default function NewStory() {
- const { t, language, isRTL } = useI18n(); const heroes = useHeroes(); const flow = useNewStory(language, t('newStory.leave'), (limit) => t('book.rateLimit', { limit }));
+ const { t, language, isRTL } = useI18n(); const heroes = useHeroes(); const flow = useNewStory(language, t('newStory.leave'));
  const NextIcon = language === 'hebrew' ? ArrowLeft : ArrowRight; const BackIcon = language === 'hebrew' ? ArrowRight : ArrowLeft;
  const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-sp-sm px-6 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sp-violet-600 active:scale-[.99] motion-reduce:transform-none';
  return <main className="mx-auto max-w-3xl px-4 py-8 text-sp-ink-900 sm:px-8 sm:py-12"><header className="storybook-surface storybook-surface--compact">

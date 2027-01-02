@@ -18,6 +18,7 @@ export function useNightReader(id) {
 
   useEffect(() => {
     let active = true, timer;
+    let wasLive = isRunLive(id);
     let savedBookmark = null;
     try {
       const raw = localStorage.getItem(`book_${id}_page`);
@@ -26,6 +27,8 @@ export function useNightReader(id) {
     pendingBookmarkRef.current = savedBookmark;
     setBook(null); setRows([]); setLoadedId(null); setIndex(0); setLoading(true); setFailed(false);
     async function load(first) {
+      const liveBeforeFetch = isRunLive(id);
+      if (liveBeforeFetch) wasLive = true;
       try {
         const b = await Book.get(id);
         const p = await Page.filter({ book_id: id }, 'page_number');
@@ -37,7 +40,7 @@ export function useNightReader(id) {
           if (pendingBookmarkRef.current < readableCount) {
             setIndex(pendingBookmarkRef.current);
             pendingBookmarkRef.current = null;
-          } else if (!isRunLive(id)) {
+          } else if (!liveBeforeFetch && !isRunLive(id)) {
             setIndex(0);
             pendingBookmarkRef.current = null;
           }
@@ -45,7 +48,17 @@ export function useNightReader(id) {
       } catch { if (active && first) setFailed(true); }
       finally { if (active) setLoading(false); }
     }
-    load(true); timer = setInterval(() => { if (isRunLive(id)) load(false); }, 4000);
+    load(true);
+    timer = setInterval(() => {
+      const live = isRunLive(id);
+      if (live) {
+        wasLive = true;
+        load(false);
+      } else if (wasLive) {
+        wasLive = false;
+        load(false);
+      }
+    }, 4000);
     return () => { active = false; clearInterval(timer); };
   }, [id]);
   const pages = useMemo(() => readablePages(rows), [rows]);

@@ -14,6 +14,7 @@ import { initialEditionFields } from "@/lib/printEdition/model";
 import { moderateInput } from "@/utils/content-moderation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { canCreateBook, recordBookCreation } from "@/utils/bookRateLimit";
+import { getBookTranslation } from "@/utils/book-translations";
 
 export function newStoryStorageKey(ownerId) {
   const encoded = encodeURIComponent(ownerId);
@@ -52,7 +53,7 @@ function waitingUpdate(event, previous) {
   return { stage, counts };
 }
 
-export function useNewStory(language, leaveMessage, formatDailyLimit) {
+export function useNewStory(language, leaveMessage) {
   const { user } = useCurrentUser();
   const ownerId = user?.id || null;
   const ownerRef = useRef(ownerId);
@@ -189,46 +190,41 @@ export function useNewStory(language, leaveMessage, formatDailyLimit) {
       return;
     }
     setInvalid(false);
-    const isNewBook = !savedBook.current;
-    if (user && isNewBook) {
-      const rateCheck = canCreateBook(user);
-      if (!rateCheck.allowed) {
-        const message = typeof formatDailyLimit === "function"
-          ? formatDailyLimit(rateCheck.limit)
-          : language === "hebrew"
-            ? `הגעתם למגבלה היומית של ${rateCheck.limit} ספרים. אפשר להמשיך מחר.`
-            : `You've reached today's limit of ${rateCheck.limit} books. You can create more tomorrow.`;
-        setQuotaError(new QuotaError({
-          code: "parental_daily_limit",
-          message_he: message,
-          canUpgrade: false,
-        }));
-        setState("limited");
-        return;
-      }
-    }
     lock.current = true;
     setInFlight(true);
     setWaiting(null);
     setState("queued");
     const previousKey = key.current || savedBook.current;
-    key.current ||= newBookKey();
-    const activeRunKey = key.current;
+    let activeRunKey = previousKey || null;
     const timer = setTimeout(
       () => setState((s) => (s === "queued" ? "slow" : s)),
       30000,
     );
     try {
-      if (!writeDraft(key.current)) throw new Error("draft_unavailable");
       if (previousKey && !savedBook.current && Book.generationStore) {
-        const matches = await Book.filter({ id: key.current });
+        const matches = await Book.filter({ id: previousKey });
         savedBook.current = matches.some(
-          (book) => book.id === key.current && book.created_by === ownerId,
+          (book) => book.id === previousKey && book.created_by === ownerId,
         )
-          ? key.current
+          ? previousKey
           : null;
       }
       if (ownerRef.current !== ownerId) throw new Error("account_changed");
+      const isNewBook = !savedBook.current;
+      if (user && isNewBook) {
+        const rateCheck = canCreateBook(user);
+        if (!rateCheck.allowed) {
+          const bookT = getBookTranslation(language);
+          throw new QuotaError({
+            code: "parental_daily_limit",
+            message_he: bookT("book.rateLimit", { limit: rateCheck.limit }),
+            canUpgrade: false,
+          });
+        }
+      }
+      key.current ||= newBookKey();
+      activeRunKey = key.current;
+      if (!writeDraft(key.current)) throw new Error("draft_unavailable");
       if (!savedBook.current || !Book.generationStore) {
         const reservation = await reserveBookSlot(key.current);
         if (Book.generationStore && reservation?.skipped)
@@ -324,7 +320,7 @@ export function useNewStory(language, leaveMessage, formatDailyLimit) {
       }
     } finally {
       clearTimeout(timer);
-      clearActiveBookKey(activeRunKey);
+      if (activeRunKey) clearActiveBookKey(activeRunKey);
       lock.current = false;
       setInFlight(false);
     }

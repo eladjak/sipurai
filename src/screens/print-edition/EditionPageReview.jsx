@@ -178,7 +178,7 @@ function StoryText({ busy, book, draft, labels, rewriteEnabled, onBusy, onChange
     setCandidate(null);
     try {
       const { suggestEditionRewrite } = await import('@/lib/printEdition/rewrite');
-      const text = await suggestEditionRewrite({ text: draft.text, instruction, language: book.language });
+      const text = await suggestEditionRewrite({ text: draft.text, instruction, language: book.language, bookId: book.id });
       setCandidate({ text, original: draft.text });
       setRewriteWork('');
     } catch {

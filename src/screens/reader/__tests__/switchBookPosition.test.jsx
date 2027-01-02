@@ -76,4 +76,52 @@ describe('useNightReader switching books', () => {
       vi.useRealTimers();
     }
   });
+
+  it("performs one final load and restores the bookmarked page when generation finishes between two polls", async () => {
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem("book_book-finishing_page", "3");
+      mocks.isLive.mockReturnValue(true);
+      const initialPages = [0, 1].map((n) => ({ id: `p-${n}`, page_number: n, text_content: `Page ${n}` }));
+      const fullPages = [0, 1, 2, 3].map((n) => ({ id: `p-${n}`, page_number: n, text_content: `Page ${n}` }));
+      let callCount = 0;
+      mocks.getBook.mockImplementation(async () => ({
+        id: "book-finishing",
+        title: "Finishing",
+        status: callCount <= 1 ? "generating" : "complete",
+      }));
+      mocks.filterPages.mockImplementation(async () => {
+        callCount += 1;
+        return callCount === 1 ? initialPages : fullPages;
+      });
+
+      const { result } = renderHook(() => useNightReader("book-finishing"));
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(result.current.pages).toHaveLength(2);
+      expect(result.current.index).toBe(0);
+
+      // Generation finishes between poll 1 and poll 2
+      mocks.isLive.mockReturnValue(false);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+
+      expect(result.current.pages).toHaveLength(4);
+      expect(result.current.index).toBe(3);
+      expect(mocks.filterPages).toHaveBeenCalledTimes(2);
+
+      // Subsequent ticks do not keep polling once finished
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8000);
+      });
+      expect(mocks.filterPages).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

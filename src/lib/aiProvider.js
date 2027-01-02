@@ -124,6 +124,8 @@ async function proxyCall(type, prompt, options = {}, explicitBookKey) {
  * @param {Object} [params.response_format] - Alternative: { type: "json_object" }
  * @param {number} [params.temperature] - Generation temperature (0-2)
  * @param {number} [params.max_tokens] - Maximum output tokens
+ * @param {number} [params.thinking_budget] - Optional thinking token budget
+ * @param {string} [params.bookKey] - Explicit reservation for this request
  * @returns {Object|string} Parsed JSON object when schema is provided, raw text otherwise
  */
 export async function invokeLLM({

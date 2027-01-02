@@ -476,6 +476,7 @@ function BookWizardSession() {
 The story should be age-appropriate for children ages ${ageRange}, fun, engaging, and educational.`;
 
       const result = await InvokeLLM({
+        bookKey: "",
         prompt,
         response_json_schema: {
           type: "object",

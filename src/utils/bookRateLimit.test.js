@@ -46,4 +46,22 @@ describe('bookRateLimit Asia/Jerusalem day and privacy', () => {
     expect(canCreateBook("user_family_a", now).limit).toBe(2);
     expect(canCreateBook("user_family_b", now).limit).toBe(5);
   });
+
+  it("counts legacy entries that stored the email in userId and rewrites them without the email", () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    localStorage.setItem(
+      "book_creation_log",
+      JSON.stringify([
+        { userId: "Tal.Family@example.test", timestamp: now.getTime() },
+        { userId: "other.family@example.test", timestamp: now.getTime() },
+      ])
+    );
+
+    const check = canCreateBook({ id: "user_tal_1", email: "tal.family@example.test" }, now);
+    expect(check.used).toBe(1);
+    const raw = localStorage.getItem("book_creation_log") || "";
+    expect(raw.toLowerCase()).not.toContain("tal.family@example.test");
+    expect(raw).toContain("user_tal_1");
+    expect(raw).toContain("other.family@example.test");
+  });
 });

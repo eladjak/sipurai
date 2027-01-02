@@ -33,7 +33,7 @@ export function EditionDetails({ book, edition, change, changeArtwork, onBusy, b
     active.current = ticket;
     setSuggestion({ ticket, phase: 'pending' });
     try {
-      const text = await suggestEditionMatter({ field, text: edition[field], seed: seed[field], language: book.language });
+      const text = await suggestEditionMatter({ field, text: edition[field], seed: seed[field], language: book.language, bookId: book.id });
       if (active.current === ticket) setSuggestion({ ticket, phase: 'ready', text });
     } catch {
       if (active.current === ticket) setSuggestion({ ticket, phase: 'error' });

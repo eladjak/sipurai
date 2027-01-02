@@ -7,16 +7,28 @@ vi.mock('@/components/i18n/i18nProvider', () => ({
   useI18n: () => ({ t: (k) => k, isRTL: true, language: 'hebrew' }),
 }));
 
+const makeApi = () => ({
+  getConfig: vi.fn().mockResolvedValue({ enabled: true, maxQty: 10, pickup: { enabled: false } }),
+  getQuote: vi.fn().mockResolvedValue({ verified: false }),
+  createOrder: vi.fn(),
+  getMyOrders: vi.fn(),
+  getOrder: vi.fn(),
+  adminList: vi.fn(),
+  adminAction: vi.fn(),
+});
+
+const readTextboxValues = (inputs) =>
+  inputs
+    .map((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : ''))
+    .join(' ');
+
 describe('PrintCheckout draft isolation across accounts', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
   it('does not leak parent A shipping address to parent B on the same browser', async () => {
-    const api = {
-      getConfig: vi.fn().mockResolvedValue({ enabled: true, maxQty: 10, pickup: { enabled: false } }),
-      getQuote: vi.fn().mockResolvedValue({ verified: false }),
-    };
+    const api = makeApi();
 
     const first = render(
       <MemoryRouter>
@@ -44,7 +56,7 @@ describe('PrintCheckout draft isolation across accounts', () => {
     );
 
     const inputs = await screen.findAllByRole('textbox');
-    const values = inputs.map((el) => el.value).join(' ');
+    const values = readTextboxValues(inputs);
     expect(values).not.toContain('Dana Levi');
     expect(values).not.toContain('Herzl');
   });
@@ -57,10 +69,7 @@ describe('PrintCheckout draft isolation across accounts', () => {
       "sipurai.printDraft.v2.user-other.book-legacy",
       JSON.stringify({ address: { fullName: "Other Family" } })
     );
-    const api = {
-      getConfig: vi.fn().mockResolvedValue({ enabled: true, maxQty: 10, pickup: { enabled: false } }),
-      getQuote: vi.fn().mockResolvedValue({ verified: false }),
-    };
+    const api = makeApi();
 
     render(
       <MemoryRouter>
@@ -69,7 +78,7 @@ describe('PrintCheckout draft isolation across accounts', () => {
     );
 
     const inputs = await screen.findAllByRole("textbox");
-    const values = inputs.map((el) => el.value).join(" ");
+    const values = readTextboxValues(inputs);
     expect(values).not.toContain("Noa Tal");
     expect(values).not.toContain("HaGalil 5");
     expect(localStorage.getItem("sipurai.printDraft.book-legacy")).toBeNull();
@@ -77,10 +86,7 @@ describe('PrintCheckout draft isolation across accounts', () => {
   });
 
   it("resets address state and does not autosave previous owner address when owner or book changes without remount", async () => {
-    const api = {
-      getConfig: vi.fn().mockResolvedValue({ enabled: true, maxQty: 10, pickup: { enabled: false } }),
-      getQuote: vi.fn().mockResolvedValue({ verified: false }),
-    };
+    const api = makeApi();
 
     const view = render(
       <MemoryRouter>
@@ -102,7 +108,7 @@ describe('PrintCheckout draft isolation across accounts', () => {
     );
 
     const inputs = await screen.findAllByRole("textbox");
-    const values = inputs.map((el) => el.value).join(" ");
+    const values = readTextboxValues(inputs);
     expect(values).not.toContain("Noa Tal");
     expect(values).not.toContain("HaGalil 5");
     const savedB = localStorage.getItem("sipurai.printDraft.v2.user-b.book-1") || "";

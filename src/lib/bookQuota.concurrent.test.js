@@ -5,11 +5,12 @@ vi.mock("@/lib/apiAuth", () => ({
 }));
 
 import { reserveBookSlot, getActiveBookKey, clearActiveBookKey } from "./bookQuota";
-import { invokeLLM } from "./aiProvider";
+import { invokeLLM, generateImage } from "./aiProvider";
 
 describe("concurrent book reservation keys", () => {
   beforeEach(() => {
     clearActiveBookKey();
+    vi.clearAllMocks();
     vi.restoreAllMocks();
   });
 
@@ -41,5 +42,33 @@ describe("concurrent book reservation keys", () => {
     const aiCall = fetchSpy.mock.calls.find(([url]) => url === "/api/ai/generate");
     expect(aiCall).toBeTruthy();
     expect(aiCall[1].headers["X-Book-Key"]).toBe("book-a");
+  });
+
+  it("does not attach a parallel book active key when a non-book caller passes empty bookKey", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ result: { title: "Ok" } }),
+    });
+
+    await reserveBookSlot("book-parallel", fetchSpy);
+    await invokeLLM({ prompt: "idea", bookKey: "" });
+
+    const aiCall = fetchSpy.mock.calls.find(([url]) => url === "/api/ai/generate");
+    expect(aiCall).toBeTruthy();
+    expect(aiCall[1].headers["X-Book-Key"]).toBeUndefined();
+  });
+
+  it("forwards explicit bookKey header on generateImage even when another book is active globally", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ base64: "abc", mimeType: "image/png" }),
+    });
+
+    await reserveBookSlot("book-parallel", fetchSpy);
+    await generateImage({ prompt: "draw a bear", bookKey: "book-edit-1" });
+
+    const aiCall = fetchSpy.mock.calls.find(([url]) => url === "/api/ai/generate");
+    expect(aiCall).toBeTruthy();
+    expect(aiCall[1].headers["X-Book-Key"]).toBe("book-edit-1");
   });
 });
