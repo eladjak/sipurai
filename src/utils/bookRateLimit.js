@@ -1,8 +1,10 @@
 /**
  * Client-side rate limiting for book creation.
- * Enforces parental control daily limits and tracks creation history
+ * Enforces per-account parental control daily limits and tracks creation history
  * using the Asia/Jerusalem calendar day and opaque user IDs.
  */
+
+import { parentalControlsStorageKey } from "./content-moderation";
 
 const DAILY_LIMIT_DEFAULT = 5;
 const STORAGE_KEY = "book_creation_log";
@@ -18,15 +20,56 @@ export function israelDayKey(now = new Date()) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+function resolveUserKeys(userOrKey) {
+  if (typeof userOrKey === "string") {
+    return { primaryKey: userOrKey, legacyEmail: null };
+  }
+  if (userOrKey && typeof userOrKey === "object") {
+    const id = typeof userOrKey.id === "string" && userOrKey.id ? userOrKey.id : null;
+    const email = typeof userOrKey.email === "string" && userOrKey.email ? userOrKey.email : null;
+    return { primaryKey: id || email || "", legacyEmail: id && email ? email : null };
+  }
+  return { primaryKey: "", legacyEmail: null };
+}
+
+function migrateLegacyEmailEntries(log, primaryKey, legacyEmail) {
+  if (!primaryKey || !legacyEmail || !Array.isArray(log) || log.length === 0) {
+    return { log, migrated: false };
+  }
+  const normalizedEmail = legacyEmail.trim().toLowerCase();
+  let migrated = false;
+  const nextLog = log.map((entry) => {
+    if (
+      entry &&
+      !entry.userId &&
+      typeof entry.email === "string" &&
+      entry.email.trim().toLowerCase() === normalizedEmail
+    ) {
+      migrated = true;
+      const day =
+        entry.day ||
+        (typeof entry.timestamp === "number" ? israelDayKey(new Date(entry.timestamp)) : undefined);
+      return {
+        userId: primaryKey,
+        ...(day ? { day } : {}),
+        timestamp: entry.timestamp,
+      };
+    }
+    return entry;
+  });
+  return { log: nextLog, migrated };
+}
+
 /**
  * Check whether the current user is allowed to create another book today.
  *
- * @param {string} userKey - Opaque user ID (or legacy email fallback)
+ * @param {string|{ id?: string, email?: string }} userOrKey - Opaque user ID or user object
  * @param {Date} [now] - Injectable clock for tests
  * @returns {{ allowed: boolean, remaining: number, limit: number, used: number }}
  */
-export function canCreateBook(userKey, now = new Date()) {
-  if (!userKey) {
+export function canCreateBook(userOrKey, now = new Date()) {
+  const { primaryKey, legacyEmail } = resolveUserKeys(userOrKey);
+  if (!primaryKey) {
     return { allowed: false, remaining: 0, limit: DAILY_LIMIT_DEFAULT, used: 0 };
   }
 
@@ -37,16 +80,27 @@ export function canCreateBook(userKey, now = new Date()) {
     log = [];
   }
 
+  const migration = migrateLegacyEmailEntries(log, primaryKey, legacyEmail);
+  log = migration.log;
+  if (migration.migrated) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(log));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   const today = israelDayKey(now);
   const todayCreations = log.filter((entry) => {
     const entryUser = entry.userId || entry.email;
-    const entryDay = entry.day || (typeof entry.timestamp === "number" ? israelDayKey(new Date(entry.timestamp)) : null);
-    return entryUser === userKey && entryDay === today;
+    const entryDay =
+      entry.day || (typeof entry.timestamp === "number" ? israelDayKey(new Date(entry.timestamp)) : null);
+    return entryUser === primaryKey && entryDay === today;
   });
 
   let limit = DAILY_LIMIT_DEFAULT;
   try {
-    const controls = JSON.parse(localStorage.getItem("parentalControls") || "{}");
+    const controls = JSON.parse(localStorage.getItem(parentalControlsStorageKey(primaryKey)) || "{}");
     if (typeof controls.maxDailyBooks === "number" && controls.maxDailyBooks > 0) {
       limit = controls.maxDailyBooks;
     }
@@ -65,13 +119,14 @@ export function canCreateBook(userKey, now = new Date()) {
 
 /**
  * Record a successful book creation for the given user.
- * Automatically prunes entries older than 30 days.
+ * Automatically prunes entries older than 30 days and migrates legacy email entries.
  *
- * @param {string} userKey - Opaque user ID (never raw email when id is available)
+ * @param {string|{ id?: string, email?: string }} userOrKey - Opaque user ID or user object
  * @param {Date} [now] - Injectable clock for tests
  */
-export function recordBookCreation(userKey, now = new Date()) {
-  if (!userKey) return;
+export function recordBookCreation(userOrKey, now = new Date()) {
+  const { primaryKey, legacyEmail } = resolveUserKeys(userOrKey);
+  if (!primaryKey) return;
 
   let log = [];
   try {
@@ -80,9 +135,11 @@ export function recordBookCreation(userKey, now = new Date()) {
     log = [];
   }
 
+  log = migrateLegacyEmailEntries(log, primaryKey, legacyEmail).log;
+
   const nowMs = now.getTime();
   log.push({
-    userId: userKey,
+    userId: primaryKey,
     day: israelDayKey(now),
     timestamp: nowMs,
   });
@@ -97,6 +154,6 @@ export function recordBookCreation(userKey, now = new Date()) {
   }
 }
 
-export function getRemainingBooks(userKey, now = new Date()) {
-  return canCreateBook(userKey, now);
+export function getRemainingBooks(userOrKey, now = new Date()) {
+  return canCreateBook(userOrKey, now);
 }

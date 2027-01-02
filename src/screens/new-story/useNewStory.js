@@ -13,6 +13,7 @@ import {
 import { initialEditionFields } from "@/lib/printEdition/model";
 import { moderateInput } from "@/utils/content-moderation";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { canCreateBook, recordBookCreation } from "@/utils/bookRateLimit";
 
 export function newStoryStorageKey(ownerId) {
   const encoded = encodeURIComponent(ownerId);
@@ -51,7 +52,7 @@ function waitingUpdate(event, previous) {
   return { stage, counts };
 }
 
-export function useNewStory(language, leaveMessage) {
+export function useNewStory(language, leaveMessage, formatDailyLimit) {
   const { user } = useCurrentUser();
   const ownerId = user?.id || null;
   const ownerRef = useRef(ownerId);
@@ -188,12 +189,31 @@ export function useNewStory(language, leaveMessage) {
       return;
     }
     setInvalid(false);
+    const isNewBook = !savedBook.current;
+    if (user && isNewBook) {
+      const rateCheck = canCreateBook(user);
+      if (!rateCheck.allowed) {
+        const message = typeof formatDailyLimit === "function"
+          ? formatDailyLimit(rateCheck.limit)
+          : language === "hebrew"
+            ? `הגעתם למגבלה היומית של ${rateCheck.limit} ספרים. אפשר להמשיך מחר.`
+            : `You've reached today's limit of ${rateCheck.limit} books. You can create more tomorrow.`;
+        setQuotaError(new QuotaError({
+          code: "parental_daily_limit",
+          message_he: message,
+          canUpgrade: false,
+        }));
+        setState("limited");
+        return;
+      }
+    }
     lock.current = true;
     setInFlight(true);
     setWaiting(null);
     setState("queued");
     const previousKey = key.current || savedBook.current;
     key.current ||= newBookKey();
+    const activeRunKey = key.current;
     const timer = setTimeout(
       () => setState((s) => (s === "queued" ? "slow" : s)),
       30000,
@@ -281,6 +301,9 @@ export function useNewStory(language, leaveMessage) {
       }
       if (result.status === "failed" || !result.bookId)
         throw new Error("Story not readable");
+      if (user && isNewBook) {
+        recordBookCreation(user);
+      }
       if (result.status === "complete") {
         key.current = null;
         savedBook.current = null;
@@ -301,7 +324,7 @@ export function useNewStory(language, leaveMessage) {
       }
     } finally {
       clearTimeout(timer);
-      clearActiveBookKey();
+      clearActiveBookKey(activeRunKey);
       lock.current = false;
       setInFlight(false);
     }

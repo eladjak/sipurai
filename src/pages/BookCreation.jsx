@@ -359,7 +359,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
     // --- Rate limit check ---
     try {
       const currentUser = await User.me();
-      const rateCheck = canCreateBook(currentUser.id || currentUser.email);
+      const rateCheck = canCreateBook(currentUser);
       if (!rateCheck.allowed) {
         toast({
           variant: "destructive",
@@ -391,6 +391,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       setGeneratingStep(2);
 
       const outlineResult = await InvokeLLM({
+        bookKey: bookId,
         prompt: outlinePrompt,
         response_json_schema: {
           type: "object",
@@ -427,6 +428,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
 
         const pageTextPrompt = getPageTextPrompt(pageOutline.description, i);
         const pageTextResult = await InvokeLLM({
+          bookKey: bookId,
           prompt: pageTextPrompt,
           response_json_schema: {
             type: "object",
@@ -445,7 +447,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
         let imageFailed = false;
 
         try {
-          const imageResult = await GenerateImage({ prompt: imagePrompt, aspectRatio: imageAspectForBook(book) });
+          const imageResult = await GenerateImage({ prompt: imagePrompt, aspectRatio: imageAspectForBook(book), bookKey: bookId });
           imageUrl = imageResult?.url || "";
           if (imageUrl) {
             imageSuccessCount++;
@@ -487,7 +489,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       // Record successful book creation for rate limiting
       try {
         const currentUser = await User.me();
-        recordBookCreation(currentUser.id || currentUser.email);
+        recordBookCreation(currentUser);
       } catch {
         // Non-critical — ignore if user fetch fails
       }
@@ -510,7 +512,7 @@ function OwnerBookEditor({ bookId, ownerId, preferredAgeRange, authLoading, sear
       });
       await Book.update(bookId, { status: "draft" }).catch(() => {});
     } finally {
-      clearActiveBookKey();
+      clearActiveBookKey(bookId);
       setIsGenerating(false);
     }
   };

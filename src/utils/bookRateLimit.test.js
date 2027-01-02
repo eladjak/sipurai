@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { canCreateBook, recordBookCreation } from './bookRateLimit';
+import { saveParentalControls } from './content-moderation';
 
 describe('bookRateLimit Asia/Jerusalem day and privacy', () => {
   beforeEach(() => {
@@ -21,5 +22,28 @@ describe('bookRateLimit Asia/Jerusalem day and privacy', () => {
     recordBookCreation('user_opaque_99', new Date('2026-06-15T10:00:00Z'));
     const raw = localStorage.getItem('book_creation_log') || '';
     expect(raw).not.toContain('"email"');
+  });
+  it("counts today legacy email-keyed creations after upgrade and scrubs the email from storage", () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    localStorage.setItem(
+      "book_creation_log",
+      JSON.stringify([{ email: "tal.family@example.test", timestamp: now.getTime() }])
+    );
+
+    const check = canCreateBook({ id: "user_tal_1", email: "tal.family@example.test" }, now);
+    expect(check.used).toBe(1);
+    const raw = localStorage.getItem("book_creation_log") || "";
+    expect(raw).not.toContain("tal.family@example.test");
+    expect(raw).not.toContain("\"email\"");
+    expect(raw).toContain("user_tal_1");
+  });
+
+  it("scopes parental daily limit per account and does not apply one family limit to another account", () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    localStorage.setItem("parentalControls", JSON.stringify({ maxDailyBooks: 1 }));
+    saveParentalControls({ maxDailyBooks: 2 }, "user_family_a");
+
+    expect(canCreateBook("user_family_a", now).limit).toBe(2);
+    expect(canCreateBook("user_family_b", now).limit).toBe(5);
   });
 });

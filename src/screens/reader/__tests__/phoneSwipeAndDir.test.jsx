@@ -55,4 +55,18 @@ describe('NightReader phone swipe and book text direction', () => {
     expect(textEl.getAttribute('dir')).toBe('ltr');
     expect(textEl.getAttribute('lang')).toBe('en');
   });
+  it("sets dir=ltr on an English book title with punctuation inside a Hebrew RTL interface", () => {
+    mocks.book.title = "Max's Adventure!";
+    mocks.book.language = "english";
+    render(
+      <MemoryRouter initialEntries={["/book/1/read"]}>
+        <Routes>
+          <Route path="/book/:id/read" element={<NightReader />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.getAttribute("dir")).toBe("ltr");
+    expect(heading.getAttribute("lang")).toBe("en");
+  });
 });

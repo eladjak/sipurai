@@ -9,6 +9,7 @@ describe('BookCreation quota key cleanup', () => {
     const genStart = src.indexOf('const generateBook = async');
     const finallyIdx = src.indexOf('finally {', genStart);
     const finallyBlock = src.slice(finallyIdx, finallyIdx + 200);
-    expect(finallyBlock).toContain('clearActiveBookKey()');
+    expect(finallyBlock).toContain('clearActiveBookKey(bookId)');
+    expect(src.slice(genStart, finallyIdx)).toContain('bookKey: bookId');
   });
 });

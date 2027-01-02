@@ -20,7 +20,24 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { configuredPrintEditionPolicy as policy, printEditionCapabilities } from '@/lib/printEdition/policy';
 import { paperOptions } from '@/screens/print-edition/PrintPreferences';
 
-const draftKey = (bookId, ownerId) => (ownerId ? `sipurai.printDraft.v2.${encodeURIComponent(ownerId)}.${bookId}` : null);
+const LEGACY_DRAFT_PREFIX = 'sipurai.printDraft.';
+const V2_DRAFT_PREFIX = 'sipurai.printDraft.v2.';
+const draftKey = (bookId, ownerId) => (ownerId ? `${V2_DRAFT_PREFIX}${encodeURIComponent(ownerId)}.${bookId}` : null);
+
+function purgeLegacyPrintDrafts() {
+  try {
+    const keys = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(LEGACY_DRAFT_PREFIX) && !k.startsWith(V2_DRAFT_PREFIX)) {
+        keys.push(k);
+      }
+    }
+    for (const k of keys) window.localStorage.removeItem(k);
+  } catch {
+    /* private mode / storage unavailable */
+  }
+}
 const idemKey = (bookId) => `sipurai.printKey.${bookId}`;
 
 function readJson(key) {
@@ -70,6 +87,8 @@ export function PrintCheckoutView({
   /** @returns {any} */
   const errorText = (error) => error?.code === 'network' ? t('print.checkoutPage.network') : error?.code === 'unauthorized' ? t('print.checkoutPage.unauthorized') : error?.code === 'forbidden' ? t('print.checkoutPage.forbidden') :
     error?.code === 'print_edition_not_orderable' ? t('print.checkoutPage.editionNotOrderable') : t('print.checkoutPage.generic');
+  const contextKey = `${ownerId || ''}::${bookId || ''}`;
+  const [draftContext, setDraftContext] = useState(contextKey);
   const saved = useMemo(() => { const k = persist ? draftKey(bookId, ownerId) : null; return k ? readJson(k) : null; }, [persist, bookId, ownerId]);
   const [config, setConfig] = useState({ status: 'loading', data: null, error: null });
   const [step, setStep] = useState(initialStep);
@@ -121,12 +140,34 @@ export function PrintCheckoutView({
   const effectiveMethod = method === 'pickup' && !pickupOn && config.status === 'ready' ? 'ship' : method;
   const errors = useMemo(() => validateAddress(address, effectiveMethod, t), [address, effectiveMethod, t]);
 
+  // Purge any legacy un-scoped address drafts on first checkout open (never display them).
+  useEffect(() => {
+    purgeLegacyPrintDrafts();
+  }, []);
+
+  // Reset form state when owner or book changes without a remount, before autosave can run.
+  useEffect(() => {
+    if (draftContext === contextKey) return;
+    const k = persist ? draftKey(bookId, ownerId) : null;
+    const nextSaved = k ? readJson(k) : null;
+    setQty(nextSaved?.qty || 1);
+    setPaper(initialEdition?.paper || nextSaved?.paper || 'standard');
+    setCover(initialEdition?.cover || nextSaved?.cover || 'softcover');
+    setMethod(nextSaved?.method || 'ship');
+    setAddress({ ...emptyAddress(), ...(nextSaved?.address || {}), ...(initialAddress || {}) });
+    setShown({});
+    setCreateError(null);
+    keyRef.current = null;
+    setDraftContext(contextKey);
+  }, [contextKey, draftContext, persist, bookId, ownerId, initialEdition, initialAddress]);
+
   // Autosave the form draft (never anything about payment).
   useEffect(() => {
+    if (draftContext !== contextKey) return;
     const k = persist ? draftKey(bookId, ownerId) : null;
     if (!k) return;
     writeJson('local', k, { qty, method, address, paper, cover });
-  }, [persist, bookId, ownerId, qty, method, address, paper, cover]);
+  }, [persist, bookId, ownerId, contextKey, draftContext, qty, method, address, paper, cover]);
 
   const quoteEnabled = config.status === 'ready' && editionStatus === 'ready' && config.data?.enabled !== false && cover === 'softcover' && (allowUpgradedPaper || paper === 'standard') && ['standard', 'chrome-matte-130', 'chrome-matte-170'].includes(paper);
   const q = useQuote(api, { bookId, qty, method: effectiveMethod, paper, enabled: quoteEnabled && paper !== 'premium', debounceMs: quoteDebounceMs });
@@ -451,7 +492,7 @@ export function PrintCheckoutView({
 
 function SubscribedCheckout({ id, ownerId }) {
   const { plan } = useSubscription();
-  return <PrintCheckoutView bookId={id} ownerId={ownerId} loadEdition={Book.get} allowUpgradedPaper={printEditionCapabilities(policy, plan).upgradedPaper} />;
+  return <PrintCheckoutView key={`${ownerId || 'anon'}:${id || ''}`} bookId={id} ownerId={ownerId} loadEdition={Book.get} allowUpgradedPaper={printEditionCapabilities(policy, plan).upgradedPaper} />;
 }
 
 export default function PrintCheckout() {
@@ -459,5 +500,5 @@ export default function PrintCheckout() {
   const { user } = useCurrentUser();
   const ownerId = user?.id || null;
   if (policy === 'subscriber-preview') return <SubscribedCheckout id={id} ownerId={ownerId} />;
-  return <PrintCheckoutView bookId={id} ownerId={ownerId} loadEdition={Book.get} allowUpgradedPaper={printEditionCapabilities(policy).upgradedPaper} />;
+  return <PrintCheckoutView key={`${ownerId || 'anon'}:${id || ''}`} bookId={id} ownerId={ownerId} loadEdition={Book.get} allowUpgradedPaper={printEditionCapabilities(policy).upgradedPaper} />;
 }

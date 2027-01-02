@@ -133,6 +133,7 @@ export async function invokeLLM({
   temperature,
   max_tokens,
   thinking_budget,
+  bookKey,
 }) {
   // ── Proxy mode (production) ──
   if (!isDirectApiEnabled()) {
@@ -142,7 +143,7 @@ export async function invokeLLM({
       temperature,
       max_tokens,
       thinking_budget,
-    });
+    }, bookKey);
     return data.result;
   }
 

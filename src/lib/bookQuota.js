@@ -5,9 +5,16 @@
  */
 import { getApiAuthHeaders } from '@/lib/apiAuth';
 
-let activeKey = null;
-export const getActiveBookKey = () => activeKey;
-export const clearActiveBookKey = () => { activeKey = null; };
+const activeKeys = [];
+export const getActiveBookKey = () => activeKeys[activeKeys.length - 1] ?? null;
+export const clearActiveBookKey = (bookKey) => {
+  if (bookKey === undefined) {
+    activeKeys.length = 0;
+    return;
+  }
+  const idx = activeKeys.lastIndexOf(bookKey);
+  if (idx !== -1) activeKeys.splice(idx, 1);
+};
 
 export class QuotaError extends Error {
   constructor(info) {
@@ -47,6 +54,8 @@ export async function reserveBookSlot(bookKey, fetchImpl = fetch) {
     if (!code || code === 'quota_unavailable' || code === 'unauthorized') return { ok: true, skipped: true };
     throw new QuotaError(data.error);
   }
-  activeKey = bookKey;
+  const existingIdx = activeKeys.indexOf(bookKey);
+  if (existingIdx !== -1) activeKeys.splice(existingIdx, 1);
+  activeKeys.push(bookKey);
   return data;
 }
