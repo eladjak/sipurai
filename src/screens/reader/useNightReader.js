@@ -49,7 +49,7 @@ export function useNightReader(id) {
             pendingBookmarkRef.current = null;
           }
         }
-      } catch { if (active && first) setFailed(true); }
+      } catch { if (active && first && !applied) setFailed(true); }
       finally { if (active) setLoading(false); }
     }
     load(true);
